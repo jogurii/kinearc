@@ -21,7 +21,7 @@ Every scene authored with `kinearc` MUST obey this directive so the output looks
 
 Pick **one** deliberate archetype per video using `assets/craft/kinearc-gl3d.js`:
 
-### Archetype A — Radiant Pearl Minimalist & Midnight Portal *(Default for Human-First Consumer / Gemini-Inspired Showcases)*
+### Archetype A — Radiant Pearl Minimalist & Midnight Portal *(Default for Human-First Consumer / Soft-Gradient AI-Product Showcases)*
 - **Surface Palette:** Luminous pearl `#f6f7fb` / `#ffffff`, ink charcoal `#18181b`, muted violet-indigo accent `#635bff` / `#7c3aed`, warm rose-gold highlight `#ec4899` / `#f59e0b`, and contrasting Midnight Portal stages (`theme: "midnight"`, `#070611`).
 - **Optical VFX:** Rack-focus blur reveals (`drawBlurRevealText`), continuous object morphs (floating 3D emblem $\rightarrow$ pill $\rightarrow$ card), luminous frosted porcelain cards (`drawPearlCard`), 2×2 selection bops (`1.075×`), and expanding radial Light↔Dark wipes (`drawPortalFlash`).
 - **Responsive Viewport:** Pass `responsive: true` to `registerScene` so a single authored scene adapts smoothly between `16:9` widescreen (`1920×1080`) and `9:16` vertical (`1080×1920`).

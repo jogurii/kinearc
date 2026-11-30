@@ -16,7 +16,7 @@ Because HTML scenes run inside a browser iframe/page as authored code (similar t
 
 Please report suspected vulnerabilities privately via GitHub Security Advisories rather than opening a public issue:
 
-`https://github.com/<your-username>/kinearc/security/advisories/new`
+`https://github.com/jogurii/kinearc/security/advisories/new`
 
 Include:
 1. Affected commit or version (`v3.0.0`, etc.)

@@ -101,7 +101,7 @@ kinearc/
 ## Install
 
 ### Prerequisites
-* **Python `3.9+`** with `opencv-python` and `numpy` (`pip install opencv-python numpy`)
+* **Python `3.9+`** with `opencv-python` and `numpy` (`pip install -r requirements.txt`)
 * **Node.js `24+`** and **Google Chrome / Microsoft Edge / Chromium** (verified automatically by `doctor`)
 * **FFmpeg & FFprobe** on system `PATH`
 * **Optional:** Remotion, Motion Canvas, Manim, or Blender for specialized pipelines
@@ -111,7 +111,7 @@ kinearc/
 Clone `kinearc` and run `install.py`:
 
 ```bash
-git clone https://github.com/<your-username>/kinearc.git
+git clone https://github.com/jogurii/kinearc.git
 cd kinearc
 python install.py --agent all
 ```
@@ -237,6 +237,17 @@ python -B -m pytest -p no:cacheprovider tests/ -v
 </details>
 
 ---
+
+## Credits
+
+kinearc's code, its WebGL runtime (`assets/craft/kinearc-gl3d.js`), the demo renders and the SFX pack (synthesised by `scripts/build_sfx_pack.py`) are original and MIT-licensed. kinearc bundles no third-party code, models, fonts or samples. It drives these tools, which you install yourself under their own licenses:
+
+* [FFmpeg](https://ffmpeg.org) (LGPL/GPL) and [Google Chrome / Chromium](https://www.chromium.org) through the DevTools Protocol and WebCodecs (Chromium: BSD)
+* [OpenCV](https://opencv.org) (Apache-2.0) and [NumPy](https://numpy.org) (BSD-3)
+* Optional pipelines: [Remotion](https://www.remotion.dev) (Remotion License: free for individuals and small teams, companies above a small size need a paid company license, see [remotion.dev/license](https://www.remotion.dev/license)), [Motion Canvas](https://motioncanvas.io) (MIT), [Manim Community](https://www.manim.community) (MIT), [Blender](https://www.blender.org) (GPL)
+* Fonts are referenced by name only (Inter: SIL Open Font License; system UI fonts). Install them yourself.
+
+Techniques: Savitzky-Golay smoothing (Savitzky & Golay, 1964) and Karplus-Strong string synthesis (Karplus & Strong, 1983).
 
 ## License
 

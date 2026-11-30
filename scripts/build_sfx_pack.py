@@ -5,10 +5,11 @@ build_sfx_pack.py — Physical-Modeled Organic Foley & Acoustic BGM Generator fo
 Replaces raw sine-wave synthesis with inharmonic modal resonators (walnut/ceramic/glass
 body modes excited by damped contact transients), overlap-add time-varying resonant
 Doppler sweeps (linen/silk/wind motion), Karplus-Strong waveguide strings/bars (felt piano,
-marimba, Rhodes tines), and stereo early-reflection acoustics across 3 selectable styles:
+marimba, Rhodes tines), and stereo early-reflection acoustics across 4 selectable styles:
   - tactile-wood  (default): Warm desk foley, linen swishes, marimba & felt piano pocket
   - crisp-glass            : Matte ceramic clicks, crystal bars, silk sweeps & suitcase Rhodes
   - cinematic-sub          : Weighted leather latches, wide wind air, tape analog poly & sub
+  - airy-clean             : Soft matte key ticks, airy high-shelf clicks, low-mud room (used by assets/sfx)
 """
 
 from __future__ import annotations

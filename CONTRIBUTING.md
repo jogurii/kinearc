@@ -5,7 +5,7 @@ Thank you for helping improve `kinearc`. The repository is intentionally lean: z
 ## Local Setup
 
 ```bash
-git clone https://github.com/<your-username>/kinearc.git
+git clone https://github.com/jogurii/kinearc.git
 cd kinearc
 python install.py --agent all --link
 python -B scripts/kinearc_cli.py doctor --strict
