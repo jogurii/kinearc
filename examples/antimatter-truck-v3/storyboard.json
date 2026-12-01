@@ -1,0 +1,145 @@
+{
+  "title": "Antimateri Naik Truk — CERN BASE-STEP (v3 Editorial)",
+  "theme": "tohid-editorial",
+  "caption_style": "editorial-clean",
+  "caption_y": 1415,
+  "caption_size": 56,
+  "caption_max_words": 3,
+  "caption_max_chars": 21,
+  "voice": "id-male",
+  "rate": "-1%",
+  "pitch": "+0Hz",
+  "speed": 0.93,
+  "beat_gap": 0.36,
+  "tail_pad": 0.70,
+  "fps": 60,
+  "width": 1080,
+  "height": 1920,
+  "scene": "scenes/antimatter_v3_editorial.html",
+  "bgm": "audio/bgm_acestep_v3.wav",
+  "voice_vol": 1.12,
+  "bgm_vol": 0.17,
+  "sfx_vol": 0.70,
+  "sfx_duck": true,
+  "voice_polish": true,
+  "loudnorm": true,
+  "fade_out": 1.1,
+  "auto_word_sfx": false,
+  "beats": [
+    {
+      "id": "hook_truck",
+      "kicker": "01 / 06 · EKSPERIMEN CERN",
+      "pose": "curious",
+      "narration": "Tahu nggak, baru-baru ini para ilmuwan CERN... nekat mengangkut *antimateri* naik truk biasa, melintasi jalan raya Eropa?",
+      "sfx": {
+        "file": "audio/sfx/truck_pass.wav",
+        "offset": 0.15,
+        "volume": 0.24,
+        "room": 0.08
+      }
+    },
+    {
+      "id": "magnetic_trap",
+      "kicker": "02 / 06 · PERANGKAP PENNING",
+      "pose": "pointing",
+      "narration": "Biar tidak hancur menyentuh dinding, *sembilan puluh dua* antiproton ini melayang di ruang hampa... ditahan medan magnet super kuat di dalam tabung BASE-STEP.",
+      "sfx": {
+        "file": "audio/sfx/magnet_coil_hum.wav",
+        "offset": 0.05,
+        "volume": 0.20,
+        "room": 0.12
+      },
+      "keyword_sfx": [
+        {
+          "word": "antiproton",
+          "event": "orbit_spark",
+          "file": "audio/sfx/antiproton_glint.wav",
+          "volume": 0.18,
+          "room": 0.10
+        }
+      ]
+    },
+    {
+      "id": "cryo_space",
+      "kicker": "03 / 06 · SUHU KRIOGENIK",
+      "pose": "amazed",
+      "narration": "Suhu di dalamnya dijaga minus *dua ratus enam puluh delapan* koma sembilan lima derajat Celsius. Itu bahkan lebih dingin... dari ruang hampa luar angkasa.",
+      "sfx": {
+        "file": "audio/sfx/cryo_ice_fissure.wav",
+        "offset": 0.10,
+        "volume": 0.21,
+        "room": 0.10
+      },
+      "keyword_sfx": [
+        {
+          "word": "angkasa",
+          "event": "space_compare",
+          "file": "audio/sfx/deep_space_breath.wav",
+          "offset": -0.25,
+          "volume": 0.18,
+          "room": 0.15
+        }
+      ]
+    },
+    {
+      "id": "bump_physics",
+      "kicker": "04 / 06 · UJI GUNCANGAN 2G",
+      "pose": "explaining",
+      "narration": "Nah, waktu truk menghantam gundukan jalan hingga *dua G*, suspensi aktifnya langsung meredam getaran. Inti magnet di dalamnya? Tetap diam, nol milimeter.",
+      "sfx": {
+        "file": "audio/sfx/ui_window_open.wav",
+        "offset": -0.02,
+        "volume": 0.18,
+        "room": 0.04
+      },
+      "keyword_sfx": [
+        {
+          "word": "gundukan",
+          "event": "bump_hit",
+          "file": "audio/sfx/suspension_thud_2g.wav",
+          "offset": 0.02,
+          "volume": 0.26,
+          "room": 0.08
+        }
+      ]
+    },
+    {
+      "id": "europe_route",
+      "kicker": "05 / 06 · JENEWA KE DUSSELDORF",
+      "pose": "pointing",
+      "narration": "Kenapa harus repot dipindah? Karena lab CERN di Jenewa terlalu bising secara magnetik. Mereka memindahkannya ke Düsseldorf... dan hasilnya, *nol* partikel hilang.",
+      "sfx": {
+        "file": "audio/sfx/map_paper_turn.wav",
+        "offset": 0.0,
+        "volume": 0.20,
+        "room": 0.06
+      },
+      "keyword_sfx": [
+        {
+          "word": "nol",
+          "event": "stamp_zero",
+          "file": "audio/sfx/stamp_verified.wav",
+          "offset": 0.04,
+          "volume": 0.25,
+          "room": 0.06
+        }
+      ]
+    },
+    {
+      "id": "mosquito_galaxy",
+      "kicker": "06 / 06 · RAHASIA ALAM SEMESTA",
+      "pose": "celebrate",
+      "narration": "Tenang, energinya cuma setara tepukan *nyamuk*. Tapi satu perjalanan truk ini... bisa membuka rahasia terbesar kenapa *alam semesta* kita masih ada.",
+      "keyword_sfx": [
+        {
+          "word": "semesta",
+          "event": "galaxy_open",
+          "file": "audio/sfx/galaxy_bloom.wav",
+          "offset": -0.18,
+          "volume": 0.22,
+          "room": 0.18
+        }
+      ]
+    }
+  ]
+}

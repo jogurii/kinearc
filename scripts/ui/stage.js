@@ -12,7 +12,7 @@
  */
 
 const VALID_MODES = new Set(["live", "clone", "sbs", "split", "onion", "diff"]);
-const VALID_SAFE_ZONES = new Set(["none", "9:16", "16:9", "1:1", "thirds"]);
+const VALID_SAFE_ZONES = new Set(["none", "9:16", "tiktok", "reels", "shorts", "16:9", "1:1", "thirds"]);
 const SVG_NS = "http://www.w3.org/2000/svg";
 const LOUPE_SIZE = 180;
 
@@ -531,6 +531,114 @@ export function createStage(elements = {}) {
           anchor: "start",
           fill: "#3ad29f",
           fontSize: Math.max(10, Math.round(labelSize * 0.92)),
+        });
+      } else if (state.safeZone === "tiktok" || state.safeZone === "reels" || state.safeZone === "shorts") {
+        // Platform-accurate 9:16 HUD mockup (right-rail icons, bottom caption block, top tabs & 3:4 profile grid crop)
+        const targetAspect = 9 / 16;
+        let fw = W;
+        let fh = H;
+        if (W / H > targetAspect) {
+          fh = H;
+          fw = H * targetAspect;
+        } else {
+          fw = W;
+          fh = W / targetAspect;
+        }
+        const fx = xOff + (W - fw) / 2;
+        const fy = (H - fh) / 2;
+
+        const isTikTok = state.safeZone === "tiktok";
+        const isReels = state.safeZone === "reels";
+        const topFrac = isTikTok ? 0.115 : isReels ? 0.11 : 0.105;
+        const botFrac = isTikTok ? 0.21 : isReels ? 0.22 : 0.195;
+        const rightFrac = 0.145;
+        const leftFrac = 0.065;
+
+        const sx = fx + fw * leftFrac;
+        const sy = fy + fh * topFrac;
+        const sw = fw * (1 - leftFrac - rightFrac);
+        const sh = fh * (1 - topFrac - botFrac);
+
+        const hazardMask = `M ${fx} ${fy} H ${fx + fw} V ${fy + fh} H ${fx} Z M ${sx} ${sy} V ${sy + sh} H ${sx + sw} V ${sy} Z`;
+        g.appendChild(
+          createSvgEl(doc, "path", {
+            d: hazardMask,
+            fill: "rgba(255, 93, 122, 0.14)",
+            "fill-rule": "evenodd",
+          })
+        );
+        g.appendChild(
+          createSvgEl(doc, "rect", {
+            x: sx,
+            y: sy,
+            width: sw,
+            height: sh,
+            fill: "none",
+            stroke: "#3ad29f",
+            "stroke-width": strokeUnit * 1.1,
+            "stroke-dasharray": dashLong,
+          })
+        );
+
+        // 3:4 Profile Grid Cover Crop Guide (centered)
+        const gridH = Math.min(fh, fw * (4 / 3));
+        const gridY = fy + (fh - gridH) / 2;
+        g.appendChild(
+          createSvgEl(doc, "rect", {
+            x: fx,
+            y: gridY,
+            width: fw,
+            height: gridH,
+            fill: "none",
+            stroke: "rgba(250, 204, 21, 0.55)",
+            "stroke-width": strokeUnit * 0.9,
+            "stroke-dasharray": `${Math.round(strokeUnit * 3)} ${Math.round(strokeUnit * 4)}`,
+          })
+        );
+
+        // Simulated right-rail platform action buttons (Avatar / Like / Comment / Save / Share)
+        const railX = fx + fw * 0.925;
+        const btnR = Math.max(8, fw * 0.036);
+        const btnYFracs = isTikTok ? [0.47, 0.56, 0.64, 0.72, 0.80] : [0.54, 0.62, 0.70, 0.78];
+        for (const yf of btnYFracs) {
+          g.appendChild(
+            createSvgEl(doc, "circle", {
+              cx: railX,
+              cy: fy + fh * yf,
+              r: btnR,
+              fill: "rgba(255, 255, 255, 0.16)",
+              stroke: "rgba(255, 255, 255, 0.55)",
+              "stroke-width": strokeUnit * 0.85,
+            })
+          );
+        }
+
+        // Simulated bottom handle & caption lines
+        const capX = fx + fw * 0.05;
+        const capY = fy + fh * (1 - botFrac + 0.035);
+        for (let ln = 0; ln < 3; ln++) {
+          g.appendChild(
+            createSvgEl(doc, "rect", {
+              x: capX,
+              y: capY + ln * (fh * 0.026),
+              width: fw * (ln === 0 ? 0.34 : ln === 1 ? 0.68 : 0.52),
+              height: Math.max(5, fh * 0.013),
+              rx: Math.max(2, fh * 0.006),
+              fill: "rgba(255, 255, 255, 0.22)",
+            })
+          );
+        }
+
+        const labelSize = Math.max(10, Math.round(fw * 0.024));
+        const platLabel = isTikTok ? "TIKTOK HUD" : isReels ? "IG REELS HUD" : "YT SHORTS HUD";
+        addLabel(g, fx + fw / 2, fy + fh * (topFrac * 0.5), platLabel, {
+          fill: "#ffffff",
+          fontSize: labelSize,
+        });
+        addLabel(g, fx + fw * 0.06, gridY + labelSize * 1.2, "3:4 PROFILE COVER CROP", {
+          anchor: "start",
+          fill: "#fde047",
+          fontSize: Math.max(9, Math.round(labelSize * 0.82)),
         });
       } else if (state.safeZone === "16:9") {
         const targetAspect = 16 / 9;

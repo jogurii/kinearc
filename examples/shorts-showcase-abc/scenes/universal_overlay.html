@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>kinearc Universal JSON-Driven Shorts Overlay</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+</style>
+</head>
+<body>
+<canvas id="hud"></canvas>
+<script type="module">
+import { renderUniversalOverlay } from "./kinearc-overlay-engine.js";
+
+const q = new URLSearchParams(location.search);
+const rawScale = parseFloat(q.get("scale") || "");
+const S = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1;
+const IS_TRANSPARENT = q.get("transparent") === "1";
+const W = 1080, H = 1920;
+
+const canvas = document.getElementById("hud");
+canvas.width = W * S;
+canvas.height = H * S;
+const ctx = canvas.getContext("2d");
+
+let timeline = { duration: 15.0, beats: [], captions: [], keyword_events: {} };
+let anchors = null;
+
+const seek = (t) => {
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  renderUniversalOverlay(ctx, { W, H, t, timeline, anchors, transparent: IS_TRANSPARENT });
+};
+
+const rawT = parseFloat(q.get("t") || "");
+const initialT = Number.isFinite(rawT) && rawT > 0 ? rawT : 0;
+
+const ready = Promise.all([
+  document.fonts.ready,
+  fetch("../timeline.json").then((r) => r.json()).then((d) => { timeline = d; }),
+  fetch("../anchors_2d.json").then((r) => (r.ok ? r.json() : null)).then((a) => { anchors = a; }).catch(() => null),
+]).then(() => {
+  window.TOTAL = timeline.duration || 15.0;
+  window.kinearc.totalDuration = window.TOTAL;
+  seek(initialT);
+});
+
+window.TOTAL = 15.0;
+window.ready = ready;
+window.renderAt = seek;
+window.kinearc = { totalDuration: 15.0, ready, seek };
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "fps": 60,
+  "width": 1080,
+  "height": 1920,
+  "scenes": [
+    {
+      "path": "scenes/archetype_a_kinetic.html",
+      "duration": 16.5279
+    }
+  ],
+  "audio": {
+    "voice": "audio/voice.wav",
+    "sfx": "audio/cues.json",
+    "voice_vol": 1.0,
+    "bgm_vol": 0.2,
+    "fade_out": 0.8,
+    "loudnorm": true,
+    "bgm": "../../assets/sfx/bgm_groove.wav"
+  }
+}

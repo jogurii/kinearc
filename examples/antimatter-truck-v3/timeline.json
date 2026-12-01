@@ -1,0 +1,2398 @@
+{
+  "title": "Antimateri Naik Truk — CERN BASE-STEP (v3 Editorial)",
+  "theme": "tohid-editorial",
+  "theme_overrides": {},
+  "show_header": true,
+  "caption_style": "editorial-clean",
+  "caption_y": 1415,
+  "caption_size": 56,
+  "character": null,
+  "camera_fx": null,
+  "language": "id",
+  "voice": "id-ID-ArdiNeural",
+  "fps": 60,
+  "width": 1080,
+  "height": 1920,
+  "duration": 53.5028,
+  "safe_zone": {
+    "x0": 72,
+    "x1": 930,
+    "y0": 220,
+    "y1": 1560
+  },
+  "beats": [
+    {
+      "id": "hook_truck",
+      "kicker": "01 / 06 · EKSPERIMEN CERN",
+      "pose": "curious",
+      "narration": "Tahu nggak, baru-baru ini para ilmuwan CERN... nekat mengangkut *antimateri* naik truk biasa, melintasi jalan raya Eropa?",
+      "sfx": {
+        "file": "audio/sfx/truck_pass.wav",
+        "offset": 0.15,
+        "volume": 0.24,
+        "room": 0.08
+      },
+      "start": 0.0,
+      "end": 6.0023,
+      "duration": 6.0023
+    },
+    {
+      "id": "magnetic_trap",
+      "kicker": "02 / 06 · PERANGKAP PENNING",
+      "pose": "pointing",
+      "narration": "Biar tidak hancur menyentuh dinding, *sembilan puluh dua* antiproton ini melayang di ruang hampa... ditahan medan magnet super kuat di dalam tabung BASE-STEP.",
+      "sfx": {
+        "file": "audio/sfx/magnet_coil_hum.wav",
+        "offset": 0.05,
+        "volume": 0.2,
+        "room": 0.12
+      },
+      "keyword_sfx": [
+        {
+          "word": "antiproton",
+          "event": "orbit_spark",
+          "file": "audio/sfx/antiproton_glint.wav",
+          "volume": 0.18,
+          "room": 0.1
+        }
+      ],
+      "start": 6.3623,
+      "end": 13.5916,
+      "duration": 7.2293,
+      "keyword_times": {
+        "orbit_spark": 8.9041
+      }
+    },
+    {
+      "id": "cryo_space",
+      "kicker": "03 / 06 · SUHU KRIOGENIK",
+      "pose": "amazed",
+      "narration": "Suhu di dalamnya dijaga minus *dua ratus enam puluh delapan* koma sembilan lima derajat Celsius. Itu bahkan lebih dingin... dari ruang hampa luar angkasa.",
+      "sfx": {
+        "file": "audio/sfx/cryo_ice_fissure.wav",
+        "offset": 0.1,
+        "volume": 0.21,
+        "room": 0.1
+      },
+      "keyword_sfx": [
+        {
+          "word": "angkasa",
+          "event": "space_compare",
+          "file": "audio/sfx/deep_space_breath.wav",
+          "offset": -0.25,
+          "volume": 0.18,
+          "room": 0.15
+        }
+      ],
+      "start": 13.9516,
+      "end": 22.1983,
+      "duration": 8.2467,
+      "keyword_times": {
+        "space_compare": 21.5416
+      }
+    },
+    {
+      "id": "bump_physics",
+      "kicker": "04 / 06 · UJI GUNCANGAN 2G",
+      "pose": "explaining",
+      "narration": "Nah, waktu truk menghantam gundukan jalan hingga *dua G*, suspensi aktifnya langsung meredam getaran. Inti magnet di dalamnya? Tetap diam, nol milimeter.",
+      "sfx": {
+        "file": "audio/sfx/ui_window_open.wav",
+        "offset": -0.02,
+        "volume": 0.18,
+        "room": 0.04
+      },
+      "keyword_sfx": [
+        {
+          "word": "gundukan",
+          "event": "bump_hit",
+          "file": "audio/sfx/suspension_thud_2g.wav",
+          "offset": 0.02,
+          "volume": 0.26,
+          "room": 0.08
+        }
+      ],
+      "start": 22.5583,
+      "end": 33.3115,
+      "duration": 10.7532,
+      "keyword_times": {
+        "bump_hit": 24.1716
+      }
+    },
+    {
+      "id": "europe_route",
+      "kicker": "05 / 06 · JENEWA KE DUSSELDORF",
+      "pose": "pointing",
+      "narration": "Kenapa harus repot dipindah? Karena lab CERN di Jenewa terlalu bising secara magnetik. Mereka memindahkannya ke Düsseldorf... dan hasilnya, *nol* partikel hilang.",
+      "sfx": {
+        "file": "audio/sfx/map_paper_turn.wav",
+        "offset": 0.0,
+        "volume": 0.2,
+        "room": 0.06
+      },
+      "keyword_sfx": [
+        {
+          "word": "nol",
+          "event": "stamp_zero",
+          "file": "audio/sfx/stamp_verified.wav",
+          "offset": 0.04,
+          "volume": 0.25,
+          "room": 0.06
+        }
+      ],
+      "start": 33.6715,
+      "end": 43.9362,
+      "duration": 10.2647,
+      "keyword_times": {
+        "stamp_zero": 42.6627
+      }
+    },
+    {
+      "id": "mosquito_galaxy",
+      "kicker": "06 / 06 · RAHASIA ALAM SEMESTA",
+      "pose": "celebrate",
+      "narration": "Tenang, energinya cuma setara tepukan *nyamuk*. Tapi satu perjalanan truk ini... bisa membuka rahasia terbesar kenapa *alam semesta* kita masih ada.",
+      "keyword_sfx": [
+        {
+          "word": "semesta",
+          "event": "galaxy_open",
+          "file": "audio/sfx/galaxy_bloom.wav",
+          "offset": -0.18,
+          "volume": 0.22,
+          "room": 0.18
+        }
+      ],
+      "start": 44.2962,
+      "end": 53.5028,
+      "duration": 9.2066,
+      "keyword_times": {
+        "galaxy_open": 51.4083
+      }
+    }
+  ],
+  "keyword_events": {
+    "orbit_spark": 8.9041,
+    "space_compare": 21.5416,
+    "bump_hit": 24.1716,
+    "stamp_zero": 42.6627,
+    "galaxy_open": 51.4083
+  },
+  "captions": [
+    {
+      "beat_id": "hook_truck",
+      "start": 0.0,
+      "end": 1.2348,
+      "text": "Tahu nggak baru-baru",
+      "words": [
+        {
+          "word": "Tahu",
+          "start": 0.0,
+          "end": 0.1868,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        },
+        {
+          "word": "nggak",
+          "start": 0.1868,
+          "end": 0.5782,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        },
+        {
+          "word": "baru-baru",
+          "start": 0.8434,
+          "end": 1.2348,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "hook_truck",
+      "start": 1.2348,
+      "end": 1.9292,
+      "text": "ini para ilmuwan",
+      "words": [
+        {
+          "word": "ini",
+          "start": 1.2348,
+          "end": 1.4494,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        },
+        {
+          "word": "para",
+          "start": 1.4494,
+          "end": 1.6009,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        },
+        {
+          "word": "ilmuwan",
+          "start": 1.6009,
+          "end": 1.9292,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "hook_truck",
+      "start": 1.9292,
+      "end": 2.8004,
+      "text": "CERN nekat mengangkut",
+      "words": [
+        {
+          "word": "CERN",
+          "start": 1.9292,
+          "end": 2.1817,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        },
+        {
+          "word": "nekat",
+          "start": 2.1817,
+          "end": 2.4595,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        },
+        {
+          "word": "mengangkut",
+          "start": 2.4595,
+          "end": 2.8004,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "hook_truck",
+      "start": 2.8004,
+      "end": 3.6843,
+      "text": "antimateri naik truk",
+      "words": [
+        {
+          "word": "antimateri",
+          "start": 2.8004,
+          "end": 3.2929,
+          "beat_id": "hook_truck",
+          "emphasis": true
+        },
+        {
+          "word": "naik",
+          "start": 3.2929,
+          "end": 3.5075,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        },
+        {
+          "word": "truk",
+          "start": 3.5075,
+          "end": 3.6843,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "hook_truck",
+      "start": 3.6843,
+      "end": 5.3131,
+      "text": "biasa melintasi jalan",
+      "words": [
+        {
+          "word": "biasa",
+          "start": 3.6843,
+          "end": 4.2903,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        },
+        {
+          "word": "melintasi",
+          "start": 4.5681,
+          "end": 5.0479,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        },
+        {
+          "word": "jalan",
+          "start": 5.0479,
+          "end": 5.3131,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "hook_truck",
+      "start": 5.3131,
+      "end": 6.0023,
+      "text": "raya Eropa",
+      "words": [
+        {
+          "word": "raya",
+          "start": 5.3131,
+          "end": 5.4898,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        },
+        {
+          "word": "Eropa",
+          "start": 5.4898,
+          "end": 6.0023,
+          "beat_id": "hook_truck",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "magnetic_trap",
+      "start": 6.3623,
+      "end": 7.0733,
+      "text": "Biar tidak hancur",
+      "words": [
+        {
+          "word": "Biar",
+          "start": 6.3623,
+          "end": 6.5556,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "tidak",
+          "start": 6.5556,
+          "end": 6.7829,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "hancur",
+          "start": 6.7829,
+          "end": 7.0733,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "magnetic_trap",
+      "start": 7.0733,
+      "end": 7.9445,
+      "text": "menyentuh dinding",
+      "words": [
+        {
+          "word": "menyentuh",
+          "start": 7.0733,
+          "end": 7.4142,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "dinding",
+          "start": 7.4142,
+          "end": 7.9445,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "magnetic_trap",
+      "start": 8.2223,
+      "end": 8.9041,
+      "text": "sembilan puluh dua",
+      "words": [
+        {
+          "word": "sembilan",
+          "start": 8.2223,
+          "end": 8.5632,
+          "beat_id": "magnetic_trap",
+          "emphasis": true
+        },
+        {
+          "word": "puluh",
+          "start": 8.5632,
+          "end": 8.7273,
+          "beat_id": "magnetic_trap",
+          "emphasis": true
+        },
+        {
+          "word": "dua",
+          "start": 8.7273,
+          "end": 8.9041,
+          "beat_id": "magnetic_trap",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "magnetic_trap",
+      "start": 8.9041,
+      "end": 9.5985,
+      "text": "antiproton ini",
+      "words": [
+        {
+          "word": "antiproton",
+          "start": 8.9041,
+          "end": 9.3586,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "ini",
+          "start": 9.3586,
+          "end": 9.5985,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "magnetic_trap",
+      "start": 9.5985,
+      "end": 10.2551,
+      "text": "melayang di ruang",
+      "words": [
+        {
+          "word": "melayang",
+          "start": 9.5985,
+          "end": 9.9773,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "di",
+          "start": 9.9773,
+          "end": 10.0657,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "ruang",
+          "start": 10.0657,
+          "end": 10.2551,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "magnetic_trap",
+      "start": 10.2551,
+      "end": 11.5682,
+      "text": "hampa ditahan medan",
+      "words": [
+        {
+          "word": "hampa",
+          "start": 10.2551,
+          "end": 10.7602,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "ditahan",
+          "start": 10.899,
+          "end": 11.3157,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "medan",
+          "start": 11.3157,
+          "end": 11.5682,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "magnetic_trap",
+      "start": 11.5682,
+      "end": 12.4016,
+      "text": "magnet super kuat",
+      "words": [
+        {
+          "word": "magnet",
+          "start": 11.5682,
+          "end": 11.8839,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "super",
+          "start": 11.8839,
+          "end": 12.1238,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "kuat",
+          "start": 12.1238,
+          "end": 12.4016,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "magnetic_trap",
+      "start": 12.4016,
+      "end": 13.0834,
+      "text": "di dalam tabung",
+      "words": [
+        {
+          "word": "di",
+          "start": 12.4016,
+          "end": 12.5026,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "dalam",
+          "start": 12.5026,
+          "end": 12.7551,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        },
+        {
+          "word": "tabung",
+          "start": 12.7551,
+          "end": 13.0834,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "magnetic_trap",
+      "start": 13.0834,
+      "end": 13.5916,
+      "text": "BASE-STEP",
+      "words": [
+        {
+          "word": "BASE-STEP",
+          "start": 13.0834,
+          "end": 13.5916,
+          "beat_id": "magnetic_trap",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "cryo_space",
+      "start": 13.9516,
+      "end": 14.7229,
+      "text": "Suhu di dalamnya",
+      "words": [
+        {
+          "word": "Suhu",
+          "start": 13.9516,
+          "end": 14.1926,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "di",
+          "start": 14.1926,
+          "end": 14.281,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "dalamnya",
+          "start": 14.281,
+          "end": 14.7229,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "cryo_space",
+      "start": 14.7229,
+      "end": 15.6068,
+      "text": "dijaga minus dua",
+      "words": [
+        {
+          "word": "dijaga",
+          "start": 14.7229,
+          "end": 15.1522,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "minus",
+          "start": 15.1522,
+          "end": 15.4679,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "dua",
+          "start": 15.4679,
+          "end": 15.6068,
+          "beat_id": "cryo_space",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "cryo_space",
+      "start": 15.6068,
+      "end": 16.2381,
+      "text": "ratus enam puluh",
+      "words": [
+        {
+          "word": "ratus",
+          "start": 15.6068,
+          "end": 15.8972,
+          "beat_id": "cryo_space",
+          "emphasis": true
+        },
+        {
+          "word": "enam",
+          "start": 15.8972,
+          "end": 16.0866,
+          "beat_id": "cryo_space",
+          "emphasis": true
+        },
+        {
+          "word": "puluh",
+          "start": 16.0866,
+          "end": 16.2381,
+          "beat_id": "cryo_space",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "cryo_space",
+      "start": 16.2381,
+      "end": 17.2356,
+      "text": "delapan koma sembilan",
+      "words": [
+        {
+          "word": "delapan",
+          "start": 16.2381,
+          "end": 16.6674,
+          "beat_id": "cryo_space",
+          "emphasis": true
+        },
+        {
+          "word": "koma",
+          "start": 16.6674,
+          "end": 16.882,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "sembilan",
+          "start": 16.882,
+          "end": 17.2356,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "cryo_space",
+      "start": 17.2356,
+      "end": 18.5613,
+      "text": "lima derajat Celsius",
+      "words": [
+        {
+          "word": "lima",
+          "start": 17.2356,
+          "end": 17.4881,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "derajat",
+          "start": 17.4881,
+          "end": 17.8795,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "Celsius",
+          "start": 17.8795,
+          "end": 18.5613,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "cryo_space",
+      "start": 19.4078,
+      "end": 20.1906,
+      "text": "Itu bahkan lebih",
+      "words": [
+        {
+          "word": "Itu",
+          "start": 19.4078,
+          "end": 19.6982,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "bahkan",
+          "start": 19.6982,
+          "end": 20.0012,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "lebih",
+          "start": 20.0012,
+          "end": 20.1906,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "cryo_space",
+      "start": 20.1906,
+      "end": 21.0744,
+      "text": "dingin dari ruang",
+      "words": [
+        {
+          "word": "dingin",
+          "start": 20.1906,
+          "end": 20.6199,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "dari",
+          "start": 20.6199,
+          "end": 20.8598,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "ruang",
+          "start": 20.8598,
+          "end": 21.0744,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "cryo_space",
+      "start": 21.0744,
+      "end": 22.1856,
+      "text": "hampa luar angkasa",
+      "words": [
+        {
+          "word": "hampa",
+          "start": 21.0744,
+          "end": 21.3396,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "luar",
+          "start": 21.3396,
+          "end": 21.5416,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        },
+        {
+          "word": "angkasa",
+          "start": 21.5416,
+          "end": 22.1856,
+          "beat_id": "cryo_space",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "bump_physics",
+      "start": 22.5583,
+      "end": 23.7423,
+      "text": "Nah waktu truk",
+      "words": [
+        {
+          "word": "Nah",
+          "start": 22.5583,
+          "end": 22.9721,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "waktu",
+          "start": 23.2246,
+          "end": 23.5403,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "truk",
+          "start": 23.5403,
+          "end": 23.7423,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "bump_physics",
+      "start": 23.7423,
+      "end": 24.5504,
+      "text": "menghantam gundukan",
+      "words": [
+        {
+          "word": "menghantam",
+          "start": 23.7423,
+          "end": 24.1716,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "gundukan",
+          "start": 24.1716,
+          "end": 24.5504,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "bump_physics",
+      "start": 24.5504,
+      "end": 25.2701,
+      "text": "jalan hingga dua",
+      "words": [
+        {
+          "word": "jalan",
+          "start": 24.5504,
+          "end": 24.8155,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "hingga",
+          "start": 24.8155,
+          "end": 25.0554,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "dua",
+          "start": 25.0554,
+          "end": 25.2701,
+          "beat_id": "bump_physics",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "bump_physics",
+      "start": 25.2701,
+      "end": 26.8736,
+      "text": "G suspensi aktifnya",
+      "words": [
+        {
+          "word": "G",
+          "start": 25.2701,
+          "end": 25.6615,
+          "beat_id": "bump_physics",
+          "emphasis": true
+        },
+        {
+          "word": "suspensi",
+          "start": 25.9392,
+          "end": 26.4316,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "aktifnya",
+          "start": 26.4317,
+          "end": 26.8736,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "bump_physics",
+      "start": 26.8736,
+      "end": 27.5175,
+      "text": "langsung meredam",
+      "words": [
+        {
+          "word": "langsung",
+          "start": 26.8736,
+          "end": 27.2145,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "meredam",
+          "start": 27.2145,
+          "end": 27.5175,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "bump_physics",
+      "start": 27.5175,
+      "end": 28.1109,
+      "text": "getaran",
+      "words": [
+        {
+          "word": "getaran",
+          "start": 27.5175,
+          "end": 28.1109,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "bump_physics",
+      "start": 28.9571,
+      "end": 29.7146,
+      "text": "Inti magnet di",
+      "words": [
+        {
+          "word": "Inti",
+          "start": 28.9571,
+          "end": 29.2727,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "magnet",
+          "start": 29.2727,
+          "end": 29.6262,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "di",
+          "start": 29.6262,
+          "end": 29.7146,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "bump_physics",
+      "start": 29.7146,
+      "end": 30.3586,
+      "text": "dalamnya",
+      "words": [
+        {
+          "word": "dalamnya",
+          "start": 29.7146,
+          "end": 30.3586,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "bump_physics",
+      "start": 31.2047,
+      "end": 32.5683,
+      "text": "Tetap diam nol",
+      "words": [
+        {
+          "word": "Tetap",
+          "start": 31.2047,
+          "end": 31.5203,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "diam",
+          "start": 31.5203,
+          "end": 32.0127,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        },
+        {
+          "word": "nol",
+          "start": 32.2905,
+          "end": 32.5683,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "bump_physics",
+      "start": 32.5683,
+      "end": 33.3006,
+      "text": "milimeter",
+      "words": [
+        {
+          "word": "milimeter",
+          "start": 32.5683,
+          "end": 33.3006,
+          "beat_id": "bump_physics",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "europe_route",
+      "start": 33.6715,
+      "end": 34.5057,
+      "text": "Kenapa harus repot",
+      "words": [
+        {
+          "word": "Kenapa",
+          "start": 33.6715,
+          "end": 33.9754,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "harus",
+          "start": 33.9754,
+          "end": 34.2532,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "repot",
+          "start": 34.2532,
+          "end": 34.5057,
+          "beat_id": "europe_route",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "europe_route",
+      "start": 34.5057,
+      "end": 35.1749,
+      "text": "dipindah",
+      "words": [
+        {
+          "word": "dipindah",
+          "start": 34.5057,
+          "end": 35.1749,
+          "beat_id": "europe_route",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "europe_route",
+      "start": 36.0213,
+      "end": 36.7537,
+      "text": "Karena lab CERN",
+      "words": [
+        {
+          "word": "Karena",
+          "start": 36.0213,
+          "end": 36.337,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "lab",
+          "start": 36.337,
+          "end": 36.5137,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "CERN",
+          "start": 36.5137,
+          "end": 36.7537,
+          "beat_id": "europe_route",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "europe_route",
+      "start": 36.7537,
+      "end": 37.6122,
+      "text": "di Jenewa terlalu",
+      "words": [
+        {
+          "word": "di",
+          "start": 36.7537,
+          "end": 36.842,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "Jenewa",
+          "start": 36.842,
+          "end": 37.2713,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "terlalu",
+          "start": 37.2713,
+          "end": 37.6122,
+          "beat_id": "europe_route",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "europe_route",
+      "start": 37.6122,
+      "end": 38.2562,
+      "text": "bising secara",
+      "words": [
+        {
+          "word": "bising",
+          "start": 37.6122,
+          "end": 37.9532,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "secara",
+          "start": 37.9532,
+          "end": 38.2562,
+          "beat_id": "europe_route",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "europe_route",
+      "start": 38.2562,
+      "end": 38.9254,
+      "text": "magnetik",
+      "words": [
+        {
+          "word": "magnetik",
+          "start": 38.2562,
+          "end": 38.9254,
+          "beat_id": "europe_route",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "europe_route",
+      "start": 39.7713,
+      "end": 40.7309,
+      "text": "Mereka memindahkannya",
+      "words": [
+        {
+          "word": "Mereka",
+          "start": 39.7713,
+          "end": 40.0996,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "memindahkannya",
+          "start": 40.0996,
+          "end": 40.7309,
+          "beat_id": "europe_route",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "europe_route",
+      "start": 40.7309,
+      "end": 41.7157,
+      "text": "ke Düsseldorf dan",
+      "words": [
+        {
+          "word": "ke",
+          "start": 40.7309,
+          "end": 40.8193,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "Düsseldorf",
+          "start": 40.8193,
+          "end": 41.4885,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "dan",
+          "start": 41.5137,
+          "end": 41.7157,
+          "beat_id": "europe_route",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "europe_route",
+      "start": 41.7158,
+      "end": 43.3951,
+      "text": "hasilnya nol partikel",
+      "words": [
+        {
+          "word": "hasilnya",
+          "start": 41.7158,
+          "end": 42.385,
+          "beat_id": "europe_route",
+          "emphasis": false
+        },
+        {
+          "word": "nol",
+          "start": 42.6627,
+          "end": 42.9405,
+          "beat_id": "europe_route",
+          "emphasis": true
+        },
+        {
+          "word": "partikel",
+          "start": 42.9405,
+          "end": 43.3951,
+          "beat_id": "europe_route",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "europe_route",
+      "start": 43.3951,
+      "end": 43.9254,
+      "text": "hilang",
+      "words": [
+        {
+          "word": "hilang",
+          "start": 43.3951,
+          "end": 43.9254,
+          "beat_id": "europe_route",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "mosquito_galaxy",
+      "start": 44.2962,
+      "end": 45.8015,
+      "text": "Tenang energinya cuma",
+      "words": [
+        {
+          "word": "Tenang",
+          "start": 44.2962,
+          "end": 44.7282,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "energinya",
+          "start": 45.0313,
+          "end": 45.5742,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "cuma",
+          "start": 45.5742,
+          "end": 45.8015,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "mosquito_galaxy",
+      "start": 45.8015,
+      "end": 46.9504,
+      "text": "setara tepukan nyamuk",
+      "words": [
+        {
+          "word": "setara",
+          "start": 45.8015,
+          "end": 46.0793,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "tepukan",
+          "start": 46.0793,
+          "end": 46.4706,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "nyamuk",
+          "start": 46.4706,
+          "end": 46.9504,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "mosquito_galaxy",
+      "start": 47.8098,
+      "end": 48.7315,
+      "text": "Tapi satu perjalanan",
+      "words": [
+        {
+          "word": "Tapi",
+          "start": 47.8098,
+          "end": 48.0371,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "satu",
+          "start": 48.0371,
+          "end": 48.2643,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "perjalanan",
+          "start": 48.2643,
+          "end": 48.7315,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "mosquito_galaxy",
+      "start": 48.7315,
+      "end": 49.7416,
+      "text": "truk ini bisa",
+      "words": [
+        {
+          "word": "truk",
+          "start": 48.7315,
+          "end": 48.883,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "ini",
+          "start": 48.883,
+          "end": 49.2744,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "bisa",
+          "start": 49.4765,
+          "end": 49.7416,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "mosquito_galaxy",
+      "start": 49.7416,
+      "end": 50.4108,
+      "text": "membuka rahasia",
+      "words": [
+        {
+          "word": "membuka",
+          "start": 49.7416,
+          "end": 50.0446,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "rahasia",
+          "start": 50.0446,
+          "end": 50.4108,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "mosquito_galaxy",
+      "start": 50.4108,
+      "end": 51.4083,
+      "text": "terbesar kenapa alam",
+      "words": [
+        {
+          "word": "terbesar",
+          "start": 50.4108,
+          "end": 50.8653,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "kenapa",
+          "start": 50.8653,
+          "end": 51.181,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "alam",
+          "start": 51.181,
+          "end": 51.4083,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "mosquito_galaxy",
+      "start": 51.4083,
+      "end": 52.3048,
+      "text": "semesta kita masih",
+      "words": [
+        {
+          "word": "semesta",
+          "start": 51.4083,
+          "end": 51.8123,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": true
+        },
+        {
+          "word": "kita",
+          "start": 51.8123,
+          "end": 52.0522,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        },
+        {
+          "word": "masih",
+          "start": 52.0522,
+          "end": 52.3048,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "mosquito_galaxy",
+      "start": 52.3048,
+      "end": 52.7845,
+      "text": "ada",
+      "words": [
+        {
+          "word": "ada",
+          "start": 52.3048,
+          "end": 52.7845,
+          "beat_id": "mosquito_galaxy",
+          "emphasis": false
+        }
+      ]
+    }
+  ],
+  "words": [
+    {
+      "word": "Tahu",
+      "start": 0.0,
+      "end": 0.1868,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "nggak",
+      "start": 0.1868,
+      "end": 0.5782,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "baru-baru",
+      "start": 0.8434,
+      "end": 1.2348,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "ini",
+      "start": 1.2348,
+      "end": 1.4494,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "para",
+      "start": 1.4494,
+      "end": 1.6009,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "ilmuwan",
+      "start": 1.6009,
+      "end": 1.9292,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "CERN",
+      "start": 1.9292,
+      "end": 2.1817,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "nekat",
+      "start": 2.1817,
+      "end": 2.4595,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "mengangkut",
+      "start": 2.4595,
+      "end": 2.8004,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "antimateri",
+      "start": 2.8004,
+      "end": 3.2929,
+      "beat_id": "hook_truck",
+      "emphasis": true
+    },
+    {
+      "word": "naik",
+      "start": 3.2929,
+      "end": 3.5075,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "truk",
+      "start": 3.5075,
+      "end": 3.6843,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "biasa",
+      "start": 3.6843,
+      "end": 4.2903,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "melintasi",
+      "start": 4.5681,
+      "end": 5.0479,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "jalan",
+      "start": 5.0479,
+      "end": 5.3131,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "raya",
+      "start": 5.3131,
+      "end": 5.4898,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "Eropa",
+      "start": 5.4898,
+      "end": 6.0023,
+      "beat_id": "hook_truck",
+      "emphasis": false
+    },
+    {
+      "word": "Biar",
+      "start": 6.3623,
+      "end": 6.5556,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "tidak",
+      "start": 6.5556,
+      "end": 6.7829,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "hancur",
+      "start": 6.7829,
+      "end": 7.0733,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "menyentuh",
+      "start": 7.0733,
+      "end": 7.4142,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "dinding",
+      "start": 7.4142,
+      "end": 7.9445,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "sembilan",
+      "start": 8.2223,
+      "end": 8.5632,
+      "beat_id": "magnetic_trap",
+      "emphasis": true
+    },
+    {
+      "word": "puluh",
+      "start": 8.5632,
+      "end": 8.7273,
+      "beat_id": "magnetic_trap",
+      "emphasis": true
+    },
+    {
+      "word": "dua",
+      "start": 8.7273,
+      "end": 8.9041,
+      "beat_id": "magnetic_trap",
+      "emphasis": true
+    },
+    {
+      "word": "antiproton",
+      "start": 8.9041,
+      "end": 9.3586,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "ini",
+      "start": 9.3586,
+      "end": 9.5985,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "melayang",
+      "start": 9.5985,
+      "end": 9.9773,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "di",
+      "start": 9.9773,
+      "end": 10.0657,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "ruang",
+      "start": 10.0657,
+      "end": 10.2551,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "hampa",
+      "start": 10.2551,
+      "end": 10.7602,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "ditahan",
+      "start": 10.899,
+      "end": 11.3157,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "medan",
+      "start": 11.3157,
+      "end": 11.5682,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "magnet",
+      "start": 11.5682,
+      "end": 11.8839,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "super",
+      "start": 11.8839,
+      "end": 12.1238,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "kuat",
+      "start": 12.1238,
+      "end": 12.4016,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "di",
+      "start": 12.4016,
+      "end": 12.5026,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "dalam",
+      "start": 12.5026,
+      "end": 12.7551,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "tabung",
+      "start": 12.7551,
+      "end": 13.0834,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "BASE-STEP",
+      "start": 13.0834,
+      "end": 13.5916,
+      "beat_id": "magnetic_trap",
+      "emphasis": false
+    },
+    {
+      "word": "Suhu",
+      "start": 13.9516,
+      "end": 14.1926,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "di",
+      "start": 14.1926,
+      "end": 14.281,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "dalamnya",
+      "start": 14.281,
+      "end": 14.7229,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "dijaga",
+      "start": 14.7229,
+      "end": 15.1522,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "minus",
+      "start": 15.1522,
+      "end": 15.4679,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "dua",
+      "start": 15.4679,
+      "end": 15.6068,
+      "beat_id": "cryo_space",
+      "emphasis": true
+    },
+    {
+      "word": "ratus",
+      "start": 15.6068,
+      "end": 15.8972,
+      "beat_id": "cryo_space",
+      "emphasis": true
+    },
+    {
+      "word": "enam",
+      "start": 15.8972,
+      "end": 16.0866,
+      "beat_id": "cryo_space",
+      "emphasis": true
+    },
+    {
+      "word": "puluh",
+      "start": 16.0866,
+      "end": 16.2381,
+      "beat_id": "cryo_space",
+      "emphasis": true
+    },
+    {
+      "word": "delapan",
+      "start": 16.2381,
+      "end": 16.6674,
+      "beat_id": "cryo_space",
+      "emphasis": true
+    },
+    {
+      "word": "koma",
+      "start": 16.6674,
+      "end": 16.882,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "sembilan",
+      "start": 16.882,
+      "end": 17.2356,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "lima",
+      "start": 17.2356,
+      "end": 17.4881,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "derajat",
+      "start": 17.4881,
+      "end": 17.8795,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "Celsius",
+      "start": 17.8795,
+      "end": 18.5613,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "Itu",
+      "start": 19.4078,
+      "end": 19.6982,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "bahkan",
+      "start": 19.6982,
+      "end": 20.0012,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "lebih",
+      "start": 20.0012,
+      "end": 20.1906,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "dingin",
+      "start": 20.1906,
+      "end": 20.6199,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "dari",
+      "start": 20.6199,
+      "end": 20.8598,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "ruang",
+      "start": 20.8598,
+      "end": 21.0744,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "hampa",
+      "start": 21.0744,
+      "end": 21.3396,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "luar",
+      "start": 21.3396,
+      "end": 21.5416,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "angkasa",
+      "start": 21.5416,
+      "end": 22.1856,
+      "beat_id": "cryo_space",
+      "emphasis": false
+    },
+    {
+      "word": "Nah",
+      "start": 22.5583,
+      "end": 22.9721,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "waktu",
+      "start": 23.2246,
+      "end": 23.5403,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "truk",
+      "start": 23.5403,
+      "end": 23.7423,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "menghantam",
+      "start": 23.7423,
+      "end": 24.1716,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "gundukan",
+      "start": 24.1716,
+      "end": 24.5504,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "jalan",
+      "start": 24.5504,
+      "end": 24.8155,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "hingga",
+      "start": 24.8155,
+      "end": 25.0554,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "dua",
+      "start": 25.0554,
+      "end": 25.2701,
+      "beat_id": "bump_physics",
+      "emphasis": true
+    },
+    {
+      "word": "G",
+      "start": 25.2701,
+      "end": 25.6615,
+      "beat_id": "bump_physics",
+      "emphasis": true
+    },
+    {
+      "word": "suspensi",
+      "start": 25.9392,
+      "end": 26.4316,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "aktifnya",
+      "start": 26.4317,
+      "end": 26.8736,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "langsung",
+      "start": 26.8736,
+      "end": 27.2145,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "meredam",
+      "start": 27.2145,
+      "end": 27.5175,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "getaran",
+      "start": 27.5175,
+      "end": 28.1109,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "Inti",
+      "start": 28.9571,
+      "end": 29.2727,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "magnet",
+      "start": 29.2727,
+      "end": 29.6262,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "di",
+      "start": 29.6262,
+      "end": 29.7146,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "dalamnya",
+      "start": 29.7146,
+      "end": 30.3586,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "Tetap",
+      "start": 31.2047,
+      "end": 31.5203,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "diam",
+      "start": 31.5203,
+      "end": 32.0127,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "nol",
+      "start": 32.2905,
+      "end": 32.5683,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "milimeter",
+      "start": 32.5683,
+      "end": 33.3006,
+      "beat_id": "bump_physics",
+      "emphasis": false
+    },
+    {
+      "word": "Kenapa",
+      "start": 33.6715,
+      "end": 33.9754,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "harus",
+      "start": 33.9754,
+      "end": 34.2532,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "repot",
+      "start": 34.2532,
+      "end": 34.5057,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "dipindah",
+      "start": 34.5057,
+      "end": 35.1749,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "Karena",
+      "start": 36.0213,
+      "end": 36.337,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "lab",
+      "start": 36.337,
+      "end": 36.5137,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "CERN",
+      "start": 36.5137,
+      "end": 36.7537,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "di",
+      "start": 36.7537,
+      "end": 36.842,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "Jenewa",
+      "start": 36.842,
+      "end": 37.2713,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "terlalu",
+      "start": 37.2713,
+      "end": 37.6122,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "bising",
+      "start": 37.6122,
+      "end": 37.9532,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "secara",
+      "start": 37.9532,
+      "end": 38.2562,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "magnetik",
+      "start": 38.2562,
+      "end": 38.9254,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "Mereka",
+      "start": 39.7713,
+      "end": 40.0996,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "memindahkannya",
+      "start": 40.0996,
+      "end": 40.7309,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "ke",
+      "start": 40.7309,
+      "end": 40.8193,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "Düsseldorf",
+      "start": 40.8193,
+      "end": 41.4885,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "dan",
+      "start": 41.5137,
+      "end": 41.7157,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "hasilnya",
+      "start": 41.7158,
+      "end": 42.385,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "nol",
+      "start": 42.6627,
+      "end": 42.9405,
+      "beat_id": "europe_route",
+      "emphasis": true
+    },
+    {
+      "word": "partikel",
+      "start": 42.9405,
+      "end": 43.3951,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "hilang",
+      "start": 43.3951,
+      "end": 43.9254,
+      "beat_id": "europe_route",
+      "emphasis": false
+    },
+    {
+      "word": "Tenang",
+      "start": 44.2962,
+      "end": 44.7282,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "energinya",
+      "start": 45.0313,
+      "end": 45.5742,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "cuma",
+      "start": 45.5742,
+      "end": 45.8015,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "setara",
+      "start": 45.8015,
+      "end": 46.0793,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "tepukan",
+      "start": 46.0793,
+      "end": 46.4706,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "nyamuk",
+      "start": 46.4706,
+      "end": 46.9504,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": true
+    },
+    {
+      "word": "Tapi",
+      "start": 47.8098,
+      "end": 48.0371,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "satu",
+      "start": 48.0371,
+      "end": 48.2643,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "perjalanan",
+      "start": 48.2643,
+      "end": 48.7315,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "truk",
+      "start": 48.7315,
+      "end": 48.883,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "ini",
+      "start": 48.883,
+      "end": 49.2744,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "bisa",
+      "start": 49.4765,
+      "end": 49.7416,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "membuka",
+      "start": 49.7416,
+      "end": 50.0446,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "rahasia",
+      "start": 50.0446,
+      "end": 50.4108,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "terbesar",
+      "start": 50.4108,
+      "end": 50.8653,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "kenapa",
+      "start": 50.8653,
+      "end": 51.181,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "alam",
+      "start": 51.181,
+      "end": 51.4083,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": true
+    },
+    {
+      "word": "semesta",
+      "start": 51.4083,
+      "end": 51.8123,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": true
+    },
+    {
+      "word": "kita",
+      "start": 51.8123,
+      "end": 52.0522,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "masih",
+      "start": 52.0522,
+      "end": 52.3048,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    },
+    {
+      "word": "ada",
+      "start": 52.3048,
+      "end": 52.7845,
+      "beat_id": "mosquito_galaxy",
+      "emphasis": false
+    }
+  ]
+}

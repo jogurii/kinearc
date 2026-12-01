@@ -23,3 +23,14 @@ Thumbs.db
 Desktop.ini
 .vscode/
 .idea/
+
+# Example audio is rebuilt locally (Sonniss stems may not be redistributed; TTS/BGM renders are large)
+examples/antimatter-truck-v3/audio/*.wav
+examples/antimatter-truck-v3/audio/sfx/
+examples/shorts-showcase-abc/audio/*.wav
+
+# Personal AI-assistant files (kept on the owner's machine, not published)
+.ai/
+.kiro/
+AGENTS.md
+CLAUDE.md

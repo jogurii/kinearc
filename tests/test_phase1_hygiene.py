@@ -23,17 +23,32 @@ FORBIDDEN_TONE_WORD = "stu" + "dio"
 REPO_TEXT_EXTENSIONS = {".md", ".py", ".html", ".css", ".js", ".mjs", ".json"}
 
 EXPECTED_SCRIPTS = {
+    "ai_bridge.py",
+    "asset3d_forge.py",
     "audio_mix.py",
     "auto_cue.py",
+    "bgm_forge.py",
+    "blender_anchors.py",
+    "blender_camera_fx.py",
+    "blender_scene_render.py",
     "build_sfx_pack.py",
+    "cover_forge.py",
     "extract_audio_style.py",
     "extract_full_motion.py",
+    "face_hybrid_forge.py",
     "kinearc_cli.py",
     "kinearc_ui.py",
     "measure_shapes_colors.py",
+    "media_forge.py",
+    "publish_pack.py",
+    "retention_audit.py",
     "review_viewer.py",
+    "sfx_suite.py",
+    "storyboard_compiler.py",
     "track_objects.py",
+    "trend_radar.py",
     "verify_motion_diff.py",
+    "voice_engine.py",
 }
 
 EXPECTED_UI_ASSETS = (

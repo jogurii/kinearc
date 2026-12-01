@@ -1,0 +1,78 @@
+{
+  "title": "Why Elevators Never Fall",
+  "theme": "noir-documentary",
+  "language": "en",
+  "voice": "en-male",
+  "rate": "+8%",
+  "pitch": "+0Hz",
+  "beat_gap": 0.10,
+  "tail_pad": 0.35,
+  "fps": 60,
+  "width": 1080,
+  "height": 1920,
+  "caption_max_words": 3,
+  "caption_max_chars": 21,
+  "bgm": "audio/bgm_tension.wav",
+  "bgm_vol": 0.22,
+  "voice_vol": 1.0,
+  "fade_out": 0.8,
+  "loudnorm": true,
+  "beats": [
+    {
+      "id": "hook",
+      "tag": "ENGINEERING FACT",
+      "narration": "Ever wondered what happens if an elevator *cable* suddenly *snaps*?",
+      "sfx": "air_whoosh_deep.wav",
+      "sfx_vol": 0.55,
+      "overlays": [],
+      "keyword_sfx": [
+        { "word": "snaps", "event": "hook_tension", "file": "sub_impact.wav", "volume": 0.72, "offset": -0.02 }
+      ]
+    },
+    {
+      "id": "mechanism",
+      "tag": "8× STEEL CABLES",
+      "narration": "Modern elevators hang on *eight* steel cables—just *one* holds the entire load.",
+      "sfx": "air_swish_fast.wav",
+      "sfx_vol": 0.52,
+      "overlays": [
+        { "type": "gauge_meter", "label": "CABLE SAFETY MARGIN", "from": 0.12, "to": 1.0, "max": 800, "unit": "%", "y": 465, "accent": "#38bdf8" },
+        { "type": "anchor_callout", "target_x": 525, "target_y": 690, "label_x": 625, "label_y": 585, "label": "8× STEEL ROPES", "accent": "#38bdf8" }
+      ],
+      "keyword_sfx": [
+        { "word": "eight", "event": "cables_focus", "file": "ui_tap.wav", "volume": 0.68, "offset": -0.02 },
+        { "word": "one", "event": "one_cable", "file": "glass_ping.wav", "volume": 0.65, "offset": -0.02 }
+      ]
+    },
+    {
+      "id": "brake",
+      "tag": "OTIS SAFETY CLAMP",
+      "narration": "Even if every cable fails, Otis brakes *lock* onto the steel rails in *milliseconds*.",
+      "sfx": "warm_riser.wav",
+      "sfx_vol": 0.45,
+      "overlays": [
+        { "type": "impact_ring", "anchor_event": "brake_lock", "x": 540, "y": 1020 },
+        { "type": "anchor_callout", "anchor_event": "brake_lock", "target_x": 185, "target_y": 1060, "label_x": 295, "label_y": 745, "label": "OTIS BRAKE LOCK", "accent": "#ef4444" },
+        { "type": "stat_pill", "anchor_event": "brake_lock", "x": 735, "y": 920, "value": "0.05s", "subtitle": "RAIL CLAMP TIME", "accent": "#f59e0b", "width": 295, "height": 112 }
+      ],
+      "keyword_sfx": [
+        { "word": "fails", "event": "cable_snap", "file": "switch_latch.wav", "volume": 0.90, "offset": -0.01 },
+        { "word": "lock", "event": "brake_lock", "file": "audio/sfx_brake_clamp.wav", "volume": 0.95, "offset": -0.02 },
+        { "word": "milliseconds", "event": "stat_ms", "file": "scrubber_tick.wav", "volume": 0.72, "offset": -0.01 }
+      ]
+    },
+    {
+      "id": "outro",
+      "tag": "FAIL-SAFE DESIGN",
+      "narration": "So you never have to *panic* again, next time you...",
+      "sfx": "bloom_chime.wav",
+      "sfx_vol": 0.55,
+      "overlays": [
+        { "type": "split_compare", "left_title": "CABLES CUT", "left_value": "0 FALL", "right_title": "OTIS BRAKE", "right_value": "LOCKED", "y": 465 }
+      ],
+      "keyword_sfx": [
+        { "word": "panic", "event": "safe_badge", "file": "ui_tap_02.wav", "volume": 0.60, "offset": -0.02 }
+      ]
+    }
+  ]
+}

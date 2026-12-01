@@ -443,14 +443,48 @@ def cmd_mix(args):
             filter_parts.append(f"[{vid_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={args.video_vol}[va]")
             mix_labels.append("[va]")
 
-        # Prepare voice track (and split for sidechain ducking if BGM is present)
+        # Prepare voice track (optional broadcast EQ/compressor chain + split for BGM & optional SFX sidechain ducking)
+        sfx_duck_active = bool(getattr(args, "sfx_duck", False) and voice_idx is not None and sfx_bus_idx is not None)
         if voice_idx is not None:
             voice_pad = f",apad=whole_dur={target_dur:.3f},atrim=0:{target_dur:.3f}" if target_dur else ""
-            if bgm_idx is not None:
-                filter_parts.append(f"[{voice_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={args.voice_vol}{voice_pad},asplit=2[vo_mix][vo_sc]")
+            voice_polish = (
+                ",highpass=f=75,equalizer=f=200:width_type=o:width=1.2:g=1.6,"
+                "equalizer=f=3600:width_type=o:width=1.4:g=2.4,"
+                "acompressor=threshold=-18dB:ratio=2.8:attack=8:release=110:makeup=1.5"
+                if getattr(args, "voice_polish", False)
+                else ""
+            )
+            sc_splits = 1 + (1 if bgm_idx is not None else 0) + (1 if sfx_duck_active else 0)
+            if sc_splits == 3:
+                filter_parts.append(
+                    f"[{voice_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo{voice_polish},volume={args.voice_vol}{voice_pad},asplit=3[vo_mix][vo_sc][vo_sfx_sc]"
+                )
+            elif sc_splits == 2 and bgm_idx is not None:
+                filter_parts.append(
+                    f"[{voice_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo{voice_polish},volume={args.voice_vol}{voice_pad},asplit=2[vo_mix][vo_sc]"
+                )
+            elif sc_splits == 2 and sfx_duck_active:
+                filter_parts.append(
+                    f"[{voice_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo{voice_polish},volume={args.voice_vol}{voice_pad},asplit=2[vo_mix][vo_sfx_sc]"
+                )
             else:
-                filter_parts.append(f"[{voice_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={args.voice_vol}{voice_pad}[vo_mix]")
+                filter_parts.append(
+                    f"[{voice_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo{voice_polish},volume={args.voice_vol}{voice_pad}[vo_mix]"
+                )
             mix_labels.append("[vo_mix]")
+
+        # Prepare optional SFX bus (with gentle voice-first sidechain ducking so SFX NEVER overpower narration!)
+        sfx_final_label = None
+        if sfx_bus_idx is not None:
+            sfx_vol = float(getattr(args, "sfx_vol", 1.0))
+            sfx_gain = f",volume={sfx_vol:.3f}" if abs(sfx_vol - 1.0) > 1e-3 else ""
+            if sfx_duck_active:
+                filter_parts.append(f"[{sfx_bus_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo{sfx_gain}[sfx_raw]")
+                filter_parts.append("[sfx_raw][vo_sfx_sc]sidechaincompress=threshold=0.04:ratio=2.8:attack=15:release=180:makeup=1[sfx_bus_ready]")
+                sfx_final_label = "[sfx_bus_ready]"
+            else:
+                filter_parts.append(f"[{sfx_bus_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo{sfx_gain}[sfx_bus_ready]")
+                sfx_final_label = "[sfx_bus_ready]"
 
         # Prepare BGM track with fade out, voiceover sidechain, and subtle punch ducking on heavy SFX hits
         if bgm_idx is not None:
@@ -459,29 +493,32 @@ def cmd_mix(args):
             filter_parts.append(f"[{bgm_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo{dur_trim},volume={args.bgm_vol}{fade_out}[bgm_base]")
             bgm_cur = "[bgm_base]"
             if voice_idx is not None:
-                # Automatic sidechain compression: lowers BGM smoothly whenever voiceover speaks
-                filter_parts.append(f"{bgm_cur}[vo_sc]sidechaincompress=threshold=0.02:ratio=6:attack=40:release=350:makeup=1[bgm_duck]")
+                duck_ratio = max(1.5, float(getattr(args, "duck_ratio", 6.0)))
+                duck_release = max(80.0, float(getattr(args, "duck_release", 320.0)))
+                filter_parts.append(
+                    f"{bgm_cur}[vo_sc]sidechaincompress=threshold=0.02:ratio={duck_ratio:.2f}:attack=30:release={duck_release:.0f}:makeup=1[bgm_duck]"
+                )
                 bgm_cur = "[bgm_duck]"
-            if sfx_bus_idx is not None:
-                filter_parts.append(f"[{sfx_bus_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,asplit=2[sfx_bus][sfx_sc]")
+            if sfx_final_label is not None:
+                filter_parts.append(f"{sfx_final_label}asplit=2[sfx_bus][sfx_sc]")
                 filter_parts.append(f"{bgm_cur}[sfx_sc]sidechaincompress=threshold=0.22:ratio=2.4:attack=6:release=220:makeup=1[bgm_final]")
                 mix_labels.append("[bgm_final]")
                 mix_labels.append("[sfx_bus]")
             else:
                 mix_labels.append(bgm_cur)
-        elif sfx_bus_idx is not None:
-            filter_parts.append(f"[{sfx_bus_idx}:a]aformat=sample_rates=48000:channel_layouts=stereo[sfx_bus]")
-            mix_labels.append("[sfx_bus]")
+        elif sfx_final_label is not None:
+            mix_labels.append(sfx_final_label)
 
         if not mix_labels:
             raise RuntimeError("No audio tracks provided to mix (specify at least --voice, --bgm, or --sfx).")
 
         out_dur_fix = f",apad=whole_dur={target_dur:.3f},atrim=0:{target_dur:.3f}" if target_dur else ""
+        loudnorm_chain = ",loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000" if getattr(args, "loudnorm", False) else ""
         if len(mix_labels) == 1:
-            filter_parts.append(f"{mix_labels[0]}alimiter=limit=0.95{out_dur_fix}[aout]")
+            filter_parts.append(f"{mix_labels[0]}aformat=sample_rates=48000:channel_layouts=stereo{loudnorm_chain},alimiter=limit=0.95{out_dur_fix}[aout]")
         else:
             joined = "".join(mix_labels)
-            filter_parts.append(f"{joined}amix=inputs={len(mix_labels)}:duration=longest:normalize=0,alimiter=limit=0.95{out_dur_fix}[aout]")
+            filter_parts.append(f"{joined}amix=inputs={len(mix_labels)}:duration=longest:normalize=0{loudnorm_chain},alimiter=limit=0.95{out_dur_fix}[aout]")
 
         filter_complex = ";".join(filter_parts)
         cmd = ["ffmpeg", "-y", *inputs, "-filter_complex", filter_complex]
@@ -581,6 +618,12 @@ def main():
     p_mix.add_argument("--keep_video_audio", action="store_true", help="Include original audio from --video in mix")
     p_mix.add_argument("--room", type=float, default=0.11, help="Shared acoustic room reflection wetness (0.0 disables, default 0.11)")
     p_mix.add_argument("--no_humanize", action="store_true", help="Disable deterministic micro pitch/pan/velocity humanization on SFX")
+    p_mix.add_argument("--loudnorm", action="store_true", help="Apply -14 LUFS / -1.5 dBTP social loudness normalization")
+    p_mix.add_argument("--voice-polish", action="store_true", help="Apply broadcast EQ + presence + compression chain on voiceover track")
+    p_mix.add_argument("--sfx-duck", action="store_true", help="Sidechain-duck SFX bus under narration so SFX never overpower speech")
+    p_mix.add_argument("--sfx_vol", type=float, default=1.0, help="Master SFX bus gain multiplier (default 1.0)")
+    p_mix.add_argument("--duck-ratio", type=float, default=6.0, help="Sidechain BGM ducking compression ratio under voice (default 6.0)")
+    p_mix.add_argument("--duck-release", type=float, default=320.0, help="Sidechain BGM swell release ms during voice pauses (default 320)")
 
     p_cut = sub.add_parser("cut-pauses", help="Detect and trim silent pauses from voiceover or talking-head video.")
     p_cut.add_argument("--input", required=True, help="Input audio or video file")

@@ -1,0 +1,65 @@
+{
+  "title": "Kenapa Lift Tidak Pernah Jatuh?",
+  "language": "id",
+  "voice": "id-male",
+  "rate": "+8%",
+  "pitch": "+0Hz",
+  "beat_gap": 0.10,
+  "tail_pad": 0.35,
+  "fps": 60,
+  "width": 1080,
+  "height": 1920,
+  "caption_max_words": 3,
+  "caption_max_chars": 21,
+  "bgm": "../../assets/sfx/bgm_groove.wav",
+  "bgm_vol": 0.20,
+  "voice_vol": 1.0,
+  "fade_out": 0.8,
+  "loudnorm": true,
+  "scene": "scenes/archetype_a_kinetic.html",
+  "beats": [
+    {
+      "id": "hook",
+      "tag": "FAKTA TEKNIK",
+      "narration": "Pernah kepikiran, gimana kalau *kabel* lift tiba-tiba *putus*?",
+      "sfx": "air_whoosh_deep.wav",
+      "sfx_vol": 0.55,
+      "keyword_sfx": [
+        { "word": "putus", "event": "hook_tension", "file": "sub_impact.wav", "volume": 0.72, "offset": -0.02 }
+      ]
+    },
+    {
+      "id": "mechanism",
+      "tag": "8 KABEL BAJA",
+      "narration": "Faktanya, lift modern digantung *delapan* kabel baja—*satu* kabel saja sanggup menahan seluruh beban.",
+      "sfx": "air_swish_fast.wav",
+      "sfx_vol": 0.52,
+      "keyword_sfx": [
+        { "word": "delapan", "event": "cables_focus", "file": "ui_tap.wav", "volume": 0.68, "offset": -0.02 },
+        { "word": "satu", "event": "one_cable", "file": "glass_ping.wav", "volume": 0.65, "offset": -0.02 }
+      ]
+    },
+    {
+      "id": "brake",
+      "tag": "REM OTIS OTOMATIS",
+      "narration": "Kalau semua putus? Rem otomatis Otis langsung *mengunci* rel baja dalam hitungan *milidetik*.",
+      "sfx": "warm_riser.wav",
+      "sfx_vol": 0.45,
+      "keyword_sfx": [
+        { "word": "putus", "event": "cable_snap", "file": "switch_latch.wav", "volume": 0.90, "offset": -0.01 },
+        { "word": "mengunci", "event": "brake_lock", "file": "audio/sfx_brake_clamp.wav", "volume": 0.95, "offset": -0.02 },
+        { "word": "milidetik", "event": "stat_ms", "file": "scrubber_tick.wav", "volume": 0.72, "offset": -0.01 }
+      ]
+    },
+    {
+      "id": "outro",
+      "tag": "AMAN TOTAL",
+      "narration": "Makanya kamu tidak perlu *panik* lagi, setiap kali kamu...",
+      "sfx": "bloom_chime.wav",
+      "sfx_vol": 0.55,
+      "keyword_sfx": [
+        { "word": "panik", "event": "safe_badge", "file": "ui_tap_02.wav", "volume": 0.60, "offset": -0.02 }
+      ]
+    }
+  ]
+}

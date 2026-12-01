@@ -1,0 +1,62 @@
+[
+  {
+    "file": "sfx/truck_pass.wav",
+    "time": 0.15,
+    "volume": 0.24,
+    "room": 0.08
+  },
+  {
+    "file": "sfx/magnet_coil_hum.wav",
+    "time": 6.4123,
+    "volume": 0.2,
+    "room": 0.12
+  },
+  {
+    "file": "sfx/antiproton_glint.wav",
+    "time": 8.8841,
+    "volume": 0.18,
+    "room": 0.1
+  },
+  {
+    "file": "sfx/cryo_ice_fissure.wav",
+    "time": 14.0516,
+    "volume": 0.21,
+    "room": 0.1
+  },
+  {
+    "file": "sfx/deep_space_breath.wav",
+    "time": 21.2916,
+    "volume": 0.18,
+    "room": 0.15
+  },
+  {
+    "file": "sfx/ui_window_open.wav",
+    "time": 22.5383,
+    "volume": 0.18,
+    "room": 0.04
+  },
+  {
+    "file": "sfx/suspension_thud_2g.wav",
+    "time": 24.1916,
+    "volume": 0.26,
+    "room": 0.08
+  },
+  {
+    "file": "sfx/map_paper_turn.wav",
+    "time": 33.6715,
+    "volume": 0.2,
+    "room": 0.06
+  },
+  {
+    "file": "sfx/stamp_verified.wav",
+    "time": 42.7027,
+    "volume": 0.25,
+    "room": 0.06
+  },
+  {
+    "file": "sfx/galaxy_bloom.wav",
+    "time": 51.2283,
+    "volume": 0.22,
+    "room": 0.18
+  }
+]

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+    canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <script type="module">
+    import { renderUniversalOverlay } from "./kinearc-overlay-engine.js";
+
+    const q = new URLSearchParams(location.search);
+    const S = parseFloat(q.get("scale") || "1") || 1;
+    const W = 1080, H = 1920;
+    const c = document.getElementById("stage");
+    c.width = W * S;
+    c.height = H * S;
+    const ctx = c.getContext("2d");
+
+    // 4-beat deterministic showcase of Anti-Pill Tohid Golkar Craft + Character Explainer Styles:
+    //   t=0.8s : Tohid-Editorial Chiaroscuro + comment_hook + halftone-host + wordography-bold (ZERO PILLS!)
+    //   t=2.8s : Tohid-Editorial + wordography_title ("FAILSAFE" split) + editorial-mascot
+    //   t=5.2s : Tohid-Gallery (Light #EFEFEF) + ink-stick character + paper_highlight + zero-pill dark ink captions
+    //   t=7.6s : Tohid-Editorial + xray_loupe + talking-object + architectural split_compare
+    const TIMELINES = [
+      {
+        start: 0.0, end: 2.0,
+        timeline: {
+          title: "01 / ANTI-PILL HOOK",
+          theme: "tohid-editorial",
+          caption_style: "wordography-bold",
+          duration: 9.0,
+          character: { style: "halftone-host", x: 501, y: 920, scale: 1.55, accent: "#9E2F20" },
+          beats: [{
+            id: "b1", start: 0.0, end: 2.0, tag: "01 / HALFTONE HOST", character_pose: "explain",
+            overlays: [
+              { type: "comment_hook", author: "@budi.design", text: "Kenapa video AI sering kelihatan murahan?", y: 420 }
+            ]
+          }],
+          captions: [{
+            start: 0.0, end: 2.0,
+            words: [
+              { word: "Tanpa", start: 0.1, end: 0.45 },
+              { word: "pill", start: 0.45, end: 0.95, emphasis: true },
+              { word: "berlebihan.", start: 0.95, end: 1.8 }
+            ]
+          }]
+        }
+      },
+      {
+        start: 2.0, end: 4.5,
+        timeline: {
+          title: "02 / WORDOGRAPHY",
+          theme: "tohid-editorial",
+          caption_style: "wordography-bold",
+          duration: 9.0,
+          character: { style: "editorial-mascot", x: 790, y: 1050, scale: 1.15, accent: "#9E2F20" },
+          beats: [{
+            id: "b2", start: 2.0, end: 4.5, tag: "02 / EDITORIAL TYPE", character_pose: "point_up",
+            overlays: [
+              { type: "wordography_title", text: "FAILSAFE", eyebrow: "CONCEPTUAL MOTION", variant: "split", y: 580, font_size: 112 }
+            ]
+          }],
+          captions: [{
+            start: 2.0, end: 4.5,
+            words: [
+              { word: "Kontras", start: 2.1, end: 2.6 },
+              { word: "tipografi", start: 2.6, end: 3.3, emphasis: true },
+              { word: "yang", start: 3.3, end: 3.6 },
+              { word: "berbicara.", start: 3.6, end: 4.4 }
+            ]
+          }]
+        }
+      },
+      {
+        start: 4.5, end: 7.0,
+        timeline: {
+          title: "03 / INK EXPLAINER",
+          theme: "tohid-gallery",
+          caption_style: "wordography-bold",
+          duration: 9.0,
+          character: { style: "ink-stick", x: 501, y: 980, scale: 1.28, ink: "#111111", headFill: "#EFEFEF", accent: "#9E2F20" },
+          beats: [{
+            id: "b3", start: 4.5, end: 7.0, tag: "03 / GALLERY INK", character_pose: "shock",
+            overlays: [
+              { type: "paper_highlight", source: "DESIGN STUDY", text: "40% open negative space doubles recall.", highlight: "40% open negative space", y: 490 }
+            ]
+          }],
+          captions: [{
+            start: 4.5, end: 7.0,
+            words: [
+              { word: "Karakter", start: 4.6, end: 5.1 },
+              { word: "ink", start: 5.1, end: 5.6, emphasis: true },
+              { word: "lip-sync", start: 5.6, end: 6.2 },
+              { word: "60fps!", start: 6.2, end: 6.9 }
+            ]
+          }]
+        }
+      },
+      {
+        start: 7.0, end: 9.0,
+        timeline: {
+          title: "04 / PRECISION HUD",
+          theme: "tohid-editorial",
+          caption_style: "editorial-clean",
+          duration: 9.0,
+          character: { style: "talking-object", object: "bulb", x: 800, y: 1040, scale: 1.0, accent: "#f59e0b" },
+          beats: [{
+            id: "b4", start: 7.0, end: 9.0, tag: "04 / ARCHITECTURAL", character_pose: "explain",
+            overlays: [
+              { type: "split_compare", left_title: "PILL SLOP", left_value: "CLUTTER", right_title: "EDITORIAL", right_value: "CLEAN", y: 500 },
+              { type: "xray_loupe", x: 360, y: 920, radius: 110, label: "OPTICAL FOCUS", accent: "#105A80" }
+            ]
+          }],
+          captions: [{
+            start: 7.0, end: 9.0,
+            words: [
+              { word: "Bersih", start: 7.1, end: 7.55 },
+              { word: "seperti", start: 7.55, end: 8.0 },
+              { word: "editan", start: 8.0, end: 8.45, emphasis: true },
+              { word: "manusia.", start: 8.45, end: 8.95 }
+            ]
+          }]
+        }
+      }
+    ];
+
+    const seek = (t) => {
+      ctx.setTransform(S, 0, 0, S, 0, 0);
+      const seg = TIMELINES.find((s) => t >= s.start && t < s.end) || TIMELINES[TIMELINES.length - 1];
+      renderUniversalOverlay(ctx, { W, H, t, timeline: seg.timeline, transparent: false });
+    };
+
+    const ready = document.fonts.ready.then(() => { seek(parseFloat(q.get("t") || "0.8") || 0.8); });
+    window.TOTAL = 9.0;
+    window.ready = ready;
+    window.renderAt = seek;
+    window.kinearc = { totalDuration: 9.0, ready, seek };
+  </script>
+</body>
+</html>

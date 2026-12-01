@@ -1,0 +1,57 @@
+[
+  {
+    "file": "sfx/air_whoosh_deep.wav",
+    "time": 0.0,
+    "volume": 0.55
+  },
+  {
+    "file": "sfx/sub_impact.wav",
+    "time": 2.3594,
+    "volume": 0.72
+  },
+  {
+    "file": "sfx/air_swish_fast.wav",
+    "time": 2.9303,
+    "volume": 0.52
+  },
+  {
+    "file": "sfx/ui_tap.wav",
+    "time": 4.6995,
+    "volume": 0.68
+  },
+  {
+    "file": "sfx/glass_ping.wav",
+    "time": 5.9842,
+    "volume": 0.65
+  },
+  {
+    "file": "sfx/warm_riser.wav",
+    "time": 8.2677,
+    "volume": 0.45
+  },
+  {
+    "file": "sfx/switch_latch.wav",
+    "time": 8.752,
+    "volume": 0.9
+  },
+  {
+    "file": "sfx_brake_clamp.wav",
+    "time": 11.3888,
+    "volume": 0.95
+  },
+  {
+    "file": "sfx/scrubber_tick.wav",
+    "time": 12.8108,
+    "volume": 0.72
+  },
+  {
+    "file": "sfx/bloom_chime.wav",
+    "time": 13.417,
+    "volume": 0.55
+  },
+  {
+    "file": "sfx/ui_tap_02.wav",
+    "time": 14.3239,
+    "volume": 0.6
+  }
+]

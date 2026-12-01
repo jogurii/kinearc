@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Archetype A — 2D/3D WebGL Kinetic Explainer</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070b14; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<script type="module">
+import { clamp01, easeOutCubic, lerp, mat4, smoothstep, springProgress } from "./kinearc-gl3d.js";
+import { drawCalloutArrow, drawHeaderHud, drawKineticCaptions, drawStatPill } from "./kinearc-captions.js";
+import { loadGlbMeshes } from "./kinearc-glb3d.js";
+
+const q = new URLSearchParams(location.search);
+const rawScale = parseFloat(q.get("scale") || "");
+const S = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1;
+const W = 1080, H = 1920;
+
+const glCanvas = document.getElementById("gl");
+const hudCanvas = document.getElementById("hud");
+glCanvas.width = W * S;
+glCanvas.height = H * S;
+hudCanvas.width = W * S;
+hudCanvas.height = H * S;
+
+const gl = glCanvas.getContext("webgl2", { antialias: true, alpha: true, preserveDrawingBuffer: true });
+const ctx = hudCanvas.getContext("2d");
+
+const VS = `#version 300 es
+precision highp float;
+in vec3 aPos;
+in vec3 aNorm;
+uniform mat4 uMVP;
+uniform mat4 uModel;
+out vec3 vNorm;
+out vec3 vWorld;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorld = wp.xyz;
+  vNorm = normalize(mat3(uModel) * aNorm);
+  gl_Position = uMVP * vec4(aPos, 1.0);
+}`;
+
+const FS = `#version 300 es
+precision highp float;
+in vec3 vNorm;
+in vec3 vWorld;
+uniform vec3 uColor;
+uniform float uMetal;
+uniform float uEmissive;
+uniform vec3 uCamPos;
+out vec4 fragColor;
+void main() {
+  vec3 N = normalize(vNorm);
+  vec3 V = normalize(uCamPos - vWorld);
+  vec3 L1 = normalize(vec3(3.5, 4.5, 5.0));
+  vec3 L2 = normalize(vec3(-4.0, 2.0, 2.5));
+  float d1 = max(dot(N, L1), 0.0);
+  float d2 = max(dot(N, L2), 0.0);
+  vec3 H1 = normalize(L1 + V);
+  float spec = pow(max(dot(N, H1), 0.0), mix(18.0, 64.0, uMetal));
+  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  vec3 base = uColor * (0.24 + 0.78 * d1) + vec3(0.20, 0.65, 1.0) * d2 * 0.34;
+  vec3 col = base + vec3(0.95, 0.98, 1.0) * spec * (0.32 + 0.45 * uMetal) + vec3(0.25, 0.72, 1.0) * fres * 0.26;
+  col += uColor * uEmissive;
+  fragColor = vec4(col, 1.0);
+}`;
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+
+const prog = gl.createProgram();
+gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+const locPos = gl.getAttribLocation(prog, "aPos");
+const locNorm = gl.getAttribLocation(prog, "aNorm");
+const uMVP = gl.getUniformLocation(prog, "uMVP");
+const uModel = gl.getUniformLocation(prog, "uModel");
+const uColor = gl.getUniformLocation(prog, "uColor");
+const uMetal = gl.getUniformLocation(prog, "uMetal");
+const uEmissive = gl.getUniformLocation(prog, "uEmissive");
+const uCamPos = gl.getUniformLocation(prog, "uCamPos");
+
+function uploadMesh(m) {
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const pb = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, pb);
+  gl.bufferData(gl.ARRAY_BUFFER, m.positions, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(locPos);
+  gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+
+  const nb = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+  gl.bufferData(gl.ARRAY_BUFFER, m.normals, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(locNorm);
+  gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
+
+  const ib = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.indices, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { vao, count: m.indices.length, color: m.color, metallic: m.metallic, name: m.name };
+}
+
+function makeBoxGeo(sx, sy, sz, color, metallic = 0.65, name = "box") {
+  const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+  const faces = [
+    [[0,0,1], [[-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz]]],
+    [[0,0,-1], [[hx,-hy,-hz],[-hx,-hy,-hz],[-hx,hy,-hz],[hx,hy,-hz]]],
+    [[1,0,0], [[hx,-hy,hz],[hx,-hy,-hz],[hx,hy,-hz],[hx,hy,hz]]],
+    [[-1,0,0], [[-hx,-hy,-hz],[-hx,-hy,hz],[-hx,hy,hz],[-hx,hy,-hz]]],
+    [[0,1,0], [[-hx,hy,hz],[hx,hy,hz],[hx,hy,-hz],[-hx,hy,-hz]]],
+    [[0,-1,0], [[-hx,-hy,-hz],[hx,-hy,-hz],[hx,-hy,hz],[-hx,-hy,hz]]],
+  ];
+  const pos = [], norm = [], idx = [];
+  let v = 0;
+  for (const [n, verts] of faces) {
+    for (const p of verts) { pos.push(...p); norm.push(...n); }
+    idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    v += 4;
+  }
+  return uploadMesh({
+    name,
+    positions: new Float32Array(pos),
+    normals: new Float32Array(norm),
+    indices: new Uint32Array(idx),
+    color,
+    metallic,
+  });
+}
+
+function trsMat(tx, ty, tz, rx, ry, rz, sx = 1, sy = 1, sz = 1) {
+  const cx = Math.cos(rx), srx = Math.sin(rx);
+  const cy = Math.cos(ry), sry = Math.sin(ry);
+  const cz = Math.cos(rz), srz = Math.sin(rz);
+  const m = new Float32Array(16);
+  m[0] = (cy * cz) * sx; m[1] = (cy * srz) * sx; m[2] = (-sry) * sx; m[3] = 0;
+  m[4] = (srx * sry * cz - cx * srz) * sy; m[5] = (srx * sry * srz + cx * cz) * sy; m[6] = (srx * cy) * sy; m[7] = 0;
+  m[8] = (cx * sry * cz + srx * srz) * sz; m[9] = (cx * sry * srz - srx * cz) * sz; m[10] = (cx * cy) * sz; m[11] = 0;
+  m[12] = tx; m[13] = ty; m[14] = tz; m[15] = 1;
+  return m;
+}
+
+let timeline = { duration: 13.5, beats: [], captions: [], keyword_events: {} };
+let glbMeshes = [];
+const railMesh = makeBoxGeo(0.11, 7.6, 0.14, [0.55, 0.64, 0.76], 0.88, "rail");
+const cableMesh = makeBoxGeo(0.028, 3.8, 0.028, [0.75, 0.84, 0.95], 0.92, "cable");
+const brakeMesh = makeBoxGeo(0.28, 0.24, 0.36, [0.95, 0.18, 0.24], 0.55, "brake");
+
+function drawMesh(m, vp, model, colorOverride = null, emissive = 0.0) {
+  const mvp = mat4.multiply(vp, model);
+  gl.uniformMatrix4fv(uMVP, false, mvp);
+  gl.uniformMatrix4fv(uModel, false, model);
+  gl.uniform3fv(uColor, colorOverride || m.color);
+  gl.uniform1f(uMetal, m.metallic);
+  gl.uniform1f(uEmissive, emissive);
+  gl.bindVertexArray(m.vao);
+  gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
+}
+
+const seek = (t) => {
+  const total = timeline.duration || 13.5;
+  const beats = Object.fromEntries((timeline.beats || []).map((b) => [b.id, b]));
+  const kw = timeline.keyword_events || {};
+  const tMech0 = beats.mechanism?.start ?? 2.8;
+  const tMech1 = beats.mechanism?.end ?? 7.2;
+  const tBrake0 = beats.brake?.start ?? tMech1;
+  const tOutro0 = beats.outro?.start ?? 11.2;
+  const tSnap = kw.cable_snap ?? (tBrake0 + 0.5);
+  const tLock = kw.brake_lock ?? (tBrake0 + 1.8);
+
+  // ---- 1. Draw WebGL2 3D Elevator & Cables ----
+  gl.viewport(0, 0, W * S, H * S);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.0, 0.0, 0.0, 0.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(prog);
+
+  // Cabin vertical dynamics synced to spoken keywords
+  let cabinY = 0.08 * Math.sin(t * 1.4);
+  if (t >= tSnap && t < tLock) {
+    const pf = clamp01((t - tSnap) / Math.max(0.15, tLock - tSnap));
+    cabinY = 0.08 * Math.sin(tSnap * 1.4) - 0.85 * pf * pf;
+  } else if (t >= tLock) {
+    const dtl = t - tLock;
+    const bounce = 0.09 * Math.exp(-dtl * 13) * Math.sin(dtl * 44);
+    cabinY = 0.08 * Math.sin(tSnap * 1.4) - 0.85 + bounce;
+    if (t > total - 1.0) {
+      cabinY = lerp(cabinY, 0.0, smoothstep(total - 1.0, total, t));
+    }
+  }
+
+  const camShake = t >= tLock && t < tLock + 0.4 ? Math.exp(-(t - tLock) * 10) * 0.08 : 0;
+  const orbitY = 0.32 * Math.sin(t * 0.55);
+  const camEye = [
+    Math.sin(orbitY) * 5.2 + Math.sin(t * 80) * camShake,
+    0.45 + 0.55 * smoothstep(tMech0, tMech0 + 0.8, t) - 1.0 * smoothstep(tBrake0, tBrake0 + 0.8, t) + Math.cos(t * 95) * camShake,
+    Math.cos(orbitY) * 5.2,
+  ];
+  const camTarget = [0, cabinY + 0.15 + 0.7 * smoothstep(tMech0, tMech0 + 0.6, t) - 1.05 * smoothstep(tBrake0, tBrake0 + 0.6, t), 0];
+  const proj = mat4.perspective((38 * Math.PI) / 180, W / H, 0.1, 40.0);
+  const view = mat4.lookAt(camEye, camTarget, [0, 1, 0]);
+  const vp = mat4.multiply(proj, view);
+  gl.uniform3fv(uCamPos, camEye);
+
+  // Side vertical rails
+  drawMesh(railMesh, vp, trsMat(-1.08, 0, 0, 0, 0, 0));
+  drawMesh(railMesh, vp, trsMat(1.08, 0, 0, 0, 0, 0));
+
+  // Loaded GLB Hero Cabin (normalized to 2.0 units)
+  const rotCabin = 0.14 * Math.sin(t * 0.7);
+  const cabinModel = trsMat(0, cabinY, 0, 0, rotCabin, 0, 0.92, 0.92, 0.92);
+  for (const m of glbMeshes) {
+    const isBrake = /brake/i.test(m.name);
+    const lockP = smoothstep(tLock - 0.03, tLock + 0.07, t);
+    const em = isBrake ? 0.35 + 1.2 * lockP : 0.04;
+    drawMesh(m, vp, cabinModel, null, em);
+  }
+
+  // Articulated glowing Otis wedge clamps snapping outward onto rails
+  const lockP = smoothstep(tLock - 0.03, tLock + 0.07, t);
+  const jawX = lerp(0.76, 0.97, lockP);
+  const lockFlash = t >= tLock ? Math.exp(-(t - tLock) * 8) : 0;
+  drawMesh(brakeMesh, vp, trsMat(-jawX, cabinY - 0.86, 0, 0, 0, 0), [0.98, 0.22, 0.28], 0.35 + 1.6 * lockFlash);
+  drawMesh(brakeMesh, vp, trsMat(jawX, cabinY - 0.86, 0, 0, 0, 0), [0.98, 0.22, 0.28], 0.35 + 1.6 * lockFlash);
+
+  // 8 Steel Cables above cabin (highlight sequentially in Beat 2, snap upward in Beat 3!)
+  const snapP = smoothstep(tSnap, tSnap + 0.38, t);
+  for (let i = 0; i < 8; i++) {
+    const cx = lerp(-0.56, 0.56, i / 7);
+    const hl = t >= tMech0 + i * 0.12 && t <= tMech1 ? 1.0 : 0.0;
+    const recoil = snapP * (1.8 + 0.25 * (i % 3));
+    const sway = Math.sin(t * 20 + i) * 0.08 * snapP;
+    const col = hl ? [0.22, 0.82, 1.0] : [0.76, 0.84, 0.95];
+    drawMesh(cableMesh, vp, trsMat(cx + sway, cabinY + 2.75 + recoil, 0, 0, 0, sway * 1.4, 1, 1 - 0.25 * snapP, 1), col, hl * 0.85);
+  }
+
+  // ---- 2. Draw Kinetic 2D Blueprint Backdrop + Callouts + Safe-Zone Captions ----
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  // Composite blueprint backdrop BEHIND WebGL canvas using destination-over on hud? No, draw dark blueprint on glCanvas?
+  // Better: draw blueprint grid subtly with screen-blended vignette & vector drafting lines directly on HUD!
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-over";
+  const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.44, 60, W * 0.5, H * 0.48, 1250);
+  const dangerGlow = smoothstep(tSnap - 0.1, tLock + 0.1, t) * (1 - smoothstep(tOutro0, tOutro0 + 0.6, t));
+  const safeGlow = smoothstep(tOutro0, tOutro0 + 0.5, t);
+  bgGrad.addColorStop(0, dangerGlow > 0.2 ? "#25101c" : safeGlow > 0.2 ? "#0b2420" : "#101c34");
+  bgGrad.addColorStop(1, "#060912");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle architectural blueprint grid lines scrolling with shaft motion
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.075)";
+  ctx.lineWidth = 1.5;
+  const gridOffset = (t * 46) % 80;
+  for (let gx = 0; gx <= W; gx += 80) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+  }
+  for (let gy = gridOffset; gy <= H; gy += 80) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Draw WebGL frame cleanly sandwiched above blueprint grid (by copying glCanvas onto hudCanvas? No: glCanvas is behind hudCanvas!)
+  // Wait: if hudCanvas fills opaque pixels with destination-over, it would cover glCanvas!
+  // Instead, draw glCanvas onto hudCanvas first, then draw blueprint behind it with destination-over, then HUD on top!
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W * S, H * S);
+  // 1) Blueprint backdrop
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+  ctx.lineWidth = 1.5;
+  for (let gx = 0; gx <= W; gx += 80) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+  }
+  for (let gy = gridOffset; gy <= H; gy += 80) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+  // 2) WebGL 3D layer
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(glCanvas, 0, 0);
+  ctx.restore();
+
+  // 3) Kinetic UI overlays, callouts, shockwave flash & captions
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  if (lockFlash > 0.03) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(251, 146, 60, ${lockFlash * 0.9})`;
+    ctx.lineWidth = 10 * lockFlash;
+    const rad = 70 + (1 - lockFlash) * 340;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.62, rad, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Active beat tag
+  let activeTag = "FAKTA TEKNIK";
+  for (const b of timeline.beats || []) {
+    if (t >= b.start && t <= b.end) { activeTag = b.tag || activeTag; break; }
+  }
+  drawHeaderHud(ctx, W, t, total, `A · KINETIC WEBGL · ${activeTag}`, {
+    accent: dangerGlow > 0.3 ? "#fb7185" : safeGlow > 0.3 ? "#34d399" : "#38bdf8",
+  });
+
+  // Beat 2 callouts: 8x Steel Cables
+  const pMechCall = smoothstep(tMech0 + 0.2, tMech0 + 0.7, t) * (1 - smoothstep(tMech1 - 0.25, tMech1, t));
+  if (pMechCall > 0.01) {
+    drawCalloutArrow(ctx, 515, 535, 625, 430, "8× KABEL BAJA", pMechCall, { accent: "#38bdf8" });
+    drawStatPill(ctx, 250, 465, "8×", "CADANGAN BEBAN", pMechCall, { accent: "#38bdf8", width: 280, height: 112 });
+  }
+
+  // Beat 3 callouts: Otis Brake Lock (strictly inside 9:16 safe zone x: [72..930])
+  const pBrakeCall = smoothstep(tLock - 0.05, tLock + 0.35, t) * (1 - smoothstep(tOutro0 - 0.15, tOutro0 + 0.25, t));
+  if (pBrakeCall > 0.01) {
+    drawCalloutArrow(ctx, 210, 1185, 365, 965, "REM OTIS LOCK", pBrakeCall, { accent: "#fb7185" });
+    drawStatPill(ctx, 735, 965, "0.05s", "KUNCI REL BAJA", pBrakeCall, { accent: "#fbbf24", width: 295, height: 112 });
+  }
+
+  // Beat 4 Outro safe badge
+  const pSafe = smoothstep(tOutro0 + 0.1, tOutro0 + 0.55, t);
+  if (pSafe > 0.01) {
+    drawStatPill(ctx, 501, 460, "100% AMAN", "SISTEM REM MEKANIK", pSafe, { accent: "#34d399", width: 420, height: 118 });
+  }
+
+  // Karaoke captions locked inside 9:16 safe zone
+  drawKineticCaptions(ctx, timeline.captions || [], t, { y: 1370, fontSize: 60 });
+};
+
+const rawT = parseFloat(q.get("t") || "");
+const initialT = Number.isFinite(rawT) && rawT > 0 ? rawT : 0;
+
+const ready = Promise.all([
+  document.fonts.ready,
+  fetch("../timeline.json").then((r) => r.json()).then((d) => { timeline = d; }),
+  loadGlbMeshes("../assets/elevator_cabin.glb", { normalizeSize: 2.0 })
+    .then((ms) => { glbMeshes = ms.map(uploadMesh); })
+    .catch(() => { glbMeshes = [makeBoxGeo(1.4, 1.7, 1.2, [0.58, 0.66, 0.78], 0.8, "fallback_cabin")]; }),
+]).then(() => {
+  window.TOTAL = timeline.duration || 13.5;
+  window.kinearc.totalDuration = window.TOTAL;
+  seek(initialT);
+});
+
+window.TOTAL = 13.5;
+window.ready = ready;
+window.renderAt = seek;
+window.kinearc = { totalDuration: 13.5, ready, seek };
+</script>
+</body>
+</html>

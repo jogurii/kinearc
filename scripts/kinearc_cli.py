@@ -41,6 +41,19 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "ui": ("kinearc_ui.py", "kinearc_ui", "Launch the interactive dual-mode kinearc workbench UI"),
     "audio": ("audio_mix.py", "audio_mix", "Auto-ducking audio mixer & silence pause cutter"),
     "autocue": ("auto_cue.py", "auto_cue", "Auto-generate micro-timed tactile SFX cues.json from scenes or project"),
+    "ai": ("ai_bridge.py", "ai_bridge", "Shared local AI bridge (status, image-to-3d .glb, Tier-2 SFX)"),
+    "media": ("media_forge.py", "media_forge", "2D sticker cutouts, VFX textures, seamless audio loops & audition pages"),
+    "voice": ("voice_engine.py", "voice_engine", "Free ElevenLabs-alternative TTS & word-level alignment (ID + EN)"),
+    "storyboard": ("storyboard_compiler.py", "storyboard_compiler", "Compile voice-first shorts storyboard into timeline, captions & cues"),
+    "blender": ("blender_scene_render.py", "blender_scene_render", "Render deterministic Blender 4.2 OPTIX 3D scenes driven by timeline.json"),
+    "sfx": ("sfx_suite.py", "sfx_suite", "Full SFX creation suite: Stable Audio Open AI batch, layering, sound boards, libraries & auditioning"),
+    "bgm": ("bgm_forge.py", "bgm_forge", "Copyright-free procedural mood BGM loops & local AI music bridge (Stable Audio / ACE-Step)"),
+    "cover": ("cover_forge.py", "cover_forge", "Auto-generate bold grid-safe TikTok/Shorts/Reels cover thumbnails from rendered MP4s"),
+    "trend": ("trend_radar.py", "trend_radar", "Live trend scanner (ID + Global) and viral reference video DNA analyzer"),
+    "asset3d": ("asset3d_forge.py", "asset3d_forge", "Auto 3D .glb prop generator (TripoSR/Hunyuan3D + procedural clay) & WebGL2 orbit scenes"),
+    "audit": ("retention_audit.py", "retention_audit", "Pre-render retention critic & anti-AI-slop QA gate (0-100 score + fix list)"),
+    "publish": ("publish_pack.py", "publish_pack", "Auto-generate TikTok, Instagram Reels & YouTube Shorts titles, captions, hashtags & pinned comment bait"),
+    "face": ("face_hybrid_forge.py", "face_hybrid_forge", "Talking-head Clipper (@raymondchins/@theresalearns) & Hybrid Face+Coded Animation (@kemal.hibatullah) pipeline"),
 }
 
 
@@ -91,7 +104,11 @@ def _parse_scene_entry(item: Any, project_dir: str) -> dict[str, Any]:
         abs_scene = _resolve_existing_file(raw_scene, project_dir, "Scene")
         raw_dur = item.get("duration") if item.get("duration") is not None else item.get("total")
         dur_val = _require_finite_number(raw_dur, "scene duration", allow_zero=False) if raw_dur is not None else None
-        return {"path": abs_scene, "duration": dur_val}
+        out_entry: dict[str, Any] = {"path": abs_scene, "duration": dur_val}
+        raw_plate = item.get("plate")
+        if raw_plate is not None and (not isinstance(raw_plate, str) or raw_plate.strip()):
+            out_entry["plate"] = _resolve_existing_file(raw_plate, project_dir, "Scene plate")
+        return out_entry
 
     raise ValueError(f"Scene entry must be a path string or object, got {type(item).__name__}")
 
@@ -140,7 +157,7 @@ def _parse_audio_config(raw_audio: Any, project_dir: str) -> dict[str, Any] | No
     video_vol = _require_finite_number(raw_audio.get("video_vol", 1.0) if raw_audio.get("video_vol") is not None else 1.0, "video_vol", allow_zero=True)
     fade_out = _require_finite_number(raw_audio.get("fade_out", 1.5) if raw_audio.get("fade_out") is not None else 1.5, "fade_out", allow_zero=True)
 
-    return {
+    out_audio: dict[str, Any] = {
         "voice": voice_path,
         "bgm": bgm_path,
         "sfx": sfx_path,
@@ -150,6 +167,27 @@ def _parse_audio_config(raw_audio: Any, project_dir: str) -> dict[str, Any] | No
         "fade_out": fade_out,
         "keep_video_audio": raw_keep,
     }
+    raw_loudnorm = raw_audio.get("loudnorm")
+    if raw_loudnorm is not None:
+        if not isinstance(raw_loudnorm, bool):
+            raise ValueError(f"Audio 'loudnorm' must be a boolean, got {raw_loudnorm!r}")
+        if raw_loudnorm:
+            out_audio["loudnorm"] = True
+    raw_vp = raw_audio.get("voice_polish")
+    if raw_vp is not None:
+        if not isinstance(raw_vp, bool):
+            raise ValueError(f"Audio 'voice_polish' must be a boolean, got {raw_vp!r}")
+        if raw_vp:
+            out_audio["voice_polish"] = True
+    raw_sd = raw_audio.get("sfx_duck")
+    if raw_sd is not None:
+        if not isinstance(raw_sd, bool):
+            raise ValueError(f"Audio 'sfx_duck' must be a boolean, got {raw_sd!r}")
+        if raw_sd:
+            out_audio["sfx_duck"] = True
+    if raw_audio.get("sfx_vol") is not None:
+        out_audio["sfx_vol"] = _require_finite_number(raw_audio["sfx_vol"], "sfx_vol", allow_zero=True)
+    return out_audio
 
 
 def validate_manifest(

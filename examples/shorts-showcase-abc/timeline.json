@@ -1,0 +1,886 @@
+{
+  "title": "Kenapa Lift Tidak Pernah Jatuh?",
+  "language": "id",
+  "voice": "id-ID-ArdiNeural",
+  "fps": 60,
+  "width": 1080,
+  "height": 1920,
+  "duration": 16.5279,
+  "safe_zone": {
+    "x0": 72,
+    "x1": 930,
+    "y0": 220,
+    "y1": 1560
+  },
+  "beats": [
+    {
+      "id": "hook",
+      "tag": "FAKTA TEKNIK",
+      "narration": "Pernah kepikiran, gimana kalau *kabel* lift tiba-tiba *putus*?",
+      "sfx": "air_whoosh_deep.wav",
+      "sfx_vol": 0.55,
+      "keyword_sfx": [
+        {
+          "word": "putus",
+          "event": "hook_tension",
+          "file": "sub_impact.wav",
+          "volume": 0.72,
+          "offset": -0.02
+        }
+      ],
+      "start": 0.0,
+      "end": 2.8603,
+      "duration": 2.8603,
+      "keyword_times": {
+        "hook_tension": 2.3794
+      }
+    },
+    {
+      "id": "mechanism",
+      "tag": "8 KABEL BAJA",
+      "narration": "Faktanya, lift modern digantung *delapan* kabel baja—*satu* kabel saja sanggup menahan seluruh beban.",
+      "sfx": "air_swish_fast.wav",
+      "sfx_vol": 0.52,
+      "keyword_sfx": [
+        {
+          "word": "delapan",
+          "event": "cables_focus",
+          "file": "ui_tap.wav",
+          "volume": 0.68,
+          "offset": -0.02
+        },
+        {
+          "word": "satu",
+          "event": "one_cable",
+          "file": "glass_ping.wav",
+          "volume": 0.65,
+          "offset": -0.02
+        }
+      ],
+      "start": 2.9603,
+      "end": 8.1977,
+      "duration": 5.2374,
+      "keyword_times": {
+        "cables_focus": 4.7195,
+        "one_cable": 6.0042
+      }
+    },
+    {
+      "id": "brake",
+      "tag": "REM OTIS OTOMATIS",
+      "narration": "Kalau semua putus? Rem otomatis Otis langsung *mengunci* rel baja dalam hitungan *milidetik*.",
+      "sfx": "warm_riser.wav",
+      "sfx_vol": 0.45,
+      "keyword_sfx": [
+        {
+          "word": "putus",
+          "event": "cable_snap",
+          "file": "switch_latch.wav",
+          "volume": 0.9,
+          "offset": -0.01
+        },
+        {
+          "word": "mengunci",
+          "event": "brake_lock",
+          "file": "audio/sfx_brake_clamp.wav",
+          "volume": 0.95,
+          "offset": -0.02
+        },
+        {
+          "word": "milidetik",
+          "event": "stat_ms",
+          "file": "scrubber_tick.wav",
+          "volume": 0.72,
+          "offset": -0.01
+        }
+      ],
+      "start": 8.2977,
+      "end": 13.347,
+      "duration": 5.0493,
+      "keyword_times": {
+        "cable_snap": 8.762,
+        "brake_lock": 11.4088,
+        "stat_ms": 12.8208
+      }
+    },
+    {
+      "id": "outro",
+      "tag": "AMAN TOTAL",
+      "narration": "Makanya kamu tidak perlu *panik* lagi, setiap kali kamu...",
+      "sfx": "bloom_chime.wav",
+      "sfx_vol": 0.55,
+      "keyword_sfx": [
+        {
+          "word": "panik",
+          "event": "safe_badge",
+          "file": "ui_tap_02.wav",
+          "volume": 0.6,
+          "offset": -0.02
+        }
+      ],
+      "start": 13.447,
+      "end": 16.5279,
+      "duration": 3.0809,
+      "keyword_times": {
+        "safe_badge": 14.3439
+      }
+    }
+  ],
+  "keyword_events": {
+    "hook_tension": 2.3794,
+    "cables_focus": 4.7195,
+    "one_cable": 6.0042,
+    "cable_snap": 8.762,
+    "brake_lock": 11.4088,
+    "stat_ms": 12.8208,
+    "safe_badge": 14.3439
+  },
+  "captions": [
+    {
+      "beat_id": "hook",
+      "start": 0.0,
+      "end": 0.7937,
+      "text": "Pernah kepikiran",
+      "words": [
+        {
+          "word": "Pernah",
+          "start": 0.0,
+          "end": 0.1919,
+          "beat_id": "hook",
+          "emphasis": false
+        },
+        {
+          "word": "kepikiran",
+          "start": 0.1919,
+          "end": 0.7937,
+          "beat_id": "hook",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "hook",
+      "start": 1.0483,
+      "end": 1.8238,
+      "text": "gimana kalau kabel",
+      "words": [
+        {
+          "word": "gimana",
+          "start": 1.0483,
+          "end": 1.4071,
+          "beat_id": "hook",
+          "emphasis": false
+        },
+        {
+          "word": "kalau",
+          "start": 1.4071,
+          "end": 1.5808,
+          "beat_id": "hook",
+          "emphasis": false
+        },
+        {
+          "word": "kabel",
+          "start": 1.5808,
+          "end": 1.8238,
+          "beat_id": "hook",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "hook",
+      "start": 1.8238,
+      "end": 2.8603,
+      "text": "lift tiba-tiba putus",
+      "words": [
+        {
+          "word": "lift",
+          "start": 1.8238,
+          "end": 1.9974,
+          "beat_id": "hook",
+          "emphasis": false
+        },
+        {
+          "word": "tiba-tiba",
+          "start": 1.9974,
+          "end": 2.3794,
+          "beat_id": "hook",
+          "emphasis": false
+        },
+        {
+          "word": "putus",
+          "start": 2.3794,
+          "end": 2.8603,
+          "beat_id": "hook",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "mechanism",
+      "start": 2.9603,
+      "end": 4.3491,
+      "text": "Faktanya lift modern",
+      "words": [
+        {
+          "word": "Faktanya",
+          "start": 2.9603,
+          "end": 3.5737,
+          "beat_id": "mechanism",
+          "emphasis": false
+        },
+        {
+          "word": "lift",
+          "start": 3.8399,
+          "end": 4.0598,
+          "beat_id": "mechanism",
+          "emphasis": false
+        },
+        {
+          "word": "modern",
+          "start": 4.0598,
+          "end": 4.3491,
+          "beat_id": "mechanism",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "mechanism",
+      "start": 4.3491,
+      "end": 5.0088,
+      "text": "digantung delapan",
+      "words": [
+        {
+          "word": "digantung",
+          "start": 4.3491,
+          "end": 4.7195,
+          "beat_id": "mechanism",
+          "emphasis": false
+        },
+        {
+          "word": "delapan",
+          "start": 4.7195,
+          "end": 5.0088,
+          "beat_id": "mechanism",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "mechanism",
+      "start": 5.0088,
+      "end": 6.282,
+      "text": "kabel baja satu",
+      "words": [
+        {
+          "word": "kabel",
+          "start": 5.0088,
+          "end": 5.2403,
+          "beat_id": "mechanism",
+          "emphasis": false
+        },
+        {
+          "word": "baja",
+          "start": 5.2403,
+          "end": 5.7612,
+          "beat_id": "mechanism",
+          "emphasis": false
+        },
+        {
+          "word": "satu",
+          "start": 6.0042,
+          "end": 6.282,
+          "beat_id": "mechanism",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "mechanism",
+      "start": 6.282,
+      "end": 7.1269,
+      "text": "kabel saja sanggup",
+      "words": [
+        {
+          "word": "kabel",
+          "start": 6.282,
+          "end": 6.5019,
+          "beat_id": "mechanism",
+          "emphasis": false
+        },
+        {
+          "word": "saja",
+          "start": 6.5019,
+          "end": 6.826,
+          "beat_id": "mechanism",
+          "emphasis": false
+        },
+        {
+          "word": "sanggup",
+          "start": 6.826,
+          "end": 7.1269,
+          "beat_id": "mechanism",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "mechanism",
+      "start": 7.1269,
+      "end": 8.1917,
+      "text": "menahan seluruh beban",
+      "words": [
+        {
+          "word": "menahan",
+          "start": 7.1269,
+          "end": 7.4394,
+          "beat_id": "mechanism",
+          "emphasis": false
+        },
+        {
+          "word": "seluruh",
+          "start": 7.4394,
+          "end": 7.7172,
+          "beat_id": "mechanism",
+          "emphasis": false
+        },
+        {
+          "word": "beban",
+          "start": 7.7172,
+          "end": 8.1917,
+          "beat_id": "mechanism",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "brake",
+      "start": 8.2977,
+      "end": 9.2944,
+      "text": "Kalau semua putus",
+      "words": [
+        {
+          "word": "Kalau",
+          "start": 8.2977,
+          "end": 8.4958,
+          "beat_id": "brake",
+          "emphasis": false
+        },
+        {
+          "word": "semua",
+          "start": 8.4958,
+          "end": 8.762,
+          "beat_id": "brake",
+          "emphasis": false
+        },
+        {
+          "word": "putus",
+          "start": 8.762,
+          "end": 9.2944,
+          "beat_id": "brake",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "brake",
+      "start": 10.0662,
+      "end": 11.0963,
+      "text": "Rem otomatis Otis",
+      "words": [
+        {
+          "word": "Rem",
+          "start": 10.0662,
+          "end": 10.3208,
+          "beat_id": "brake",
+          "emphasis": false
+        },
+        {
+          "word": "otomatis",
+          "start": 10.3208,
+          "end": 10.7491,
+          "beat_id": "brake",
+          "emphasis": false
+        },
+        {
+          "word": "Otis",
+          "start": 10.7491,
+          "end": 11.0963,
+          "beat_id": "brake",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "brake",
+      "start": 11.0963,
+      "end": 11.9065,
+      "text": "langsung mengunci rel",
+      "words": [
+        {
+          "word": "langsung",
+          "start": 11.0963,
+          "end": 11.4088,
+          "beat_id": "brake",
+          "emphasis": false
+        },
+        {
+          "word": "mengunci",
+          "start": 11.4088,
+          "end": 11.7444,
+          "beat_id": "brake",
+          "emphasis": true
+        },
+        {
+          "word": "rel",
+          "start": 11.7444,
+          "end": 11.9065,
+          "beat_id": "brake",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "brake",
+      "start": 11.9065,
+      "end": 12.8208,
+      "text": "baja dalam hitungan",
+      "words": [
+        {
+          "word": "baja",
+          "start": 11.9065,
+          "end": 12.2769,
+          "beat_id": "brake",
+          "emphasis": false
+        },
+        {
+          "word": "dalam",
+          "start": 12.2769,
+          "end": 12.4967,
+          "beat_id": "brake",
+          "emphasis": false
+        },
+        {
+          "word": "hitungan",
+          "start": 12.4967,
+          "end": 12.8208,
+          "beat_id": "brake",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "brake",
+      "start": 12.8208,
+      "end": 13.347,
+      "text": "milidetik",
+      "words": [
+        {
+          "word": "milidetik",
+          "start": 12.8208,
+          "end": 13.347,
+          "beat_id": "brake",
+          "emphasis": true
+        }
+      ]
+    },
+    {
+      "beat_id": "outro",
+      "start": 13.447,
+      "end": 14.1703,
+      "text": "Makanya kamu tidak",
+      "words": [
+        {
+          "word": "Makanya",
+          "start": 13.447,
+          "end": 13.7999,
+          "beat_id": "outro",
+          "emphasis": false
+        },
+        {
+          "word": "kamu",
+          "start": 13.7999,
+          "end": 13.9735,
+          "beat_id": "outro",
+          "emphasis": false
+        },
+        {
+          "word": "tidak",
+          "start": 13.9735,
+          "end": 14.1703,
+          "beat_id": "outro",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "outro",
+      "start": 14.1703,
+      "end": 15.0152,
+      "text": "perlu panik lagi",
+      "words": [
+        {
+          "word": "perlu",
+          "start": 14.1703,
+          "end": 14.3439,
+          "beat_id": "outro",
+          "emphasis": false
+        },
+        {
+          "word": "panik",
+          "start": 14.3439,
+          "end": 14.5754,
+          "beat_id": "outro",
+          "emphasis": true
+        },
+        {
+          "word": "lagi",
+          "start": 14.5754,
+          "end": 15.0152,
+          "beat_id": "outro",
+          "emphasis": false
+        }
+      ]
+    },
+    {
+      "beat_id": "outro",
+      "start": 15.2583,
+      "end": 16.1779,
+      "text": "setiap kali kamu",
+      "words": [
+        {
+          "word": "setiap",
+          "start": 15.2583,
+          "end": 15.5823,
+          "beat_id": "outro",
+          "emphasis": false
+        },
+        {
+          "word": "kali",
+          "start": 15.5823,
+          "end": 15.7559,
+          "beat_id": "outro",
+          "emphasis": false
+        },
+        {
+          "word": "kamu",
+          "start": 15.7559,
+          "end": 16.1779,
+          "beat_id": "outro",
+          "emphasis": false
+        }
+      ]
+    }
+  ],
+  "words": [
+    {
+      "word": "Pernah",
+      "start": 0.0,
+      "end": 0.1919,
+      "beat_id": "hook",
+      "emphasis": false
+    },
+    {
+      "word": "kepikiran",
+      "start": 0.1919,
+      "end": 0.7937,
+      "beat_id": "hook",
+      "emphasis": false
+    },
+    {
+      "word": "gimana",
+      "start": 1.0483,
+      "end": 1.4071,
+      "beat_id": "hook",
+      "emphasis": false
+    },
+    {
+      "word": "kalau",
+      "start": 1.4071,
+      "end": 1.5808,
+      "beat_id": "hook",
+      "emphasis": false
+    },
+    {
+      "word": "kabel",
+      "start": 1.5808,
+      "end": 1.8238,
+      "beat_id": "hook",
+      "emphasis": true
+    },
+    {
+      "word": "lift",
+      "start": 1.8238,
+      "end": 1.9974,
+      "beat_id": "hook",
+      "emphasis": false
+    },
+    {
+      "word": "tiba-tiba",
+      "start": 1.9974,
+      "end": 2.3794,
+      "beat_id": "hook",
+      "emphasis": false
+    },
+    {
+      "word": "putus",
+      "start": 2.3794,
+      "end": 2.8603,
+      "beat_id": "hook",
+      "emphasis": true
+    },
+    {
+      "word": "Faktanya",
+      "start": 2.9603,
+      "end": 3.5737,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "lift",
+      "start": 3.8399,
+      "end": 4.0598,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "modern",
+      "start": 4.0598,
+      "end": 4.3491,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "digantung",
+      "start": 4.3491,
+      "end": 4.7195,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "delapan",
+      "start": 4.7195,
+      "end": 5.0088,
+      "beat_id": "mechanism",
+      "emphasis": true
+    },
+    {
+      "word": "kabel",
+      "start": 5.0088,
+      "end": 5.2403,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "baja",
+      "start": 5.2403,
+      "end": 5.7612,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "satu",
+      "start": 6.0042,
+      "end": 6.282,
+      "beat_id": "mechanism",
+      "emphasis": true
+    },
+    {
+      "word": "kabel",
+      "start": 6.282,
+      "end": 6.5019,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "saja",
+      "start": 6.5019,
+      "end": 6.826,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "sanggup",
+      "start": 6.826,
+      "end": 7.1269,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "menahan",
+      "start": 7.1269,
+      "end": 7.4394,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "seluruh",
+      "start": 7.4394,
+      "end": 7.7172,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "beban",
+      "start": 7.7172,
+      "end": 8.1917,
+      "beat_id": "mechanism",
+      "emphasis": false
+    },
+    {
+      "word": "Kalau",
+      "start": 8.2977,
+      "end": 8.4958,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "semua",
+      "start": 8.4958,
+      "end": 8.762,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "putus",
+      "start": 8.762,
+      "end": 9.2944,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "Rem",
+      "start": 10.0662,
+      "end": 10.3208,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "otomatis",
+      "start": 10.3208,
+      "end": 10.7491,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "Otis",
+      "start": 10.7491,
+      "end": 11.0963,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "langsung",
+      "start": 11.0963,
+      "end": 11.4088,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "mengunci",
+      "start": 11.4088,
+      "end": 11.7444,
+      "beat_id": "brake",
+      "emphasis": true
+    },
+    {
+      "word": "rel",
+      "start": 11.7444,
+      "end": 11.9065,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "baja",
+      "start": 11.9065,
+      "end": 12.2769,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "dalam",
+      "start": 12.2769,
+      "end": 12.4967,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "hitungan",
+      "start": 12.4967,
+      "end": 12.8208,
+      "beat_id": "brake",
+      "emphasis": false
+    },
+    {
+      "word": "milidetik",
+      "start": 12.8208,
+      "end": 13.347,
+      "beat_id": "brake",
+      "emphasis": true
+    },
+    {
+      "word": "Makanya",
+      "start": 13.447,
+      "end": 13.7999,
+      "beat_id": "outro",
+      "emphasis": false
+    },
+    {
+      "word": "kamu",
+      "start": 13.7999,
+      "end": 13.9735,
+      "beat_id": "outro",
+      "emphasis": false
+    },
+    {
+      "word": "tidak",
+      "start": 13.9735,
+      "end": 14.1703,
+      "beat_id": "outro",
+      "emphasis": false
+    },
+    {
+      "word": "perlu",
+      "start": 14.1703,
+      "end": 14.3439,
+      "beat_id": "outro",
+      "emphasis": false
+    },
+    {
+      "word": "panik",
+      "start": 14.3439,
+      "end": 14.5754,
+      "beat_id": "outro",
+      "emphasis": true
+    },
+    {
+      "word": "lagi",
+      "start": 14.5754,
+      "end": 15.0152,
+      "beat_id": "outro",
+      "emphasis": false
+    },
+    {
+      "word": "setiap",
+      "start": 15.2583,
+      "end": 15.5823,
+      "beat_id": "outro",
+      "emphasis": false
+    },
+    {
+      "word": "kali",
+      "start": 15.5823,
+      "end": 15.7559,
+      "beat_id": "outro",
+      "emphasis": false
+    },
+    {
+      "word": "kamu",
+      "start": 15.7559,
+      "end": 16.1779,
+      "beat_id": "outro",
+      "emphasis": false
+    }
+  ]
+}

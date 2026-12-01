@@ -1,0 +1,277 @@
+{
+  "language": "en",
+  "engine": "edge",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "duration": 14.3921,
+  "beats": [
+    {
+      "id": "main",
+      "start": 0.0,
+      "end": 14.3921,
+      "duration": 14.3921,
+      "text": "Ever wondered what happens if an elevator cable snaps? Modern elevators hang on eight steel cables—just one holds the entire weight. Even if every cable fails, Otis mechanical brakes lock onto the steel rails in milliseconds.",
+      "raw_text": "Ever wondered what happens if an elevator *cable* snaps? Modern elevators hang on *eight* steel cables—just *one* holds the entire weight. Even if every cable fails, Otis mechanical brakes *lock* onto the steel rails in *milliseconds*."
+    }
+  ],
+  "words": [
+    {
+      "word": "Ever",
+      "start": 0.0,
+      "end": 0.1969,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "wondered",
+      "start": 0.1969,
+      "end": 0.4681,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "what",
+      "start": 0.4681,
+      "end": 0.5978,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "happens",
+      "start": 0.6096,
+      "end": 1.2111,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "if",
+      "start": 1.329,
+      "end": 1.4351,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "an",
+      "start": 1.4351,
+      "end": 1.5412,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "elevator",
+      "start": 1.5531,
+      "end": 1.9422,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "cable",
+      "start": 1.9422,
+      "end": 2.2134,
+      "beat_id": "main",
+      "emphasis": true
+    },
+    {
+      "word": "snaps",
+      "start": 2.2134,
+      "end": 2.8266,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "Modern",
+      "start": 3.1922,
+      "end": 3.4988,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "elevators",
+      "start": 3.4988,
+      "end": 4.0413,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "hang",
+      "start": 4.0413,
+      "end": 4.3715,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "on",
+      "start": 4.5365,
+      "end": 4.7606,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "eight",
+      "start": 4.9021,
+      "end": 5.079,
+      "beat_id": "main",
+      "emphasis": true
+    },
+    {
+      "word": "steel",
+      "start": 5.0908,
+      "end": 5.4799,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "cables",
+      "start": 5.4917,
+      "end": 6.0696,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "just",
+      "start": 6.3054,
+      "end": 6.4941,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "one",
+      "start": 6.4941,
+      "end": 6.7535,
+      "beat_id": "main",
+      "emphasis": true
+    },
+    {
+      "word": "holds",
+      "start": 6.7535,
+      "end": 7.0129,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "the",
+      "start": 7.0129,
+      "end": 7.0719,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "entire",
+      "start": 7.0837,
+      "end": 7.6733,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "weight",
+      "start": 7.6851,
+      "end": 8.0861,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "Even",
+      "start": 8.4516,
+      "end": 8.6285,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "if",
+      "start": 8.6285,
+      "end": 8.7582,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "every",
+      "start": 8.8997,
+      "end": 9.2063,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "cable",
+      "start": 9.2181,
+      "end": 9.5837,
+      "beat_id": "main",
+      "emphasis": true
+    },
+    {
+      "word": "fails",
+      "start": 9.5955,
+      "end": 10.2677,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "Otis",
+      "start": 10.4917,
+      "end": 10.7511,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "mechanical",
+      "start": 10.7629,
+      "end": 11.2936,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "brakes",
+      "start": 11.3054,
+      "end": 11.6238,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "lock",
+      "start": 11.6238,
+      "end": 12.0483,
+      "beat_id": "main",
+      "emphasis": true
+    },
+    {
+      "word": "onto",
+      "start": 12.1663,
+      "end": 12.3078,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "the",
+      "start": 12.3196,
+      "end": 12.4021,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "steel",
+      "start": 12.4139,
+      "end": 12.7913,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "rails",
+      "start": 12.8031,
+      "end": 13.1922,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "in",
+      "start": 13.1922,
+      "end": 13.3219,
+      "beat_id": "main",
+      "emphasis": false
+    },
+    {
+      "word": "milliseconds",
+      "start": 13.3219,
+      "end": 14.112,
+      "beat_id": "main",
+      "emphasis": true
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Archetype C — Hybrid Blender 3D + kinearc Kinetic HUD</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+</style>
+</head>
+<body>
+<canvas id="hud"></canvas>
+<script type="module">
+import { smoothstep } from "./kinearc-gl3d.js";
+import { drawCalloutArrow, drawHeaderHud, drawKineticCaptions, drawStatPill } from "./kinearc-captions.js";
+
+const q = new URLSearchParams(location.search);
+const rawScale = parseFloat(q.get("scale") || "");
+const S = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1;
+const IS_TRANSPARENT = q.get("transparent") === "1";
+const W = 1080, H = 1920;
+
+const canvas = document.getElementById("hud");
+canvas.width = W * S;
+canvas.height = H * S;
+const ctx = canvas.getContext("2d");
+
+let timeline = { duration: 13.5, beats: [], captions: [], keyword_events: {} };
+
+const seek = (t) => {
+  const total = timeline.duration || 13.5;
+  const beats = Object.fromEntries((timeline.beats || []).map((b) => [b.id, b]));
+  const kw = timeline.keyword_events || {};
+  const tMech0 = beats.mechanism?.start ?? 2.8;
+  const tMech1 = beats.mechanism?.end ?? 7.2;
+  const tBrake0 = beats.brake?.start ?? tMech1;
+  const tOutro0 = beats.outro?.start ?? 11.2;
+  const tLock = kw.brake_lock ?? (tBrake0 + 1.8);
+
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  // In Live preview mode (without ?transparent=1), draw dark backdrop so HUD stays legible
+  if (!IS_TRANSPARENT) {
+    ctx.fillStyle = "#0b101b";
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Subtle top/bottom gradient scrims so white/gold HUD & captions always read cleanly over 3D plates
+  const topScrim = ctx.createLinearGradient(0, 0, 0, 420);
+  topScrim.addColorStop(0, "rgba(4, 7, 14, 0.72)");
+  topScrim.addColorStop(1, "rgba(4, 7, 14, 0.0)");
+  ctx.fillStyle = topScrim;
+  ctx.fillRect(0, 0, W, 420);
+
+  const botScrim = ctx.createLinearGradient(0, H - 720, 0, H);
+  botScrim.addColorStop(0, "rgba(4, 7, 14, 0.0)");
+  botScrim.addColorStop(0.55, "rgba(4, 7, 14, 0.58)");
+  botScrim.addColorStop(1, "rgba(4, 7, 14, 0.85)");
+  ctx.fillStyle = botScrim;
+  ctx.fillRect(0, H - 720, W, 720);
+
+  // Active beat tag
+  let activeTag = "FAKTA TEKNIK";
+  for (const b of timeline.beats || []) {
+    if (t >= b.start && t <= b.end) { activeTag = b.tag || activeTag; break; }
+  }
+  const dangerP = smoothstep(tBrake0, tLock + 0.1, t) * (1 - smoothstep(tOutro0, tOutro0 + 0.5, t));
+  const safeP = smoothstep(tOutro0, tOutro0 + 0.5, t);
+
+  drawHeaderHud(ctx, W, t, total, `C · HYBRID 3D + HUD · ${activeTag}`, {
+    accent: dangerP > 0.3 ? "#fb7185" : safeP > 0.3 ? "#34d399" : "#38bdf8",
+  });
+
+  // Beat 2: Callout directly onto the 3D Blender steel cables
+  const pMechCall = smoothstep(tMech0 + 0.25, tMech0 + 0.75, t) * (1 - smoothstep(tMech1 - 0.25, tMech1, t));
+  if (pMechCall > 0.01) {
+    drawCalloutArrow(ctx, 520, 690, 610, 470, "8× KABEL BAJA", pMechCall, { accent: "#38bdf8" });
+    drawStatPill(ctx, 250, 480, "8×", "FAKTOR KEAMANAN", pMechCall, { accent: "#38bdf8", width: 285, height: 112 });
+  }
+
+  // Beat 3: Impact callout directly onto the 3D Blender red Otis wedge clamp + spark ring!
+  const pBrakeCall = smoothstep(tLock - 0.04, tLock + 0.32, t) * (1 - smoothstep(tOutro0 - 0.15, tOutro0 + 0.2, t));
+  if (pBrakeCall > 0.01) {
+    const flash = Math.exp(-(t - tLock) * 9.0);
+    if (flash > 0.03 && t >= tLock) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(251, 146, 60, ${flash * 0.92})`;
+      ctx.lineWidth = 10 * flash;
+      ctx.beginPath();
+      ctx.arc(540, 1020, 65 + (1 - flash) * 320, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawCalloutArrow(ctx, 185, 1060, 290, 745, "REM OTIS LOCK", pBrakeCall, { accent: "#fb7185" });
+    drawStatPill(ctx, 735, 925, "0.05s", "KUNCI REL BAJA", pBrakeCall, { accent: "#fbbf24", width: 295, height: 112 });
+  }
+
+  // Beat 4: Safe confirmation pill
+  const pSafe = smoothstep(tOutro0 + 0.12, tOutro0 + 0.55, t);
+  if (pSafe > 0.01) {
+    drawStatPill(ctx, 501, 455, "100% AMAN", "REM MEKANIK OTOMATIS", pSafe, { accent: "#34d399", width: 450, height: 118 });
+  }
+
+  // Safe-zone karaoke captions
+  drawKineticCaptions(ctx, timeline.captions || [], t, { y: 1370, fontSize: 60 });
+};
+
+const rawT = parseFloat(q.get("t") || "");
+const initialT = Number.isFinite(rawT) && rawT > 0 ? rawT : 0;
+
+const ready = Promise.all([
+  document.fonts.ready,
+  fetch("../timeline.json").then((r) => r.json()).then((d) => { timeline = d; }),
+]).then(() => {
+  window.TOTAL = timeline.duration || 13.5;
+  window.kinearc.totalDuration = window.TOTAL;
+  seek(initialT);
+});
+
+window.TOTAL = 13.5;
+window.ready = ready;
+window.renderAt = seek;
+window.kinearc = { totalDuration: 13.5, ready, seek };
+</script>
+</body>
+</html>

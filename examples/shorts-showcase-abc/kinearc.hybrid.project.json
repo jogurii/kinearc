@@ -1,0 +1,21 @@
+{
+  "fps": 60,
+  "width": 1080,
+  "height": 1920,
+  "scenes": [
+    {
+      "path": "scenes/archetype_c_overlay.html",
+      "plate": "out/blender_plate.mp4",
+      "duration": 16.5279
+    }
+  ],
+  "audio": {
+    "voice": "audio/voice.wav",
+    "bgm": "../../assets/sfx/bgm_groove.wav",
+    "sfx": "audio/cues.json",
+    "voice_vol": 1.0,
+    "bgm_vol": 0.2,
+    "fade_out": 0.8,
+    "loudnorm": true
+  }
+}

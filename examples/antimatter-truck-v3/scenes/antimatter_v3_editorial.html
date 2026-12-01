@@ -1,0 +1,1679 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Antimateri Naik Truk — CERN BASE-STEP (v3 Editorial)</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #F5F1E8;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script type="module">
+import { clamp01, easeOutCubic, easeInOutCubic, smoothstep, springProgress, lerp } from "./kinearc-gl3d.js";
+import { drawKineticCaptions, SAFE_9_16 } from "./kinearc-captions.js";
+import {
+  EDITORIAL_PALETTE,
+  roundRectPath,
+  sceneBlend,
+  drawEditorialPaperBg,
+  drawEditorialHeader,
+  drawMacWindow,
+  drawEditorialStamp,
+  drawProMascot2D,
+} from "./kinearc-explainer2d.js";
+
+const q = new URLSearchParams(location.search);
+const S = parseFloat(q.get("scale") || "1") || 1;
+const W = 1080;
+const H = 1920;
+
+const canvas = document.getElementById("stage");
+canvas.width = Math.round(W * S);
+canvas.height = Math.round(H * S);
+const ctx = canvas.getContext("2d");
+
+let tl = { duration: 53.5, beats: [], captions: [], keyword_events: {} };
+let env = { fps: 60, frames: [] };
+
+const SCENE_META = [
+  {
+    id: "hook_truck",
+    dark: false,
+    accent: "#EA580C",
+    kicker: "EKSPERIMEN CERN",
+    index: "01 / 06",
+    stat: "1 TON",
+    statLabel: "Cryostat Antimateri",
+    statSub: "Diangkut truk di jalan raya",
+    pose: "curious",
+    lookDir: 1,
+  },
+  {
+    id: "magnetic_trap",
+    dark: true,
+    accent: "#38BDF8",
+    kicker: "PERANGKAP PENNING",
+    index: "02 / 06",
+    stat: "92 p̄",
+    statLabel: "Antiproton Melayang",
+    statSub: "Terisolasi penuh di vakum",
+    pose: "pointing",
+    lookDir: 1,
+  },
+  {
+    id: "cryo_space",
+    dark: true,
+    accent: "#22D3EE",
+    kicker: "SUHU KRIOGENIK",
+    index: "03 / 06",
+    stat: "-268.95°C",
+    statLabel: "Helium Cair 4.2 K",
+    statSub: "Ekstrem nyaris nol mutlak",
+    pose: "amazed",
+    lookDir: 1,
+  },
+  {
+    id: "bump_physics",
+    dark: false,
+    accent: "#EA580C",
+    kicker: "UJI GUNCANGAN 2G",
+    index: "04 / 06",
+    stat: "0.00 mm",
+    statLabel: "Pergeseran Inti Magnet",
+    statSub: "Stabil saat hantaman 2.0 G",
+    pose: "explaining",
+    lookDir: 1,
+  },
+  {
+    id: "europe_route",
+    dark: false,
+    accent: "#0D9488",
+    kicker: "RUTE EROPA",
+    index: "05 / 06",
+    stat: "0 HILANG",
+    statLabel: "Jenewa → Düsseldorf",
+    statSub: "Lolos dari noise magnetik",
+    pose: "pointing",
+    lookDir: 1,
+  },
+  {
+    id: "mosquito_galaxy",
+    dark: true,
+    accent: "#FBBF24",
+    kicker: "MISTERI KOSMIK",
+    index: "06 / 06",
+    stat: "1 NYAMUK",
+    statLabel: "Energi Mikro · Aman",
+    statSub: "Hanya setara tepukan kecil",
+    pose: "celebrate",
+    lookDir: 0,
+  },
+];
+
+// Deterministic PRNG for stars, snowflakes, and galaxy arms
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const ANTIPROTONS = (() => {
+  const r = makeRng(92007);
+  return Array.from({ length: 92 }, (_, i) => ({
+    phase: (i / 92) * Math.PI * 2 + r() * 0.4,
+    ring: 0.25 + r() * 0.75,
+    speed: 1.15 + r() * 0.95,
+    zAmp: 0.45 + r() * 0.55,
+    size: 3.0 + r() * 2.4,
+    hue: r() > 0.35 ? "#FB923C" : "#FDE047",
+  }));
+})();
+
+const SNOWFLAKES = (() => {
+  const r = makeRng(26895);
+  return Array.from({ length: 24 }, () => ({
+    x: r(),
+    y: r(),
+    size: 5 + r() * 9,
+    speed: 0.04 + r() * 0.06,
+    rot: r() * Math.PI,
+  }));
+})();
+
+const STARS = (() => {
+  const r = makeRng(424242);
+  return Array.from({ length: 68 }, () => ({
+    x: r(),
+    y: r(),
+    r: 1.0 + r() * 2.1,
+    twinkle: r() * Math.PI * 2,
+  }));
+})();
+
+const GALAXY_STARS = (() => {
+  const r = makeRng(888123);
+  return Array.from({ length: 260 }, (_, i) => {
+    const arm = i % 3;
+    const dist = Math.pow(r(), 0.72);
+    const angle = arm * ((Math.PI * 2) / 3) + dist * 4.4 + (r() - 0.5) * (0.35 + dist * 0.55);
+    return {
+      dist,
+      angle,
+      size: 1.3 + (1 - dist) * 2.8 + r() * 1.2,
+      color: dist < 0.22 ? "#FEF3C7" : r() > 0.45 ? "#FBBF24" : r() > 0.5 ? "#38BDF8" : "#C084FC",
+      tw: r() * Math.PI * 2,
+    };
+  });
+})();
+
+function getBeatWindow(idx) {
+  const beats = tl.beats || [];
+  if (!beats.length) {
+    return { start: idx * 8.5, end: (idx + 1) * 8.5 };
+  }
+  const b = beats[idx];
+  const prevEnd = idx > 0 ? Number(beats[idx - 1].end) : 0;
+  const nextStart = idx + 1 < beats.length ? Number(beats[idx + 1].start) : Number(tl.duration || b.end);
+  const start = idx === 0 ? 0 : (prevEnd + Number(b.start)) * 0.5;
+  const end = idx + 1 < beats.length ? (Number(b.end) + nextStart) * 0.5 : Number(tl.duration || b.end);
+  return { start, end };
+}
+
+function drawInkCard(ctx, x, y, w, h, { bg = "#FFFDF9", border = "#1E293B", radius = 24, dark = false } = {}) {
+  ctx.save();
+  // Tactile Neo-Brutalist ink shadow
+  roundRectPath(ctx, x + 7, y + 7, w, h, radius);
+  ctx.fillStyle = dark ? "rgba(2,6,23,0.55)" : "rgba(22,27,38,0.13)";
+  ctx.fill();
+
+  roundRectPath(ctx, x, y, w, h, radius);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ============================================================================
+ * SCENE 1: EDITORIAL EUROPEAN HIGHWAY & CERN BASE-STEP TRUCK (0..6s)
+ * ========================================================================== */
+function drawScene1Truck(ctx, t, win, blend) {
+  const x = 84, y = 308, w = 832, h = 668;
+  const localT = Math.max(0, blend.localT);
+
+  // Smooth zoom-dive into cryostat at the end of Scene 1
+  const zoomP = easeInOutCubic(clamp01((t - (win.end - 0.85)) / 0.85));
+
+  ctx.save();
+  drawInkCard(ctx, x, y, w, h, { bg: "#FAF6EC", border: "#1E293B", radius: 26 });
+
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, 26);
+  ctx.clip();
+
+  // Camera zoom-dive pivot on cryostat container
+  if (zoomP > 0.001) {
+    const cx = x + 365;
+    const cy = y + 408;
+    const sc = 1 + zoomP * 2.15;
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    ctx.translate(-cx, -cy);
+  }
+
+  // Warm editorial sky gradient
+  const sky = ctx.createLinearGradient(x, y, x, y + h * 0.72);
+  sky.addColorStop(0, "#DBEAFE");
+  sky.addColorStop(0.58, "#FEF3C7");
+  sky.addColorStop(1, "#FDE68A");
+  ctx.fillStyle = sky;
+  ctx.fillRect(x, y, w, h);
+
+  // Soft editorial sun disc
+  ctx.fillStyle = "#F59E0B";
+  ctx.globalAlpha = 0.22;
+  ctx.beginPath();
+  ctx.arc(x + 695, y + 130, 74, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = "#FFFBEB";
+  ctx.beginPath();
+  ctx.arc(x + 695, y + 130, 46, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Drifting stylized clouds
+  const drawCloud = (cx, cy, sc) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    ctx.fillStyle = "rgba(255,253,249,0.92)";
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-48, 12);
+    ctx.arc(-26, 2, 18, Math.PI * 0.5, Math.PI * 1.45);
+    ctx.arc(0, -10, 26, Math.PI * 1.05, Math.PI * 1.92);
+    ctx.arc(28, 2, 18, Math.PI * 1.45, Math.PI * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawCloud(x + ((180 - localT * 18) % (w + 180) + w + 180) % (w + 180) - 90, y + 112, 1.0);
+  drawCloud(x + ((560 - localT * 12) % (w + 180) + w + 180) % (w + 180) - 90, y + 166, 0.78);
+
+  // Distant Swiss Alps silhouettes (slow parallax)
+  const alpShift = (localT * 26) % 420;
+  ctx.fillStyle = "#94A3B8";
+  ctx.beginPath();
+  ctx.moveTo(x - 40, y + 435);
+  for (let i = -1; i <= 3; i++) {
+    const px = x + i * 420 - alpShift;
+    ctx.lineTo(px + 95, y + 230);
+    ctx.lineTo(px + 205, y + 340);
+    ctx.lineTo(px + 305, y + 205);
+    ctx.lineTo(px + 420, y + 435);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Snow caps
+  ctx.fillStyle = "#F8FAFC";
+  for (let i = -1; i <= 3; i++) {
+    const px = x + i * 420 - alpShift;
+    ctx.beginPath();
+    ctx.moveTo(px + 305, y + 205);
+    ctx.lineTo(px + 275, y + 260);
+    ctx.lineTo(px + 298, y + 250);
+    ctx.lineTo(px + 314, y + 266);
+    ctx.lineTo(px + 338, y + 262);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Rolling sage-green hills (medium parallax)
+  const hillShift = (localT * 75) % 500;
+  ctx.fillStyle = "#84A98C";
+  ctx.beginPath();
+  ctx.moveTo(x, y + 485);
+  for (let i = -1; i <= 3; i++) {
+    const hx = x + i * 500 - hillShift;
+    ctx.quadraticCurveTo(hx + 125, y + 365, hx + 250, y + 425);
+    ctx.quadraticCurveTo(hx + 375, y + 470, hx + 500, y + 415);
+  }
+  ctx.lineTo(x + w, y + 520);
+  ctx.lineTo(x, y + 520);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#1E293B";
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Geometric pine trees scrolling past
+  const treeShift = (localT * 135) % 190;
+  for (let i = -1; i <= 6; i++) {
+    const tx = x + i * 190 - treeShift;
+    const ty = y + 462;
+    ctx.fillStyle = "#354F52";
+    ctx.strokeStyle = "#1E293B";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - 56);
+    ctx.lineTo(tx - 21, ty - 8);
+    ctx.lineTo(tx + 21, ty - 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#78350F";
+    ctx.fillRect(tx - 4, ty - 8, 8, 14);
+  }
+
+  // Asphalt highway
+  ctx.fillStyle = "#2B3444";
+  ctx.fillRect(x, y + 478, w, 195);
+  ctx.fillStyle = "#CBD5E1";
+  ctx.fillRect(x, y + 478, w, 6);
+
+  // Dashed lane markings moving rapidly left
+  const dashShift = (localT * 360) % 92;
+  ctx.fillStyle = "#F8FAFC";
+  for (let dx = -92; dx < w + 92; dx += 92) {
+    roundRectPath(ctx, x + dx - dashShift, y + 558, 48, 8, 4);
+    ctx.fill();
+  }
+
+  // ---- EDITORIAL ILLUSTRATED CERN BASE-STEP TRUCK ----
+  const truckEnter = easeOutCubic(clamp01(localT / 1.1));
+  const truckX = lerp(x - 160, x + 135, truckEnter);
+  const roadBounce = Math.sin(localT * 12.5) * 2.4 + Math.sin(localT * 5.2) * 1.4;
+  const truckY = y + 472 + roadBounce;
+
+  ctx.save();
+  ctx.translate(truckX, truckY);
+
+  // Soft ground shadow under truck
+  ctx.fillStyle = "rgba(15,23,42,0.42)";
+  ctx.beginPath();
+  ctx.ellipse(265, 22, 275, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Flatbed chassis deck
+  roundRectPath(ctx, 18, -32, 498, 28, 8);
+  ctx.fillStyle = "#334155";
+  ctx.fill();
+  ctx.strokeStyle = "#161B26";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Orange hazard stripe along chassis
+  ctx.fillStyle = "#EA580C";
+  ctx.fillRect(26, -24, 345, 7);
+
+  // ---- BASE-STEP CRYOSTAT CONTAINER (Open Technical Cutaway) ----
+  // Steel support cradle legs
+  ctx.fillStyle = "#475569";
+  ctx.strokeStyle = "#161B26";
+  ctx.lineWidth = 2.8;
+  roundRectPath(ctx, 68, -58, 26, 30, 5);
+  ctx.fill(); ctx.stroke();
+  roundRectPath(ctx, 276, -58, 26, 30, 5);
+  ctx.fill(); ctx.stroke();
+
+  // Outer frame cage
+  roundRectPath(ctx, 42, -196, 294, 152, 18);
+  ctx.fillStyle = "#E2E8F0";
+  ctx.fill();
+  ctx.strokeStyle = "#161B26";
+  ctx.lineWidth = 3.2;
+  ctx.stroke();
+
+  // Brushed stainless cryostat barrel
+  const cylGrad = ctx.createLinearGradient(0, -182, 0, -64);
+  cylGrad.addColorStop(0, "#F8FAFC");
+  cylGrad.addColorStop(0.45, "#CBD5E1");
+  cylGrad.addColorStop(1, "#94A3B8");
+  roundRectPath(ctx, 56, -180, 266, 118, 28);
+  ctx.fillStyle = cylGrad;
+  ctx.fill();
+  ctx.strokeStyle = "#161B26";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Copper superconducting coils banding the cryostat
+  for (const bx of [102, 174, 246]) {
+    roundRectPath(ctx, bx, -184, 24, 126, 6);
+    ctx.fillStyle = "#D97706";
+    ctx.fill();
+    ctx.strokeStyle = "#161B26";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+  }
+
+  // Central glowing viewport showing antiproton core!
+  roundRectPath(ctx, 136, -152, 102, 64, 14);
+  ctx.fillStyle = "#0F172A";
+  ctx.fill();
+  ctx.strokeStyle = "#38BDF8";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Pulsing amber antimatter core inside viewport
+  const corePulse = 0.75 + 0.25 * Math.sin(localT * 6.0);
+  const coreGlow = ctx.createRadialGradient(187, -120, 2, 187, -120, 34);
+  coreGlow.addColorStop(0, "#FEF3C7");
+  coreGlow.addColorStop(0.4, "#FB923C");
+  coreGlow.addColorStop(1, "rgba(251,146,60,0)");
+  ctx.fillStyle = coreGlow;
+  ctx.globalAlpha = corePulse;
+  ctx.beginPath();
+  ctx.arc(187, -120, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#FFFBEB";
+  ctx.beginPath();
+  ctx.arc(187, -120, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crisp engraved nameplate on frame chassis (zero overlap with copper coils!)
+  roundRectPath(ctx, 118, -76, 140, 22, 5);
+  ctx.fillStyle = "#1E293B";
+  ctx.fill();
+  ctx.font = "800 13px 'Consolas', monospace";
+  ctx.fillStyle = "#F8FAFC";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("CERN · BASE-STEP", 188, -65);
+
+  // ---- MODERN EUROPEAN TRUCK CAB ----
+  ctx.beginPath();
+  ctx.moveTo(372, -32);
+  ctx.lineTo(372, -182);
+  ctx.quadraticCurveTo(372, -196, 388, -196);
+  ctx.lineTo(476, -196);
+  ctx.quadraticCurveTo(506, -196, 514, -158);
+  ctx.lineTo(526, -98);
+  ctx.quadraticCurveTo(532, -88, 532, -72);
+  ctx.lineTo(532, -32);
+  ctx.closePath();
+  ctx.fillStyle = "#FFFDF9";
+  ctx.fill();
+  ctx.strokeStyle = "#161B26";
+  ctx.lineWidth = 3.2;
+  ctx.stroke();
+
+  // Warm teal livery stripe on cab
+  ctx.fillStyle = "#0284C7";
+  ctx.fillRect(374, -84, 156, 20);
+
+  // Windshield with crisp diagonal highlight
+  ctx.beginPath();
+  ctx.moveTo(432, -178);
+  ctx.lineTo(484, -178);
+  ctx.quadraticCurveTo(498, -178, 504, -154);
+  ctx.lineTo(512, -112);
+  ctx.lineTo(432, -112);
+  ctx.closePath();
+  ctx.fillStyle = "#38BDF8";
+  ctx.fill();
+  ctx.strokeStyle = "#161B26";
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,0.6)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(450, -168);
+  ctx.lineTo(440, -124);
+  ctx.stroke();
+
+  // Headlight glow cone
+  ctx.fillStyle = "#FDE047";
+  roundRectPath(ctx, 520, -64, 13, 18, 4);
+  ctx.fill();
+  ctx.strokeStyle = "#161B26";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Rotating spoked tires (3 axles)
+  const drawWheel = (wx, wy) => {
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(localT * 10.5);
+    ctx.beginPath();
+    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.fillStyle = "#1E293B";
+    ctx.fill();
+    ctx.strokeStyle = "#0F172A";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 17, 0, Math.PI * 2);
+    ctx.fillStyle = "#E2E8F0";
+    ctx.fill();
+    ctx.strokeStyle = "#161B26";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    // 4 rotating spokes
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.5;
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * -13, Math.sin(a) * -13);
+      ctx.lineTo(Math.cos(a) * 13, Math.sin(a) * 13);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#EA580C";
+    ctx.fill();
+    ctx.restore();
+  };
+  drawWheel(106, -4);
+  drawWheel(228, -4);
+  drawWheel(462, -4);
+
+  // Clean editorial callout pointer above cryostat (ZERO chunky pill box!)
+  const calloutP = easeOutCubic(clamp01((localT - 0.55) / 0.55));
+  if (calloutP > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = calloutP;
+    ctx.strokeStyle = "#161B26";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(188, -206);
+    ctx.lineTo(188, -264);
+    ctx.lineTo(222, -264);
+    ctx.stroke();
+    ctx.fillStyle = "#EA580C";
+    ctx.beginPath();
+    ctx.arc(188, -206, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.font = "900 26px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = "#161B26";
+    ctx.fillText("MUATAN ANTIMATERI", 232, -274);
+    ctx.font = "700 20px 'Consolas', monospace";
+    ctx.fillStyle = "#EA580C";
+    ctx.fillText("SUPERCONDUCTING TRAP · 1 TON", 232, -246);
+    ctx.restore();
+  }
+
+  ctx.restore(); // truck
+  ctx.restore(); // clip
+  ctx.restore();
+}
+
+/* ============================================================================
+ * SCENE 2: PENNING MAGNETIC TRAP & 92 ORBITING ANTIPROTONS
+ * ========================================================================== */
+function drawScene2Trap(ctx, t, win, blend) {
+  const localT = Math.max(0, blend.localT);
+  const sparkT = Number((tl.keyword_events || {}).orbit_spark ?? (win.start + 2.5));
+  const sparkGlow = smoothstep(sparkT - 0.2, sparkT + 0.5, t);
+
+  drawMacWindow(ctx, {
+    x: 84,
+    y: 308,
+    w: 832,
+    h: 668,
+    title: "PENNING_TRAP_CUTAWAY.SIM",
+    headerTag: "VAKUM 10⁻¹⁷ mbar",
+    accent: "#38BDF8",
+    dark: true,
+    drawBody: (ctx, bx, by, bw, bh) => {
+      const cx = bx + bw * 0.5;
+      const cy = by + bh * 0.48;
+
+      // Subtle radial glow behind trap bore
+      const bgGlow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 270);
+      bgGlow.addColorStop(0, `rgba(56, 189, 248, ${0.18 + sparkGlow * 0.14})`);
+      bgGlow.addColorStop(0.55, `rgba(251, 146, 60, ${0.07 + sparkGlow * 0.1})`);
+      bgGlow.addColorStop(1, "rgba(15, 20, 32, 0)");
+      ctx.fillStyle = bgGlow;
+      ctx.fillRect(bx, by, bw, bh);
+
+      // Outer superconducting solenoid walls (top & bottom cutaway blocks)
+      const drawWall = (wy) => {
+        roundRectPath(ctx, bx + 44, wy, bw - 88, 66, 12);
+        const cg = ctx.createLinearGradient(0, wy, 0, wy + 66);
+        cg.addColorStop(0, "#B45309");
+        cg.addColorStop(0.5, "#F59E0B");
+        cg.addColorStop(1, "#92400E");
+        ctx.fillStyle = cg;
+        ctx.fill();
+        ctx.strokeStyle = "#FEF3C7";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Coil windings hatches
+        ctx.strokeStyle = "rgba(15,23,42,0.45)";
+        ctx.lineWidth = 2;
+        for (let wx = bx + 74; wx < bx + bw - 68; wx += 24) {
+          ctx.beginPath();
+          ctx.moveTo(wx, wy + 6);
+          ctx.lineTo(wx, wy + 60);
+          ctx.stroke();
+        }
+      };
+      drawWall(cy - 178);
+      drawWall(cy + 112);
+
+      // Inner gold Penning ring electrodes (5 precision rings)
+      const ringPositions = [-220, -110, 0, 110, 220];
+      for (const rx of ringPositions) {
+        const isCenter = rx === 0;
+        ctx.strokeStyle = isCenter ? "#FDE047" : "#D97706";
+        ctx.lineWidth = isCenter ? 5.5 : 3.2;
+        ctx.beginPath();
+        ctx.ellipse(cx + rx, cy, 22, 92, 0, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.stroke();
+      }
+
+      // Sinusoidal cyan magnetic field flux lines flowing continuously
+      ctx.save();
+      for (let line = -3; line <= 3; line++) {
+        const offsetY = line * 24;
+        ctx.beginPath();
+        for (let sx = bx + 32; sx <= bx + bw - 32; sx += 10) {
+          const norm = (sx - cx) / 280;
+          const pinch = 1 - 0.36 * Math.exp(-norm * norm * 2.2);
+          const wave = Math.sin(sx * 0.025 - localT * 4.2 + line) * 3.5;
+          const sy = cy + offsetY * pinch + wave;
+          if (sx === bx + 32) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.22 + (line === 0 ? 0.28 : 0)})`;
+        ctx.lineWidth = line === 0 ? 2.4 : 1.4;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 92 Orbiting Antiprotons (3D depth-sorted helical cloud!)
+      const projected = ANTIPROTONS.map((p) => {
+        const ang = p.phase + localT * p.speed * 1.4;
+        const px = cx + Math.sin(ang * 0.72 + p.phase) * 198 * p.ring;
+        const py = cy + Math.cos(ang) * 52 * p.ring;
+        const pz = Math.sin(ang) * p.zAmp;
+        return { ...p, px, py, pz };
+      }).sort((a, b) => a.pz - b.pz);
+
+      for (const p of projected) {
+        const depthScale = 0.72 + (p.pz + 1) * 0.28;
+        const rad = p.size * depthScale * (1 + sparkGlow * 0.22);
+        ctx.save();
+        ctx.globalAlpha = clamp01(0.45 + (p.pz + 1) * 0.32);
+        // Outer luminous halo
+        ctx.fillStyle = p.hue;
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, rad * 2.1, 0, Math.PI * 2);
+        ctx.globalAlpha *= 0.24;
+        ctx.fill();
+        // Crisp bright core
+        ctx.globalAlpha = clamp01(0.68 + (p.pz + 1) * 0.24);
+        ctx.fillStyle = p.hue;
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Front half of gold Penning ring electrodes (for true 3D occlusion around antiprotons!)
+      for (const rx of ringPositions) {
+        const isCenter = rx === 0;
+        ctx.strokeStyle = isCenter ? "#FEF08A" : "#F59E0B";
+        ctx.lineWidth = isCenter ? 5.5 : 3.2;
+        ctx.beginPath();
+        ctx.ellipse(cx + rx, cy, 22, 92, 0, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.stroke();
+      }
+
+      // Clean telemetry footer inside viewport (zero boxy pills)
+      const countVal = Math.round(lerp(12, 92, easeOutCubic(clamp01(localT / 1.8))));
+      ctx.font = "800 22px 'Consolas', monospace";
+      ctx.fillStyle = "#94A3B8";
+      ctx.textAlign = "left";
+      ctx.fillText("STATUS DINDING: 0 KONTAK", bx + 20, by + bh - 26);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#FDE047";
+      ctx.font = "900 26px 'Consolas', monospace";
+      ctx.fillText(`TERPERANGKAP: ${countVal} ANTIPROTON`, bx + bw - 20, by + bh - 26);
+    },
+  });
+}
+
+/* ============================================================================
+ * SCENE 3: SPLIT EDITORIAL COMPARISON (-268.95 °C CRYOSTAT vs OUTER SPACE)
+ * ========================================================================== */
+function drawScene3Cryo(ctx, t, win, blend) {
+  const localT = Math.max(0, blend.localT);
+  const spaceFocus = smoothstep(Number((tl.keyword_events || {}).space_compare ?? (win.start + 4.5)) - 1.2, Number((tl.keyword_events || {}).space_compare ?? (win.start + 4.5)) + 0.3, t);
+
+  const y = 308, h = 668, gap = 28;
+  const wPanel = (832 - gap) * 0.5;
+  const lx = 84;
+  const rx = 84 + wPanel + gap;
+
+  // ---- LEFT PANEL: BASE-STEP LIQUID HELIUM CRYOSTAT (-268.95 °C) ----
+  drawInkCard(ctx, lx, y, wPanel, h, { bg: "#10233A", border: "#38BDF8", radius: 24, dark: true });
+  ctx.save();
+  roundRectPath(ctx, lx, y, wPanel, h, 24);
+  ctx.clip();
+
+  const iceGrad = ctx.createLinearGradient(lx, y, lx, y + h);
+  iceGrad.addColorStop(0, "#0C4A6E");
+  iceGrad.addColorStop(1, "#0B192C");
+  ctx.fillStyle = iceGrad;
+  ctx.fillRect(lx, y, wPanel, h);
+
+  // Drifting crisp geometric snowflakes
+  ctx.strokeStyle = "rgba(186, 230, 253, 0.35)";
+  ctx.lineWidth = 1.6;
+  for (const sf of SNOWFLAKES) {
+    const sx = lx + sf.x * wPanel;
+    const sy = y + ((sf.y + localT * sf.speed) % 1) * h;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(sf.rot + localT * 0.5);
+    for (let k = 0; k < 3; k++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath();
+      ctx.moveTo(-sf.size, 0);
+      ctx.lineTo(sf.size, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Title header
+  ctx.font = "800 22px 'Consolas', monospace";
+  ctx.fillStyle = "#7DD3FC";
+  ctx.textAlign = "center";
+  ctx.fillText("TABUNG BASE-STEP", lx + wPanel * 0.5, y + 48);
+
+  // Sleek editorial glass thermometer
+  const tx = lx + wPanel * 0.5;
+  const tyTop = y + 106;
+  const tubeH = 330;
+  roundRectPath(ctx, tx - 24, tyTop, 48, tubeH, 24);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+  ctx.fill();
+  ctx.strokeStyle = "#BAE6FD";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Animated cryogenic column dropping to extreme cold level
+  const dropP = easeOutCubic(clamp01(localT / 2.2));
+  const fillH = lerp(245, 58, dropP);
+  roundRectPath(ctx, tx - 14, tyTop + tubeH - fillH, 28, fillH + 16, 14);
+  ctx.fillStyle = "#22D3EE";
+  ctx.fill();
+
+  // Thermometer bulb
+  ctx.beginPath();
+  ctx.arc(tx, tyTop + tubeH + 14, 42, 0, Math.PI * 2);
+  ctx.fillStyle = "#06B6D4";
+  ctx.fill();
+  ctx.strokeStyle = "#BAE6FD";
+  ctx.lineWidth = 3.2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(tx - 12, tyTop + tubeH + 2, 11, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.fill();
+
+  // Graduation tick marks
+  ctx.strokeStyle = "rgba(186,230,253,0.55)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 7; i++) {
+    const gy = tyTop + 26 + i * 38;
+    ctx.beginPath();
+    ctx.moveTo(tx + 32, gy);
+    ctx.lineTo(tx + (i % 2 === 0 ? 54 : 44), gy);
+    ctx.stroke();
+  }
+
+  // Live animated temperature readout
+  const tempVal = lerp(-120.0, -268.95, dropP);
+  ctx.font = "900 44px 'Segoe UI', system-ui, sans-serif";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText(`${tempVal.toFixed(2)}°C`, lx + wPanel * 0.5, y + 548);
+  ctx.font = "700 21px 'Consolas', monospace";
+  ctx.fillStyle = "#38BDF8";
+  ctx.fillText("4.2 KELVIN · HELIUM CAIR", lx + wPanel * 0.5, y + 592);
+  ctx.restore();
+
+  // ---- RIGHT PANEL: DEEP OUTER SPACE WINDOW ----
+  const rBorder = spaceFocus > 0.3 ? "#FBBF24" : "#475569";
+  drawInkCard(ctx, rx, y, wPanel, h, { bg: "#0B0F1D", border: rBorder, radius: 24, dark: true });
+  ctx.save();
+  roundRectPath(ctx, rx, y, wPanel, h, 24);
+  ctx.clip();
+
+  // Deep cosmic sky
+  const spGrad = ctx.createRadialGradient(rx + wPanel * 0.5, y + 290, 20, rx + wPanel * 0.5, y + 290, 320);
+  spGrad.addColorStop(0, "#1E1B4B");
+  spGrad.addColorStop(1, "#070B14");
+  ctx.fillStyle = spGrad;
+  ctx.fillRect(rx, y, wPanel, h);
+
+  // Twinkling crisp starfield
+  for (const st of STARS) {
+    const a = 0.35 + 0.65 * Math.abs(Math.sin(localT * 2.2 + st.twinkle));
+    ctx.fillStyle = `rgba(248, 250, 252, ${a})`;
+    ctx.beginPath();
+    ctx.arc(rx + st.x * wPanel, y + st.y * h, st.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.font = "800 22px 'Consolas', monospace";
+  ctx.fillStyle = "#C4B5FD";
+  ctx.textAlign = "center";
+  ctx.fillText("RUANG LUAR ANGKASA", rx + wPanel * 0.5, y + 48);
+
+  // Illustrated Earth & Moon orbit diagram
+  const ex = rx + wPanel * 0.5;
+  const ey = y + 275;
+  // Orbit ring
+  ctx.strokeStyle = "rgba(148,163,184,0.32)";
+  ctx.setLineDash([7, 7]);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(ex, ey, 148, 76, -0.22, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Illustrated Earth sphere
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(ex, ey, 84, 0, Math.PI * 2);
+  ctx.fillStyle = "#1D4ED8";
+  ctx.fill();
+  ctx.clip();
+  // Continents gently rotating
+  const rotShift = (localT * 14) % 160;
+  ctx.fillStyle = "#34D399";
+  ctx.beginPath();
+  ctx.ellipse(ex - 36 + rotShift * 0.4, ey - 18, 42, 26, 0.3, 0, Math.PI * 2);
+  ctx.ellipse(ex + 32 + rotShift * 0.4, ey + 28, 36, 22, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  // Night shadow crescent
+  ctx.fillStyle = "rgba(2, 6, 23, 0.52)";
+  ctx.beginPath();
+  ctx.arc(ex + 46, ey, 88, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "#93C5FD";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(ex, ey, 84, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Orbiting satellite / moon dot
+  const mAng = localT * 0.9;
+  const mx = ex + Math.cos(mAng) * 148;
+  const my = ey + Math.sin(mAng) * 76;
+  ctx.fillStyle = "#E2E8F0";
+  ctx.beginPath();
+  ctx.arc(mx, my, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#0F172A";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.font = "900 40px 'Segoe UI', system-ui, sans-serif";
+  ctx.fillStyle = "#E2E8F0";
+  ctx.fillText("VAKUM KOSMIK", rx + wPanel * 0.5, y + 548);
+  ctx.font = "700 21px 'Consolas', monospace";
+  ctx.fillStyle = "#FBBF24";
+  ctx.fillText("SUHU ORBIT ~ -265°C", rx + wPanel * 0.5, y + 592);
+  ctx.restore();
+}
+
+/* ============================================================================
+ * SCENE 4: 2G ROAD BUMP SUSPENSION SIMULATOR + DUAL OSCILLOSCOPE TELEMETRY
+ * ========================================================================== */
+function drawScene4Bump(ctx, t, win, blend) {
+  const localT = Math.max(0, blend.localT);
+  const hitT = Number((tl.keyword_events || {}).bump_hit ?? (win.start + 1.6));
+
+  // Primary bump right on `bump_hit`, plus gentle second demo bump 4.2s later so 10s scene stays alive!
+  const bumpEnvelope = (tau) => {
+    if (tau < -0.15 || tau > 2.4) return 0;
+    const rise = smoothstep(-0.15, 0.08, tau);
+    const decay = Math.exp(-Math.max(0, tau) * 2.4);
+    return rise * decay * Math.cos(Math.max(0, tau) * 14.0);
+  };
+  const dt1 = t - hitT;
+  const dt2 = t - (hitT + 4.4);
+  const bumpA = bumpEnvelope(dt1) + 0.72 * bumpEnvelope(dt2);
+  const bumpLift =
+    Math.exp(-Math.pow((dt1 - 0.02) / 0.16, 2)) * 34 +
+    Math.exp(-Math.pow((dt2 - 0.02) / 0.16, 2)) * 26;
+
+  drawMacWindow(ctx, {
+    x: 84,
+    y: 308,
+    w: 832,
+    h: 668,
+    title: "ACTIVE_DAMPING_2G.APP",
+    headerTag: "REALTIME TELEMETRY",
+    accent: "#EA580C",
+    dark: false,
+    drawBody: (ctx, bx, by, bw, bh, pal) => {
+      // ---- TOP HALF: MECHANICAL SUSPENSION RIG DIAGRAM ----
+      const mechH = 285;
+      roundRectPath(ctx, bx, by, bw, mechH, 16);
+      ctx.fillStyle = "#F5F1E8";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(30,41,59,0.22)";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.save();
+      roundRectPath(ctx, bx, by, bw, mechH, 16);
+      ctx.clip();
+
+      const roadY = by + mechH - 36;
+      const wheelX = bx + bw * 0.5;
+
+      // Dashed horizontal laser reference line showing rock-steady magnet core!
+      const coreY = by + 76;
+      ctx.strokeStyle = "#0D9488";
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(bx + 18, coreY);
+      ctx.lineTo(bx + bw - 18, coreY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Label on laser line
+      ctx.font = "800 18px 'Consolas', monospace";
+      ctx.fillStyle = "#0D9488";
+      ctx.textAlign = "left";
+      ctx.fillText("LASER REF · 0.00 mm", bx + 20, coreY - 12);
+
+      // Asphalt road with moving speed bump passing under the wheel right at hitT!
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(bx, roadY, bw, 44);
+      const drawSpeedBump = (dt) => {
+        const sx = wheelX - dt * 420;
+        if (sx < bx - 120 || sx > bx + bw + 120) return;
+        ctx.fillStyle = "#EA580C";
+        ctx.strokeStyle = "#161B26";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(sx - 56, roadY + 2);
+        ctx.quadraticCurveTo(sx, roadY - 46, sx + 56, roadY + 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      };
+      drawSpeedBump(dt1);
+      drawSpeedBump(dt2);
+
+      // Animated Wheel hitting the bump
+      const wy = roadY - 36 - bumpLift;
+      // Active Coil Spring connecting wheel hub to steady cryostat block!
+      const springTop = coreY + 34;
+      const springBot = wy - 12;
+      ctx.strokeStyle = "#EA580C";
+      ctx.lineWidth = 5;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(wheelX, springTop);
+      const coils = 7;
+      for (let i = 1; i <= coils; i++) {
+        const sy = lerp(springTop, springBot, i / (coils + 1));
+        const sx = wheelX + (i % 2 === 0 ? -24 : 24);
+        ctx.lineTo(sx, sy);
+      }
+      ctx.lineTo(wheelX, springBot);
+      ctx.stroke();
+
+      // Side hydraulic damper pistons
+      for (const side of [-58, 58]) {
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(wheelX + side, springTop);
+        ctx.lineTo(wheelX + side, springBot);
+        ctx.stroke();
+      }
+
+      // Rock-steady suspended MAGNET CORE block (ZERO vertical displacement!)
+      roundRectPath(ctx, wheelX - 146, coreY - 34, 292, 68, 14);
+      ctx.fillStyle = "#0F172A";
+      ctx.fill();
+      ctx.strokeStyle = "#0D9488";
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      // Glowing calm core dot inside
+      ctx.fillStyle = "#2DD4BF";
+      ctx.beginPath();
+      ctx.arc(wheelX - 108, coreY, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "800 22px 'Consolas', monospace";
+      ctx.fillStyle = "#F8FAFC";
+      ctx.textAlign = "center";
+      ctx.fillText("INTI MAGNET · DIAM", wheelX + 12, coreY + 7);
+
+      // Spoked wheel
+      ctx.save();
+      ctx.translate(wheelX, wy);
+      ctx.rotate(localT * 11);
+      ctx.beginPath();
+      ctx.arc(0, 0, 36, 0, Math.PI * 2);
+      ctx.fillStyle = "#1E293B";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fillStyle = "#E2E8F0";
+      ctx.fill();
+      ctx.strokeStyle = "#1E293B";
+      ctx.lineWidth = 2.5;
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * -14, Math.sin(a) * -14);
+        ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.restore(); // clip mech
+
+      // ---- BOTTOM HALF: DUAL TELEMETRY WAVEFORM CHARTS ----
+      const chartY = by + mechH + 22;
+      const chartH = bh - mechH - 28;
+      const halfH = (chartH - 16) * 0.5;
+
+      const drawTrace = (cy, label, valText, color, fn) => {
+        roundRectPath(ctx, bx, cy, bw, halfH, 12);
+        ctx.fillStyle = "#FAF8F3";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(30,41,59,0.18)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Midline
+        ctx.strokeStyle = "rgba(30,41,59,0.1)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(bx + 16, cy + halfH * 0.58);
+        ctx.lineTo(bx + bw - 16, cy + halfH * 0.58);
+        ctx.stroke();
+
+        // Labels
+        ctx.font = "800 19px 'Consolas', monospace";
+        ctx.fillStyle = pal.inkSoft;
+        ctx.textAlign = "left";
+        ctx.fillText(label, bx + 18, cy + 28);
+        ctx.textAlign = "right";
+        ctx.fillStyle = color;
+        ctx.fillText(valText, bx + bw - 18, cy + 28);
+
+        // Waveform curve (scrolling time window of 5 seconds)
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        const steps = 110;
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const sampleT = t - (1 - u) * 4.8;
+          const sx = bx + 18 + u * (bw - 36);
+          const sy = cy + halfH * 0.62 - fn(sampleT) * (halfH * 0.34);
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      };
+
+      const gNow = Math.min(2.0, Math.abs(bumpA) * 2.1 + 0.08);
+      drawTrace(chartY, "CHASSIS ACCELEROMETER", `${gNow.toFixed(2)} G`, "#DC2626", (st) => {
+        const e1 = bumpEnvelope(st - hitT);
+        const e2 = 0.72 * bumpEnvelope(st - (hitT + 4.4));
+        return e1 + e2 + Math.sin(st * 19) * 0.06;
+      });
+      drawTrace(chartY + halfH + 16, "MAGNET CORE DRIFT", "0.00 mm", "#0D9488", (st) => {
+        return Math.sin(st * 8) * 0.015;
+      });
+    },
+  });
+}
+
+/* ============================================================================
+ * SCENE 5: CARTOGRAPHIC VECTOR MAP (CERN JENEWA -> LAB DUSSELDORF) + STAMP
+ * ========================================================================== */
+function drawScene5Map(ctx, t, win, blend) {
+  const x = 84, y = 308, w = 832, h = 668;
+  const localT = Math.max(0, blend.localT);
+  const stampT = Number((tl.keyword_events || {}).stamp_zero ?? (win.end - 1.5));
+
+  drawInkCard(ctx, x, y, w, h, { bg: "#EFE9DA", border: "#1E293B", radius: 26 });
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, 26);
+  ctx.clip();
+
+  // Subtle topographic contour rings
+  ctx.strokeStyle = "rgba(100, 116, 139, 0.16)";
+  ctx.lineWidth = 1.6;
+  for (let r = 70; r <= 420; r += 55) {
+    ctx.beginPath();
+    ctx.ellipse(x + 250, y + 510, r * 1.15, r * 0.72, -0.25, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Soft cartographic region tint: Switzerland (bottom) vs Germany (top)
+  ctx.fillStyle = "rgba(217, 119, 6, 0.07)";
+  ctx.beginPath();
+  ctx.moveTo(x, y + 400);
+  ctx.quadraticCurveTo(x + 360, y + 360, x + w, y + 430);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Dashed border curve between Swiss & Jerman
+  ctx.strokeStyle = "rgba(51, 65, 85, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([9, 8]);
+  ctx.beginPath();
+  ctx.moveTo(x, y + 400);
+  ctx.quadraticCurveTo(x + 360, y + 360, x + w, y + 430);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Curving Rhine river ribbon
+  ctx.strokeStyle = "rgba(14, 165, 233, 0.42)";
+  ctx.lineWidth = 14;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x + 560, y + 540);
+  ctx.bezierCurveTo(x + 410, y + 440, x + 465, y + 290, x + 590, y + 110);
+  ctx.stroke();
+
+  // Stylized Swiss Alps triangles tucked cleanly in open southeast Switzerland
+  const drawPeak = (px, py, sc) => {
+    ctx.fillStyle = "#CBD5E1";
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px, py - 34 * sc);
+    ctx.lineTo(px - 28 * sc, py + 12 * sc);
+    ctx.lineTo(px + 28 * sc, py + 12 * sc);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  };
+  drawPeak(x + 610, y + 565, 1.15);
+  drawPeak(x + 675, y + 585, 0.9);
+  drawPeak(x + 730, y + 560, 1.0);
+
+  // Country editorial watermarks
+  ctx.font = "900 22px 'Consolas', monospace";
+  ctx.fillStyle = "rgba(51,65,85,0.42)";
+  ctx.textAlign = "left";
+  ctx.fillText("SWISS", x + 36, y + 625);
+  ctx.fillText("JERMAN", x + 36, y + 84);
+
+  // Route Bezier points: CERN Jenewa -> Lab Düsseldorf
+  const p0 = { x: x + 195, y: y + 520 };
+  const p1 = { x: x + 240, y: y + 335 };
+  const p2 = { x: x + 465, y: y + 250 };
+  const p3 = { x: x + 615, y: y + 150 };
+
+  const bezPt = (u) => {
+    const m = 1 - u;
+    return {
+      x: m * m * m * p0.x + 3 * m * m * u * p1.x + 3 * m * u * u * p2.x + u * u * u * p3.x,
+      y: m * m * m * p0.y + 3 * m * m * u * p1.y + 3 * m * u * u * p2.y + u * u * u * p3.y,
+    };
+  };
+
+  // Electromagnetic noise pulses around CERN Jenewa (showing WHY they had to move!)
+  for (let i = 0; i < 3; i++) {
+    const ph = ((localT * 0.7 + i * 0.33) % 1);
+    ctx.strokeStyle = `rgba(220, 38, 38, ${(1 - ph) * 0.52})`;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(p0.x, p0.y, 24 + ph * 86, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Calm teal zone around Lab Düsseldorf
+  ctx.fillStyle = "rgba(13, 148, 136, 0.14)";
+  ctx.beginPath();
+  ctx.arc(p3.x, p3.y, 72, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(13, 148, 136, 0.5)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(p3.x, p3.y, 72, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Full planned dashed route
+  ctx.strokeStyle = "rgba(30, 41, 59, 0.28)";
+  ctx.lineWidth = 5;
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.moveTo(p0.x, p0.y);
+  ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Animated progress trail + mini vector truck gliding from Jenewa -> Düsseldorf!
+  const routeP = easeInOutCubic(clamp01((localT - 1.1) / 6.2));
+  ctx.strokeStyle = "#EA580C";
+  ctx.lineWidth = 6.5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  const segs = 60;
+  for (let i = 0; i <= Math.floor(segs * routeP); i++) {
+    const pt = bezPt(i / segs);
+    if (i === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
+  }
+  ctx.stroke();
+
+  // Origin & Destination pins
+  const drawPin = (pt, label, sub, color, align = "left", dx = 22, dy = -6) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#FFFDF9";
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.strokeStyle = "#161B26";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = align;
+    ctx.font = "900 24px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = "#161B26";
+    ctx.fillText(label, pt.x + dx, pt.y + dy);
+    ctx.font = "700 18px 'Consolas', monospace";
+    ctx.fillStyle = color;
+    ctx.fillText(sub, pt.x + dx, pt.y + dy + 24);
+  };
+  drawPin(p0, "CERN · JENEWA", "NOISE MAGNETIK TINGGI", "#DC2626", "left", 24, -8);
+  drawPin(p3, "LAB DÜSSELDORF", "MEDAN SUPER TENANG", "#0D9488", "right", -24, -12);
+
+  // Cute mini vector truck riding along route!
+  const truckPos = bezPt(routeP);
+  const ahead = bezPt(Math.min(1, routeP + 0.02));
+  const heading = Math.atan2(ahead.y - truckPos.y, ahead.x - truckPos.x);
+  ctx.save();
+  ctx.translate(truckPos.x, truckPos.y);
+  ctx.rotate(heading);
+  roundRectPath(ctx, -26, -15, 36, 22, 5);
+  ctx.fillStyle = "#CBD5E1";
+  ctx.fill();
+  ctx.strokeStyle = "#161B26";
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  roundRectPath(ctx, 10, -12, 16, 19, 4);
+  ctx.fillStyle = "#EA580C";
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Verified Ink Stamp slamming cleanly in open center-right map space right on "nol" (`stamp_zero`)!
+  const stampP = springProgress(t - (stampT - 0.12), { duration: 0.45, damping: 14, stiffness: 260 });
+  if (t >= stampT - 0.14) {
+    drawEditorialStamp(ctx, {
+      x: x + 535,
+      y: y + 365,
+      text: "0 PARTIKEL HILANG",
+      subtext: "BASE-STEP · 100% UTUH",
+      color: "#0D9488",
+      rot: -0.07,
+      progress: stampP,
+    });
+  }
+
+  ctx.restore();
+}
+
+/* ============================================================================
+ * SCENE 6: PLAYFUL VECTOR MOSQUITO -> ROTATING GOLDEN-INDIGO SPIRAL GALAXY
+ * ========================================================================== */
+function drawScene6Galaxy(ctx, t, win, blend) {
+  const x = 84, y = 308, w = 832, h = 668;
+  const localT = Math.max(0, blend.localT);
+  const galT = Number((tl.keyword_events || {}).galaxy_open ?? (win.end - 2.4));
+  const morphP = easeInOutCubic(clamp01((t - (galT - 2.6)) / 2.2));
+
+  drawInkCard(ctx, x, y, w, h, { bg: "#0B1021", border: "#475569", radius: 26, dark: true });
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, 26);
+  ctx.clip();
+
+  const cx = x + w * 0.5;
+  const cy = y + h * 0.48;
+
+  // Deep space radial backdrop
+  const spaceBg = ctx.createRadialGradient(cx, cy, 20, cx, cy, 420);
+  spaceBg.addColorStop(0, morphP > 0.2 ? "#1E1B4B" : "#172554");
+  spaceBg.addColorStop(1, "#060914");
+  ctx.fillStyle = spaceBg;
+  ctx.fillRect(x, y, w, h);
+
+  // Subtle background stars
+  for (const st of STARS) {
+    const a = 0.25 + 0.55 * Math.abs(Math.sin(localT * 2.0 + st.twinkle));
+    ctx.fillStyle = `rgba(248,250,252,${a})`;
+    ctx.beginPath();
+    ctx.arc(x + st.x * w, y + st.y * h, st.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ---- PHASE A: PLAYFUL ILLUSTRATED VECTOR MOSQUITO & TINY SPARKLE PUFF ----
+  if (morphP < 0.96) {
+    ctx.save();
+    const mosAlpha = 1 - easeInOutCubic(clamp01((morphP - 0.15) / 0.65));
+    const mosScale = lerp(1.0, 0.35, morphP);
+    const hoverY = Math.sin(localT * 4.5) * 14;
+    ctx.translate(cx, cy - 16 + hoverY);
+    ctx.scale(mosScale, mosScale);
+    ctx.globalAlpha = mosAlpha;
+
+    // Gentle energy ring ("SETARA TEPUKAN NYAMUK")
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 145 + Math.sin(localT * 3) * 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Translucent fluttering wings
+    const flap = Math.sin(localT * 38) * 0.28;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(-8, -14);
+      ctx.rotate(side * (0.45 + flap) - 0.5);
+      ctx.fillStyle = "rgba(186, 230, 253, 0.48)";
+      ctx.strokeStyle = "#E0F2FE";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(0, -48, 22, 54, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Delicate thin editorial legs
+    ctx.strokeStyle = "#94A3B8";
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = "round";
+    for (const lx of [-24, -4, 16]) {
+      ctx.beginPath();
+      ctx.moveTo(lx, 12);
+      ctx.lineTo(lx - 14, 42);
+      ctx.lineTo(lx - 4, 68);
+      ctx.stroke();
+    }
+
+    // Striped editorial abdomen & thorax
+    ctx.fillStyle = "#F59E0B";
+    ctx.strokeStyle = "#0F172A";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(-36, 10, 44, 17, 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Stripes
+    ctx.fillStyle = "#1E293B";
+    for (const sx of [-54, -38, -22]) {
+      ctx.fillRect(sx, -2, 6, 24);
+    }
+
+    // Thorax & cute big eyes head
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.ellipse(12, -2, 24, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(42, -4, 16, 0, Math.PI * 2);
+    ctx.fillStyle = "#475569";
+    ctx.fill();
+    ctx.stroke();
+
+    // Big friendly white eye
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(46, -8, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0F172A";
+    ctx.beginPath();
+    ctx.arc(48, -8, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Proboscis needle
+    ctx.strokeStyle = "#CBD5E1";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(57, 2);
+    ctx.lineTo(94, 16);
+    ctx.stroke();
+
+    ctx.font = "800 24px 'Consolas', monospace";
+    ctx.fillStyle = "#FDE047";
+    ctx.textAlign = "center";
+    ctx.fillText("ENERGI ANTIMATERI ≈ 1 NYAMUK", 0, 196);
+    ctx.restore();
+  }
+
+  // ---- PHASE B: LUMINOUS ROTATING GOLDEN-INDIGO SPIRAL GALAXY ----
+  if (morphP > 0.04) {
+    ctx.save();
+    ctx.translate(cx, cy - 8);
+    ctx.globalAlpha = easeOutCubic(morphP);
+    const gScale = lerp(0.18, 1.0, easeOutCubic(morphP));
+    ctx.scale(gScale, gScale);
+
+    // Warm golden cosmic core bloom
+    const core = ctx.createRadialGradient(0, 0, 6, 0, 0, 260);
+    core.addColorStop(0, "rgba(254, 243, 199, 0.95)");
+    core.addColorStop(0.22, "rgba(251, 191, 36, 0.45)");
+    core.addColorStop(0.58, "rgba(56, 189, 248, 0.14)");
+    core.addColorStop(1, "rgba(6, 9, 20, 0)");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(0, 0, 260, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tilted 3D spiral galaxy arms
+    const rot = localT * 0.35;
+    for (const s of GALAXY_STARS) {
+      const a = s.angle + rot;
+      const gx = Math.cos(a) * s.dist * 315;
+      const gy = Math.sin(a) * s.dist * 175;
+      const tw = 0.65 + 0.35 * Math.sin(localT * 3.0 + s.tw);
+      ctx.fillStyle = s.color;
+      ctx.globalAlpha = easeOutCubic(morphP) * tw * (1 - s.dist * 0.25);
+      ctx.beginPath();
+      ctx.arc(gx, gy, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Editorial symmetry rings ("MATERI vs ANTIMATERI")
+    ctx.globalAlpha = easeOutCubic(morphP) * 0.65;
+    ctx.strokeStyle = "#FDE047";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 325, 185, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.globalAlpha = easeOutCubic(morphP);
+    ctx.font = "900 28px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = "#FEF3C7";
+    ctx.textAlign = "center";
+    ctx.fillText("KENAPA ALAM SEMESTA MASIH ADA?", 0, 252);
+    ctx.font = "700 20px 'Consolas', monospace";
+    ctx.fillStyle = "#38BDF8";
+    ctx.fillText("SIMETRI MATERI  ≠  ANTIMATERI", 0, 286);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+/* ============================================================================
+ * LOWER EDITORIAL MARGIN NOTE (BESIDE MASCOT — ZERO CLUNKY PILL BOX!)
+ * ========================================================================== */
+function drawMarginNote(ctx, meta, enterP) {
+  const pal = meta.dark ? EDITORIAL_PALETTE.dark : EDITORIAL_PALETTE.light;
+  const x = 316;
+  const y = 1072;
+  const slideX = (1 - easeOutCubic(enterP)) * 22;
+
+  ctx.save();
+  ctx.globalAlpha = easeOutCubic(enterP);
+  ctx.translate(x + slideX, y);
+
+  // Crisp architectural vertical accent bar (NOT a pill box!)
+  roundRectPath(ctx, 0, 6, 6, 152, 3);
+  ctx.fillStyle = meta.accent;
+  ctx.fill();
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.font = "900 68px 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif";
+  ctx.fillStyle = pal.ink;
+  ctx.fillText(meta.stat, 28, 0, 560);
+
+  ctx.font = "800 30px 'Segoe UI', system-ui, sans-serif";
+  ctx.fillStyle = meta.accent;
+  ctx.fillText(meta.statLabel, 28, 82, 560);
+
+  ctx.font = "600 24px 'Segoe UI', system-ui, sans-serif";
+  ctx.fillStyle = pal.inkSoft;
+  ctx.fillText(meta.statSub, 28, 122, 560);
+  ctx.restore();
+}
+
+/* ============================================================================
+ * MASTER DETERMINISTIC SEEK(t)
+ * ========================================================================== */
+const SCENE_DRAWERS = [
+  drawScene1Truck,
+  drawScene2Trap,
+  drawScene3Cryo,
+  drawScene4Bump,
+  drawScene5Map,
+  drawScene6Galaxy,
+];
+
+function seek(tRaw) {
+  const total = Number(tl.duration || 53.5);
+  const t = Math.max(0, Math.min(total, Number(tRaw) || 0));
+
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  // Identify primary active scene for background polarity, header & mascot pose
+  let activeIdx = 0;
+  for (let i = 0; i < SCENE_META.length; i++) {
+    const win = getBeatWindow(i);
+    if (t >= win.start && t <= win.end + 0.01) {
+      activeIdx = i;
+      break;
+    }
+    if (t > win.end) activeIdx = i;
+  }
+
+  const meta = SCENE_META[activeIdx];
+  const activeWin = getBeatWindow(activeIdx);
+  const activeBlend = sceneBlend(t, activeWin.start, activeWin.end, 0.62);
+
+  // 1. Tactile Architectural Drafting Paper or Deep Blueprint Background
+  drawEditorialPaperBg(ctx, W, H, {
+    dark: meta.dark,
+    gridSize: 48,
+    accent: meta.accent,
+    scrollX: t * 9,
+    scrollY: t * 4,
+    showMarks: true,
+  });
+
+  // 2. Clean Magazine Running Header inside 9:16 safe zone
+  drawEditorialHeader(ctx, {
+    x: 84,
+    y: 246,
+    w: 832,
+    kicker: meta.kicker,
+    indexText: meta.index,
+    progress: t / Math.max(1, total),
+    dark: meta.dark,
+    accent: meta.accent,
+  });
+
+  // 3. Smoothly crossfade/glide hero editorial scenes (0.62s organic transition)
+  for (let i = 0; i < SCENE_DRAWERS.length; i++) {
+    const win = getBeatWindow(i);
+    const blend = sceneBlend(t, win.start, win.end, 0.62);
+    if (!blend.active || blend.alpha <= 0.01) continue;
+    ctx.save();
+    ctx.globalAlpha = blend.alpha;
+    const enterSlide = (1 - blend.enter) * 26;
+    ctx.translate(0, enterSlide);
+    SCENE_DRAWERS[i](ctx, t, win, blend);
+    ctx.restore();
+  }
+
+  // 4. Upgraded 2D Lip-Synced Editorial Explainer Host (Lower-Left) + Margin Note (Lower-Right)
+  drawProMascot2D(ctx, {
+    x: 186,
+    y: 1152,
+    scale: 0.90,
+    t,
+    envelope: env,
+    pose: meta.pose,
+    dark: meta.dark,
+    lookDir: meta.lookDir,
+    sweaterColor: meta.dark ? "#E0633F" : "#D95D39",
+    sweaterShade: meta.dark ? "#B84727" : "#B54626",
+  });
+
+  // Dynamic Scene 6 margin note morphing from Mosquito -> Cosmic Mystery!
+  let noteMeta = meta;
+  if (activeIdx === 5) {
+    const galT = Number((tl.keyword_events || {}).galaxy_open ?? (activeWin.end - 2.4));
+    if (t >= galT - 1.5) {
+      noteMeta = {
+        ...meta,
+        stat: "SEMESTA",
+        statLabel: "Kunci Materi vs Antimateri",
+        statSub: "Satu truk, misteri kosmik terbesar",
+      };
+    }
+  }
+  drawMarginNote(ctx, noteMeta, activeBlend.enter);
+
+  // 5. Crisp Anti-Pill Editorial Captions (y = 1415, safe zone [72..930])
+  drawKineticCaptions(ctx, tl.captions || [], t, {
+    cx: SAFE_9_16.cx,
+    y: 1415,
+    fontSize: 54,
+    style: "editorial-clean",
+    baseColor: meta.dark ? "#FFFFFF" : "#161B26",
+    dimColor: meta.dark ? "rgba(255,255,255,0.72)" : "rgba(22,27,38,0.62)",
+    activeColor: meta.dark ? "#FDE047" : "#EA580C",
+    emphasisColor: meta.dark ? "#FB7185" : "#BE123C",
+    strokeColor: meta.dark ? "rgba(4,6,12,0.86)" : "rgba(245,241,232,0.92)",
+    shadowColor: meta.dark ? "rgba(0,0,0,0.82)" : "rgba(245,241,232,0.72)",
+    strokeWidth: meta.dark ? 4 : 5,
+  });
+}
+
+const ready = Promise.all([
+  document.fonts.ready,
+  fetch("../timeline.json").then((r) => r.json()).then((d) => { tl = d; }),
+  fetch("../audio/voice_envelope.json").then((r) => (r.ok ? r.json() : { fps: 60, frames: [] })).then((d) => { env = d; }),
+]).then(() => {
+  window.TOTAL = Number(tl.duration || 53.5);
+  window.kinearc.totalDuration = window.TOTAL;
+  seek(parseFloat(q.get("t") || "0") || 0);
+});
+
+window.kinearc = {
+  totalDuration: 53.5,
+  fps: 60,
+  ready,
+  seek,
+};
+window.renderAt = seek;
+</script>
+</body>
+</html>

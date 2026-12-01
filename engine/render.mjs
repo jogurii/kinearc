@@ -161,7 +161,12 @@ function parseSceneEntry(entry, projectDir) {
     const duration = rawDur !== null && rawDur !== undefined
       ? requireFiniteNumber(rawDur, "scene duration", { allowZero: false })
       : null;
-    return { path: absScene, duration };
+    const rawPlate = entry.plate ?? null;
+    const plate =
+      typeof rawPlate === "string" && rawPlate.trim()
+        ? resolveExistingFile(rawPlate, projectDir, "Scene plate")
+        : null;
+    return plate ? { path: absScene, duration, plate } : { path: absScene, duration };
   }
   throw new Error(`Scene entry must be a path string or object, got ${typeof entry}`);
 }
@@ -201,6 +206,22 @@ function parseAudioConfig(rawAudio, projectDir) {
 
   if (!voice && !bgm && !sfx && !rawKeep) return null;
 
+  const rawLoudnorm = rawAudio.loudnorm ?? false;
+  if (typeof rawLoudnorm !== "boolean") {
+    throw new Error(`Audio 'loudnorm' must be a boolean, got ${JSON.stringify(rawLoudnorm)}`);
+  }
+  const rawVoicePolish = rawAudio.voice_polish ?? false;
+  if (typeof rawVoicePolish !== "boolean") {
+    throw new Error(`Audio 'voice_polish' must be a boolean, got ${JSON.stringify(rawVoicePolish)}`);
+  }
+  const rawSfxDuck = rawAudio.sfx_duck ?? false;
+  if (typeof rawSfxDuck !== "boolean") {
+    throw new Error(`Audio 'sfx_duck' must be a boolean, got ${JSON.stringify(rawSfxDuck)}`);
+  }
+  const sfxVol = rawAudio.sfx_vol !== undefined && rawAudio.sfx_vol !== null
+    ? requireFiniteNumber(rawAudio.sfx_vol, "sfx_vol", { allowZero: true })
+    : 1.0;
+
   return {
     voice,
     bgm,
@@ -208,8 +229,12 @@ function parseAudioConfig(rawAudio, projectDir) {
     voice_vol: requireFiniteNumber(rawAudio.voice_vol ?? 1.0, "voice_vol", { allowZero: true }),
     bgm_vol: requireFiniteNumber(rawAudio.bgm_vol ?? 0.35, "bgm_vol", { allowZero: true }),
     video_vol: requireFiniteNumber(rawAudio.video_vol ?? 1.0, "video_vol", { allowZero: true }),
+    sfx_vol: sfxVol,
     fade_out: requireFiniteNumber(rawAudio.fade_out ?? 1.5, "fade_out", { allowZero: true }),
     keep_video_audio: rawKeep,
+    loudnorm: rawLoudnorm,
+    voice_polish: rawVoicePolish,
+    sfx_duck: rawSfxDuck,
   };
 }
 
@@ -1258,33 +1283,70 @@ async function renderSceneWebCodecs({
   }
 }
 
-async function renderSceneCdpPng({ cdp, segPath, fps, crf, sceneFrames, onFrameProgress }) {
-  const ff = spawnFfmpegPipe([
-    "-y",
-    "-f",
-    "image2pipe",
-    "-vcodec",
-    "png",
-    "-framerate",
-    String(fps),
-    "-i",
-    "pipe:0",
-    "-r",
-    String(fps),
-    "-c:v",
-    "libx264",
-    "-crf",
-    String(crf),
-    "-pix_fmt",
-    "yuv420p",
-    "-preset",
-    "medium",
-    "-movflags",
-    "+faststart",
-    segPath,
-  ]);
+async function renderSceneCdpPng({ cdp, segPath, fps, crf, sceneFrames, onFrameProgress, platePath = null, outW = 1920, outH = 1080 }) {
+  const ffArgs = platePath
+    ? [
+        "-y",
+        "-i",
+        platePath,
+        "-f",
+        "image2pipe",
+        "-vcodec",
+        "png",
+        "-framerate",
+        String(fps),
+        "-i",
+        "pipe:0",
+        "-filter_complex",
+        `[0:v]scale=${outW}:${outH}:force_original_aspect_ratio=increase,crop=${outW}:${outH},fps=${fps}[bg];[bg][1:v]overlay=0:0:shortest=1[outv]`,
+        "-map",
+        "[outv]",
+        "-r",
+        String(fps),
+        "-c:v",
+        "libx264",
+        "-crf",
+        String(crf),
+        "-pix_fmt",
+        "yuv420p",
+        "-preset",
+        "medium",
+        "-movflags",
+        "+faststart",
+        segPath,
+      ]
+    : [
+        "-y",
+        "-f",
+        "image2pipe",
+        "-vcodec",
+        "png",
+        "-framerate",
+        String(fps),
+        "-i",
+        "pipe:0",
+        "-r",
+        String(fps),
+        "-c:v",
+        "libx264",
+        "-crf",
+        String(crf),
+        "-pix_fmt",
+        "yuv420p",
+        "-preset",
+        "medium",
+        "-movflags",
+        "+faststart",
+        segPath,
+      ];
+  const ff = spawnFfmpegPipe(ffArgs);
 
   try {
+    if (platePath) {
+      await cdp.send("Emulation.setDefaultBackgroundColorOverride", {
+        color: { r: 0, g: 0, b: 0, a: 0 },
+      });
+    }
     for (let f = 0; f < sceneFrames; f++) {
       const t = f / fps;
       await seekScene(cdp, t);
@@ -1296,10 +1358,14 @@ async function renderSceneCdpPng({ cdp, segPath, fps, crf, sceneFrames, onFrameP
       onFrameProgress(f + 1);
     }
     await ff.finish();
-    return { mode: "cdp_png" };
+    return { mode: platePath ? "cdp_plate" : "cdp_png" };
   } catch (err) {
     await ff.abort();
     throw err;
+  } finally {
+    if (platePath) {
+      await cdp.send("Emulation.setDefaultBackgroundColorOverride", {}).catch(() => {});
+    }
   }
 }
 
@@ -1464,6 +1530,9 @@ async function cmdRender(flags) {
       const urlObj = new URL(sceneUrls[i], server.baseUrl);
       urlObj.searchParams.set("scale", String(manifest.scale));
       urlObj.searchParams.set("t", "0");
+      if (scene.plate) {
+        urlObj.searchParams.set("transparent", "1");
+      }
       const sceneUrl = urlObj.toString();
 
       const readyInfo = await navigateAndAwaitReady({
@@ -1511,12 +1580,14 @@ async function cmdRender(flags) {
       };
 
       const segPath = path.join(tempWorkDir, `seg_${String(i).padStart(4, "0")}.mp4`);
-      const plan = await detectWebCodecsPlan(browser, {
-        outW: manifest.width,
-        outH: manifest.height,
-        fps: manifest.fps,
-        crf,
-      });
+      const plan = scene.plate
+        ? { mode: "cdp_png", reason: "plate_overlay" }
+        : await detectWebCodecsPlan(browser, {
+            outW: manifest.width,
+            outH: manifest.height,
+            fps: manifest.fps,
+            crf,
+          });
 
       let result;
       if (plan.mode === "webcodecs") {
@@ -1551,6 +1622,9 @@ async function cmdRender(flags) {
             crf,
             sceneFrames,
             onFrameProgress: emitProgress,
+            platePath: scene.plate || null,
+            outW: manifest.width,
+            outH: manifest.height,
           });
         }
       } else {
@@ -1561,6 +1635,9 @@ async function cmdRender(flags) {
           crf,
           sceneFrames,
           onFrameProgress: emitProgress,
+          platePath: scene.plate || null,
+          outW: manifest.width,
+          outH: manifest.height,
         });
       }
 
@@ -1640,6 +1717,12 @@ async function cmdRender(flags) {
       if (manifest.audio.bgm) mixArgs.push("--bgm", manifest.audio.bgm);
       if (manifest.audio.sfx) mixArgs.push("--sfx", manifest.audio.sfx);
       if (manifest.audio.keep_video_audio) mixArgs.push("--keep_video_audio");
+      if (manifest.audio.loudnorm) mixArgs.push("--loudnorm");
+      if (manifest.audio.voice_polish) mixArgs.push("--voice-polish");
+      if (manifest.audio.sfx_duck) mixArgs.push("--sfx-duck");
+      if (manifest.audio.sfx_vol !== undefined && manifest.audio.sfx_vol !== 1.0) {
+        mixArgs.push("--sfx_vol", String(manifest.audio.sfx_vol));
+      }
 
       await runCommandChecked(pythonBin, mixArgs, { suppressStdout: jsonProgress });
     }

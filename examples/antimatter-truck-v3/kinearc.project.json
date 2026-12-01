@@ -1,0 +1,23 @@
+{
+  "fps": 60,
+  "width": 1080,
+  "height": 1920,
+  "scenes": [
+    {
+      "path": "scenes/antimatter_v3_editorial.html",
+      "duration": 53.5028
+    }
+  ],
+  "audio": {
+    "voice": "audio/voice.wav",
+    "sfx": "audio/cues.json",
+    "voice_vol": 1.12,
+    "bgm_vol": 0.17,
+    "fade_out": 1.1,
+    "loudnorm": true,
+    "voice_polish": true,
+    "sfx_duck": true,
+    "sfx_vol": 0.7,
+    "bgm": "audio/bgm_acestep_v3.wav"
+  }
+}
