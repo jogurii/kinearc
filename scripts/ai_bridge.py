@@ -2,9 +2,10 @@
 """
 ai_bridge.py — Shared Local AI Orchestrator, GPU Slot Lock & 3D/SFX Backend Bridge for kinearc.
 
-Reuses an existing off-C: isolated CUDA virtual environment (KINEARC_AI_DIR or ROBLOX_FORGE_AI_DIR)
+Uses a configurable isolated CUDA virtual environment (`KINEARC_AI_DIR` or `~/.kinearc/ai`)
 and shares `gpu_slot.lock` so heavy 6-8 GB VRAM models never collide on an 8 GB GPU.
-Zero external dependencies in core Python; heavy AI libraries live strictly inside `<AI_BASE_DIR>/.venv_ai`.
+Zero external dependencies in core Python; heavy AI libraries live strictly inside `<AI_BASE_DIR>/.venv_ai`
+(and optional `<AI_BASE_DIR>/.venv_tts` for local voice cloning).
 """
 
 from __future__ import annotations
@@ -76,31 +77,20 @@ def _read_dotenv_value(env_file: Path, keys: tuple[str, ...]) -> str | None:
 
 def get_ai_base_dir() -> Path:
     """
-    Resolve shared local AI base directory cleanly off C: / OneDrive when configured.
+    Resolve local AI base directory cleanly outside the repo (and off C: / cloud drives when configured).
     Resolution order:
-      1. `KINEARC_AI_DIR` env var
-      2. `ROBLOX_FORGE_AI_DIR` env var
-      3. `~/.kinearc/.env` (`KINEARC_AI_DIR` / `ROBLOX_FORGE_AI_DIR`)
-      4. `~/.roblox_forge/.env` (`ROBLOX_FORGE_AI_DIR`)
-      5. Auto-detect existing shared off-C: venv (`E:/RobloxForge_AI` or `D:/RobloxForge_AI`)
-      6. Fallback: `~/.kinearc/ai`
+      1. `KINEARC_AI_DIR` environment variable
+      2. `~/.kinearc/.env` (`KINEARC_AI_DIR=...`)
+      3. Fallback: `~/.kinearc/ai`
     """
-    for env_key in ("KINEARC_AI_DIR", "ROBLOX_FORGE_AI_DIR"):
-        raw = os.environ.get(env_key, "").strip()
-        if raw:
-            return Path(raw).expanduser().resolve()
+    raw = os.environ.get("KINEARC_AI_DIR", "").strip()
+    if raw:
+        return Path(raw).expanduser().resolve()
 
     home = Path.home()
-    for env_file in (home / ".kinearc" / ".env", home / ".roblox_forge" / ".env"):
-        found = _read_dotenv_value(env_file, ("KINEARC_AI_DIR", "ROBLOX_FORGE_AI_DIR"))
-        if found:
-            return Path(found).expanduser().resolve()
-
-    if os.name == "nt":
-        for drive in ("E:/", "D:/"):
-            cand = Path(drive) / "RobloxForge_AI"
-            if (cand / ".venv_ai").is_dir():
-                return cand.resolve()
+    found = _read_dotenv_value(home / ".kinearc" / ".env", ("KINEARC_AI_DIR",))
+    if found:
+        return Path(found).expanduser().resolve()
 
     return (home / ".kinearc" / "ai").resolve()
 

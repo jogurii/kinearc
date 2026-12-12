@@ -142,7 +142,7 @@ def compile_storyboard(
             pitch=str(spec.get("pitch", "+0Hz")),
             gap_sec=float(spec.get("beat_gap", 0.34)),
             tail_pad_sec=float(spec.get("tail_pad", 0.45)),
-            speed=float(spec.get("speed", 0.94)),
+            speed=float(spec["speed"]) if spec.get("speed") is not None else None,
         )
 
     wdata = json.loads(w_path.read_text(encoding="utf-8"))

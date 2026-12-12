@@ -314,10 +314,14 @@ def test_v42_profiles_envelope_asset3d_camera_audit_publish_and_craft_js(tmp_pat
     ref_wav = tmp_path / "ref.wav"
     voice_engine._write_wav_48k_stereo(ref_wav, sig)
 
-    saved = voice_engine.save_voice_profile("host_id", engine="f5", lang="id", ref_audio=ref_wav, ref_text="Halo dunia")
+    saved = voice_engine.save_voice_profile("host_id", engine="auto", lang="id", ref_audio=ref_wav, ref_text="Halo dunia")
     assert saved["ok"] is True
     loaded = voice_engine.load_voice_profile("host_id")
     assert loaded["engine"] == "f5" and Path(loaded["ref_audio_path"]).is_file()
+    saved_en = voice_engine.save_voice_profile("host_en", engine="auto", lang="en", ref_audio=ref_wav, ref_text="Hello world")
+    assert saved_en["ok"] is True and voice_engine.load_voice_profile("host_en")["engine"] == "chatterbox"
+    assert len(voice_engine.list_voice_profiles()) == 2
+    voice_engine.delete_voice_profile("host_en")
     assert len(voice_engine.list_voice_profiles()) == 1
 
     words_p = tmp_path / "words.json"
@@ -391,6 +395,7 @@ def test_v42_profiles_envelope_asset3d_camera_audit_publish_and_craft_js(tmp_pat
         "kinearc-character.js",
         "kinearc-camera-fx.js",
         "kinearc-explainer2d.js",
+        "kinearc-stage-dom.js",
     ):
         chk = subprocess.run(["node", "--check", str(REPO_ROOT / "assets" / "craft" / js_mod)], capture_output=True, text=True)
         assert chk.returncode == 0, f"Syntax error in {js_mod}: {chk.stderr}"
@@ -470,3 +475,82 @@ def test_v43_multimood_voice_sfx_duck_and_face_hybrid(tmp_path: Path, monkeypatc
     proj_data = json.loads(Path(comp["project"]).read_text(encoding="utf-8"))
     assert proj_data["scenes"][0]["plate"].endswith(".mp4")
     assert proj_data["audio"]["sfx_duck"] is True
+
+
+def test_v50_auto_bpm_loop_despill_cutout_audition_profiles_and_docs(tmp_path: Path) -> None:
+    import cv2
+    import media_forge
+    import retention_audit
+
+    # 1. Pure-NumPy auto-BPM musical seam finder (drifted 115.4 BPM while requesting 120 BPM)
+    sr = media_forge.SAMPLE_RATE
+    m = np.zeros(int(26 * sr), dtype=np.float32)
+    for k, tk in enumerate(np.arange(0.2, 25.2, 0.52)):
+        idx = int(tk * sr)
+        n = min(2000, m.size - idx)
+        if n > 0:
+            tt = np.arange(n, dtype=np.float32)
+            m[idx : idx + n] += (1.0 if k % 4 == 0 else 0.4) * np.sin(2.0 * np.pi * (600 + 200 * (k % 4)) * tt / sr) * np.exp(-tt / 400.0)
+    src_wav = tmp_path / "drifted_music.wav"
+    media_forge._write_wav_48k(src_wav, np.stack([m, m], axis=1))
+    loop_out = tmp_path / "loop.wav"
+    lres = media_forge.make_seamless_loop(src_wav, loop_out, bpm=120.0, bars=4, start_sec=1.0, search=True, preview=True)
+    assert lres["ok"] is True and loop_out.is_file() and Path(lres["preview"]).is_file()
+    assert abs(lres["effective_bpm"] - 115.4) < 2.2
+
+    # 2. Clean editorial cutout (`outline_px=0, shadow=False, despill=True`) + interactive Keep/Maybe/No audition page
+    img = np.full((128, 128, 3), (255, 0, 255), dtype=np.uint8)
+    cv2.circle(img, (64, 64), 36, (40, 120, 220), -1)
+    raw_png = tmp_path / "char.png"
+    out_png = tmp_path / "char_clean.png"
+    cv2.imwrite(str(raw_png), img)
+    cres = media_forge.make_sticker_cutout(raw_png, out_png, size=256, outline_px=0, shadow=False, despill=True)
+    assert cres["ok"] is True and out_png.is_file()
+    aud_html = media_forge.build_audition_page(tmp_path)
+    html_txt = Path(aud_html["out"]).read_text(encoding="utf-8")
+    assert "Copy Picks JSON" in html_txt and "setV(this,'keep')" in html_txt
+
+    # 3. Mode-aware retention audit (`human-explainer` passes calm beats & flags rushed beats)
+    calm_tl = tmp_path / "calm.json"
+    calm_tl.write_text(
+        json.dumps(
+            {
+                "duration": 18.0,
+                "caption_style": "editorial-clean",
+                "beats": [
+                    {"id": "b1", "start": 0.0, "end": 6.0, "duration": 6.0},
+                    {"id": "b2", "start": 6.4, "end": 12.2, "duration": 5.8},
+                    {"id": "b3", "start": 12.6, "end": 18.0, "duration": 5.4},
+                ],
+                "captions": [{"start": 0.0, "end": 1.2, "text": "Tenang santai", "words": [{"word": "Tenang"}, {"word": "santai"}]}],
+                "words": [{"word": "Tenang", "start": 0.0, "end": 0.5}, {"word": "santai", "start": 1.3, "end": 1.8}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    res_calm = retention_audit.audit_timeline(calm_tl, profile="human-explainer")
+    assert res_calm["passed"] is True and res_calm["score"] == 100
+
+    rushed_tl = tmp_path / "rushed.json"
+    rushed_tl.write_text(
+        json.dumps(
+            {
+                "duration": 4.0,
+                "caption_style": "editorial-clean",
+                "beats": [
+                    {"id": "b1", "start": 0.0, "end": 2.0, "duration": 2.0},
+                    {"id": "b2", "start": 2.0, "end": 4.0, "duration": 2.0},
+                ],
+                "captions": [],
+                "words": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    res_rushed = retention_audit.audit_timeline(rushed_tl, profile="human-explainer")
+    assert "RUSHED_PACING" in {i["code"] for i in res_rushed["issues"]}
+
+    # 4. Unified v5.0 design system & 5 modular style profiles present
+    assert (REPO_ROOT / "references" / "design-system.md").is_file()
+    for prof in ("editorial-ui-data.md", "illustrated-explainer.md", "clipper-talking-head.md", "hybrid-face-coded.md", "3d-breakdown-and-map.md"):
+        assert (REPO_ROOT / "references" / "styles" / prof).is_file()

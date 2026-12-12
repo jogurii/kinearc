@@ -1,12 +1,12 @@
-# Viral Shorts, Free Voiceover & Hybrid 3D Pipeline (`kinearc` v4)
+# Viral Shorts, Free Voiceover & Hybrid 3D Pipeline (`kinearc` v5.0)
 
-Use this guide when producing vertical **`9:16` (`1080×1920 @ 60fps`)** TikTok, YouTube Shorts, or Instagram Reels explainers with voice-first timing, kinetic captions, `.glb` 3D assets, headless Blender 4.2 OPTIX renders, and `-14 LUFS` mastered audio.
+Use this guide when producing vertical **`9:16` (`1080×1920 @ 60fps`)** TikTok, YouTube Shorts, or Instagram Reels explainers with voice-first timing, kinetic captions, `.glb` 3D assets, headless Blender 4.2 OPTIX/EEVEE renders, and `-14 LUFS` mastered audio.
 
 ---
 
-## 1. Shared Local AI Bridge (`kinearc ai`)
+## 1. Optional Local AI Bridge (`kinearc ai`)
 
-Core `kinearc` remains zero-npm with minimal Python dependencies (`opencv-python`, `numpy`). Optional local GPU models (Blender `bpy`, `TripoSR`, `Hunyuan3D-2`, `UniRig`, `MoMask`, `Stable Audio Open 1.0`, `faster-whisper`, `f5-tts`, `chatterbox`) run inside an isolated off-`C:` `.venv_ai` configured via `KINEARC_AI_DIR` (or shared automatically with `ROBLOX_FORGE_AI_DIR` and the same `gpu_slot.lock` file so 8 GB GPUs never collide).
+Core `kinearc` remains zero-npm with minimal Python dependencies (`opencv-python`, `numpy`). Optional local GPU models (Blender `bpy`, `TripoSR`, `Hunyuan3D-2`, `UniRig`, `MoMask`, `Stable Audio Open 1.0`, `faster-whisper`, `f5-tts`, `chatterbox`) run inside an isolated `.venv_ai` (and optional `.venv_tts`) configured via `KINEARC_AI_DIR` (env var or `~/.kinearc/.env`, defaulting to `~/.kinearc/ai`) and share `gpu_slot.lock` so 6–8 GB VRAM GPUs never collide.
 
 ```bash
 python scripts/kinearc_cli.py ai status
@@ -24,7 +24,8 @@ Supports **Indonesian (`id`)** and **English (`en`)** narration with `*emphasis*
 | :--- | :--- | :--- | :--- |
 | `edge` (Tier 0 default) | ID + EN + 100+ | 0 VRAM, instant | Presets: `id-male` (`id-ID-ArdiNeural`), `id-female` (`id-ID-GadisNeural`), `en-male` (`en-US-AndrewMultilingualNeural`), `en-female` (`en-US-AvaMultilingualNeural`). Native `WordBoundary` timestamps. |
 | `kokoro` (Tier 1 offline) | EN | CPU / low VRAM | Apache-2.0 `kokoro-onnx` 82M local narrator. |
-| `f5` / `chatterbox` (Tier 2 clone) | ID + EN | 6-8 GB GPU | Zero-shot 3-10s voice cloning via `--ref-audio` under `gpu_slot.lock`. |
+| `f5` (Tier 2 clone — ID) | ID (+ EN) | 6-8 GB GPU | Zero-shot 5–8s voice cloning via `Eempostor/F5-TTS-INDO-FINETUNE-V2` (`nfe_step=48`, `cfg_strength=2.2`, `speed=0.94`). **Recommended default for Indonesian (`id`).** |
+| `chatterbox` (Tier 2 clone — EN) | EN + 22 langs | 6-8 GB GPU | Chatterbox Multilingual (`cfg_weight=0.46`, `exaggeration=0.42`). **Recommended default for English (`en`)**; avoid for Indonesian because it maps `id -> ms` (Malay accent). |
 | `align` (`faster-whisper`) | ID + EN | CUDA or CPU int8 | Forced word timestamps for any local TTS or human microphone recording. |
 
 ```bash
@@ -69,15 +70,23 @@ python scripts/kinearc_cli.py storyboard dub --spec storyboard_en.json --plate o
 python scripts/kinearc_cli.py cover --video out/short_en.mp4 --timeline dub_en/timeline.json --title "WHY LIFTS NEVER FALL" --badge "ENGINEERING" --out out/cover_en.png
 ```
 
-## 8. Additional Production Tools (v4.2)
+## 6. Personal Voice Profiles & Additional Production Tools (v5.0)
 
-- **Named Voice Clone Profiles:** Save once, reuse as `"voice": "profile:host_id"` in any storyboard:
+- **Optional Personal Voice Cloning (Stored Outside Git in `~/.kinearc/voices/`):**
+  Any user can optionally register their own voice locally (`KINEARC_VOICES_DIR` override) without ever committing personal recordings to a repo. Use `--engine auto` (selects `f5` for `id` and `chatterbox` for `en`), and attach emotion/intonation takes with `add-mood`:
   ```bash
-  python scripts/kinearc_cli.py voice profile save --name host_id --engine f5 --lang id --ref-audio ref.wav --ref-text "Halo dunia"
+  # Indonesian voice profile (auto -> F5-TTS-INDO-V2) + extra moods
+  python scripts/kinearc_cli.py voice profile save --name host_id --lang id --ref-audio calm_7s.wav --ref-text "Exact spoken sentence."
+  python scripts/kinearc_cli.py voice profile add-mood --name host_id --mood excited --ref-audio excited_7s.wav --ref-text "Exact excited sentence."
+
+  # English voice profile (auto -> Chatterbox Multilingual)
+  python scripts/kinearc_cli.py voice profile save --name host_en --lang en --ref-audio english_7s.wav --ref-text "Exact English sentence."
   python scripts/kinearc_cli.py voice profile list
   ```
-- **Deterministic 60fps Lip-Sync Envelope:** Auto-written to `audio/voice_envelope.json` during `storyboard compile|dub` (or manually via `kinearc voice envelope --audio voice.wav --words words.json --out voice_envelope.json`) to drive `kinearc-character.js` (`ink-stick`, `editorial-mascot`, `talking-object`, `halftone-host`).
-- **Broadcast Voice Polish & Word-Level SFX Sync:** Enabled by default in compiled storyboards (`voice_polish: true`, `auto_word_sfx: true`), applying broadcast vocal EQ/compression + automatic sidechain BGM ducking (`audio_mix.py --voice-polish`).
+  - **Voice Reference Rule:** Cut reference clips to **5–8 seconds (one complete natural sentence)** and keep them **un-denoised** (only optional gentle `highpass=75Hz`; **never** run `afftdn` on reference clips, as spectral denoise blurs vocal formants and degrades clone similarity). Remove AI vocoder hiss on the **output** instead via `audio_mix.py --voice-polish`.
+  - Reuse in any storyboard as `"voice": "profile:host_id"` or per-beat `"voice_mood": "excited"`.
+- **Deterministic 60fps Lip-Sync Envelope:** Auto-written to `audio/voice_envelope.json` during `storyboard compile|dub` (or manually via `kinearc voice envelope --audio voice.wav --words words.json --out voice_envelope.json`) to drive `kinearc-stage-dom.js` (`mountPuppetLayer`) or `kinearc-character.js`.
+- **Broadcast Voice Polish & Word-Level SFX Sync:** Enabled by default in compiled storyboards (`voice_polish: true`, `sfx_duck: true`, `auto_word_sfx: true`), applying AI-vocoder post-clean (`lowpass=11.2kHz` + gentle `afftdn` + soft noise gate + broadcast EQ/comp) and automatic sidechain BGM/SFX ducking (`audio_mix.py --voice-polish --sfx-duck`).
 - **Fast Real-Time Blender Preview (`--eevee`):** Pass `--eevee` to `kinearc blender` for Blender 4.2 EEVEE Next raytraced rendering (~5-10x faster than Cycles). Use `scripts/blender_camera_fx.py` for handheld breathing & damped impact recoil.
 - **Auto 3D Prop Generator (`kinearc asset3d`):**
   ```bash
@@ -94,4 +103,4 @@ python scripts/kinearc_cli.py cover --video out/short_en.mp4 --timeline dub_en/t
   ```
 - **Workbench Social HUD:** In `kinearc ui`, switch Safe Zone dropdown to **`HUD: TikTok`**, **`HUD: Reels`**, or **`HUD: Shorts`** to preview exact platform buttons + 3:4 profile grid crop before rendering.
 
-See `examples/shorts-showcase-abc/` for a complete side-by-side Indonesian + English demonstration of all three archetypes, `examples/antimatter-truck-v3/` for the flagship Mode 1 (`coded-2d-explainer`) human-paced editorial short, and `references/creator-editing-styles.md` + `references/master-motion-design-craft.md` + `references/character-explainer-styles.md` for creator modes, voice-first SFX ducking, and art direction.
+See `examples/shorts-showcase-abc/` for reference short-form scenes, `references/design-system.md` for the unified anti-slop workflow & 3 creative gates, and `references/styles/` to pick the single matching visual style profile (`editorial-ui-data`, `illustrated-explainer`, `clipper-talking-head`, `hybrid-face-coded`, `3d-breakdown-and-map`).

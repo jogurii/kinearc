@@ -24,12 +24,11 @@ Desktop.ini
 .vscode/
 .idea/
 
-# Example audio is rebuilt locally (Sonniss stems may not be redistributed; TTS/BGM renders are large)
-examples/antimatter-truck-v3/audio/*.wav
-examples/antimatter-truck-v3/audio/sfx/
+# Example audio is rebuilt locally (third-party SFX stems may not be redistributed; TTS/BGM renders are large)
 examples/shorts-showcase-abc/audio/*.wav
 
-# Personal AI-assistant files (kept on the owner's machine, not published)
+# Personal voice samples & local AI-assistant files (kept on owner's machine, never pushed to GitHub)
+voices/
 .ai/
 .kiro/
 AGENTS.md

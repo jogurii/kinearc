@@ -448,9 +448,11 @@ def cmd_mix(args):
         if voice_idx is not None:
             voice_pad = f",apad=whole_dur={target_dur:.3f},atrim=0:{target_dur:.3f}" if target_dur else ""
             voice_polish = (
-                ",highpass=f=75,equalizer=f=200:width_type=o:width=1.2:g=1.6,"
-                "equalizer=f=3600:width_type=o:width=1.4:g=2.4,"
-                "acompressor=threshold=-18dB:ratio=2.8:attack=8:release=110:makeup=1.5"
+                ",highpass=f=85,lowpass=f=11200,afftdn=nf=-26:nr=9:tn=1,"
+                "agate=threshold=0.011:ratio=3.5:attack=10:release=180,"
+                "equalizer=f=200:width_type=o:width=1.2:g=1.4,"
+                "equalizer=f=3600:width_type=o:width=1.4:g=1.8,"
+                "acompressor=threshold=-18dB:ratio=2.6:attack=8:release=110:makeup=1.3"
                 if getattr(args, "voice_polish", False)
                 else ""
             )

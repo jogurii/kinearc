@@ -2,6 +2,36 @@
 
 All notable changes to `kinearc` are documented in this file.
 
+## v5.1.0 — 2026-12-12
+
+### Gate 4 and smoother owner picks
+- Added **Gate 4 — Final Review Board**: approved style frames next to the same moments of the final render, a checks table (audit, streams, LUFS / true peak, safe zones) and a "not done or not verified" list before a video is called done.
+- `references/design-system.md` now says how to run the gates: a recommendation with a one-line why on every question, one question per layer with a live mix row, never asking twice (picks recorded in `progress.md`), a Copy-picks fallback, serving boards over http, plain speeds and sizes, one active board.
+- New section on long projects: the progress ledger with rulings, checkpoints and a handoff note before switching AI/model, repeated mistakes turned into automatic checks, and fresh trend research before design.
+
+## v5.0.0 — 2026-12-03
+
+### Anti-AI-Slop 3-Gate Workflow & Modular Style Profiles
+- Rewrote `SKILL.md` around an owner-approved 4-Phase / 3-Gate production workflow: Gate 1 (Brief/Style/Storyboard lock), Gate 2 (2–3 single-frame Style Frames before multi-scene coding), and Gate 3 (interactive Keep/Maybe/No Audio Audition before final mix).
+- Consolidated overlapping style guides into `references/design-system.md` + 5 focused style profiles under `references/styles/` (`editorial-ui-data`, `illustrated-explainer`, `clipper-talking-head`, `hybrid-face-coded`, `3d-breakdown-and-map`).
+- Added `assets/craft/kinearc-stage-dom.js`: zero-npm HTML/CSS + SVG motion & real-asset puppet runtime (`injectEditorialTheme`, `mountPuppetLayer` for 3-frame `idle`/`talk`/`blink` lip-sync cutouts, `mountCaptionBar`, `mountChartSVG`, `mountCalloutSVG`).
+
+### Media, Audio & Privacy-Safe Personal Voice Cloning
+- Upgraded `scripts/media_forge.py` with pure-NumPy auto-BPM musical bar-seam loop search (`sfx-loop --bpm --bars --preview`), CIE Lab flood-fill + edge-despill illustration cutouts (`cutout --outline 0 --no-shadow`), and interactive Keep/Maybe/No + Copy Picks JSON audition boards.
+- Upgraded `scripts/audio_mix.py` with `--sfx-duck`, `--sfx_vol`, and enhanced `--voice-polish` (AI-vocoder post-clean: `85Hz–11.2kHz` band, gentle `afftdn`, soft pause noise gate, broadcast EQ/compression).
+- Upgraded `scripts/voice_engine.py`: moved default voice profiles outside Git to `~/.kinearc/voices/` (`KINEARC_VOICES_DIR` override), added `--engine auto` (`f5` F5-TTS-INDO-V2 for Indonesian, `chatterbox` `cfg_weight=0.46` for English), engine-aware speed defaults (`0.94` for F5, `1.0` for Chatterbox), and graceful `faster-whisper` timeout/fallback alignment.
+- Upgraded `scripts/retention_audit.py` with mode-aware pacing profiles (`--profile human-explainer | fast-shorts | cinematic`) and `RUSHED_PACING` checks.
+- Cleaned `scripts/ai_bridge.py` to use portable `KINEARC_AI_DIR` / `~/.kinearc/.env` resolution with zero machine-specific or private repo assumptions.
+
+---
+
+## v4.0.0 — 2026-11-28
+
+- Added full Shorts & Hybrid 3D pipeline: `voice_engine.py` (Edge TTS, Kokoro, F5-TTS, Chatterbox, `faster-whisper`, 60fps `voice_envelope.json`), `storyboard_compiler.py` (`compile` & 1-click `dub`), `sfx_suite.py` (multi-take layering, library search, sound boards), `bgm_forge.py` (procedural + ACE-Step 1.5 / Stable Audio bridge), `face_hybrid_forge.py`, `asset3d_forge.py`, `blender_scene_render.py`, `cover_forge.py`, `publish_pack.py`, `retention_audit.py`, and `trend_radar.py`.
+- Added transparent CDP plate overlay (`"plate"` in `kinearc.project.json`) and social HUD safe-zone overlays (`TikTok`, `Reels`, `Shorts`) in `kinearc_ui.py`.
+
+---
+
 ## v3.0.0 — 2026-11-18
 
 ### Standalone Engine & CLI

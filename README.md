@@ -22,18 +22,18 @@
 
 ---
 
-Every scene in `kinearc` is deterministic, time-driven code (`window.kinearc.seek(t)`) — zero AI video diffusion models, zero wall-clock `requestAnimationFrame` drift, and zero bundler lock-in for native HTML/Canvas/WebGL2 work. Whether you are **reverse-engineering a reference video (`MotionClone` 1:1 CV mode)** or **producing 4K 60fps 3D promos, explainers, and interactive web pages from scratch**, `kinearc v3.0` gives AI agents full-FPS computer vision extraction, a 60 FPS multi-mode inspection workbench (`scripts/kinearc_ui.py`), automated voiceover ducking, and a zero-dependency Node.js 24+ headless Chromium WebCodecs exporter (`engine/render.mjs`).
+Every scene in `kinearc` is deterministic, time-driven code (`window.kinearc.seek(t)`) — zero AI video diffusion models, zero wall-clock `requestAnimationFrame` drift, and zero bundler lock-in for native HTML/Canvas/WebGL2 work. Whether you are **reverse-engineering a reference video (`MotionClone` 1:1 CV mode)** or **producing anti-AI-slop 4K 60fps promos, illustrated explainers, talking-head/hybrid edits, and interactive web pages from scratch**, `kinearc v5.0` pairs an owner-approved 3-Gate workflow with full-FPS computer vision extraction, a 60 FPS multi-mode inspection workbench (`scripts/kinearc_ui.py`), voice-first audio mastering (`--voice-polish`, `--sfx-duck`, `-14 LUFS`), and a zero-dependency Node.js 24+ headless Chromium WebCodecs exporter (`engine/render.mjs`).
 
 ---
 
 ## What It Does
 
-* **Zero-Dependency Native 4K WebCodecs Renderer (`engine/render.mjs`):** Automatically discovers Chrome/Edge/Chromium and encodes `<canvas>`/WebGL2 scenes in-page via `VideoEncoder` (AVC Annex-B Level 5.2 / VP9) piped directly to FFmpeg, with seamless CDP PNG fallback for pure DOM/SVG scenes and `--scale 2` scaling up to **3840×2160 @ 60fps**.
+* **Owner-Approved 3-Gate Anti-Slop Workflow (`SKILL.md` + `references/design-system.md` + `references/styles/`):** Never dumps a blind one-shot video. Locks `BRIEF.md` / `STYLE.md` / `STORYBOARD.md` (Gate 1), previews 2–3 single-frame hero stills (`kinearc stills`, Gate 2), and auditions Voice/BGM/SFX on an interactive Keep/Maybe/No listening board (`kinearc media sfx-audition` / `kinearc sfx board`, Gate 3).
+* **Zero-Dependency Native 4K WebCodecs Renderer (`engine/render.mjs`) & HTML/CSS+SVG Kit (`assets/craft/kinearc-stage-dom.js`):** Discovers Chrome/Edge/Chromium automatically and encodes `<canvas>`/WebGL2 scenes via `VideoEncoder` (AVC Level 5.2 / VP9) piped directly to FFmpeg, with seamless CDP PNG fallback for crisp Chromium DOM/SVG editorial typography, SVG charts/callouts, real PNG cutout lip-sync puppets (`mountPuppetLayer`), and `--scale 2` scaling up to **3840×2160 @ 60fps**.
+* **Voice-First Storyboard, Optional Personal Voice Cloning & Mastering (`scripts/voice_engine.py`, `audio_mix.py`, `media_forge.py`):** Supports Edge TTS, offline Kokoro, and optional GPU voice cloning (`f5` F5-TTS-INDO-V2 for Indonesian, `chatterbox` for English) stored privately outside Git in `~/.kinearc/voices/`, plus pure-NumPy auto-BPM musical bar-seam looping (`sfx-loop`), edge-despill cutouts (`cutout`), AI-vocoder post-clean (`--voice-polish`), sidechain BGM/SFX ducking (`--sfx-duck`), and `-14 LUFS` mastering.
 * **Full-FPS Computer Vision Cloning (`scripts/`):** Extracts 100% of reference frames (`extract_full_motion.py`), detects hard scene cuts (`scene_cuts.json` + `cuts/`), computes `source_loop_mae` seams, tracks dense Optical Flow & circular motion (`track_objects.py` -> `motionTracks.ts`), measures radii/colors (`measure_shapes_colors.py`), and ranks `worst_frames` MAE errors (`verify_motion_diff.py --check-loop`).
-* **Interactive 60 FPS Dual Workbench UI (`scripts/kinearc_ui.py` + `scripts/ui/`):** Inspect live HTML scenes alongside MP4 renders in **6 viewport modes** (`Live`, `Clone`, `Side-by-Side`, `Split`, `Onion`, and `4× MAE Diff`) accelerated by an in-memory multi-phase `ImageBitmap` cache, optical `2×` Pixel Loupe, platform Safe Zones (`9:16`, `16:9`, `1:1`, `Thirds`), and real audio waveforms.
-* **Frame, Area & Clip-Range Annotations + Right-Click Delete:** Click a point, drag a `Box`, mark a timeline clip range (`[ In` / `Out ]` or `Shift+Drag`), right-click any marker to delete it, or click **Copy AI Prompt** to hand structured `.kinearc_analysis/selection.json` notes + cropped snapshots directly back to your agent.
-* **One-Click Live Render & Auto-Ducked Audio Finishing:** Trigger `/api/render` (`Render Still`, `Export 1080p 60fps`, `Export 4K 60fps`) right from the browser drawer, inspect live frame progress, hot-swap renders via `/api/render/load`, trim dead silences (`cut-pauses`), and auto-duck background music under voiceover + timestamped SFX (`audio_mix.py`).
-* **Multi-Engine Creative Support:** Built-in guides route seamlessly across Native HTML/WebGL2 (`kinearc_cli.py`), **Remotion + `@remotion/three`**, **Motion Canvas**, **Manim**, **Blender Headless Python**, and **GSAP ScrollTrigger / WAAPI**.
+* **Interactive 60 FPS Dual Workbench UI (`scripts/kinearc_ui.py` + `scripts/ui/`):** Inspect live HTML scenes alongside MP4 renders in **6 viewport modes** (`Live`, `Clone`, `Side-by-Side`, `Split`, `Onion`, and `4× MAE Diff`) accelerated by an in-memory multi-phase `ImageBitmap` cache, optical `2×` Pixel Loupe, platform Safe Zones (`9:16`, `16:9`, `1:1`, `Thirds`, `HUD: TikTok / Reels / Shorts`), real audio waveforms, point/box/range annotations, and one-click `/api/render` exports.
+* **Multi-Engine Creative Support:** Built-in guides route seamlessly across Native HTML/CSS/SVG & WebGL2 (`kinearc_cli.py`), **Remotion + `@remotion/three`**, **Motion Canvas**, **Manim**, **Blender Headless Python (EEVEE / Cycles OPTIX)**, and **GSAP ScrollTrigger / WAAPI**.
 
 ---
 
@@ -68,31 +68,35 @@ python scripts/kinearc_cli.py render --project examples/kinearc-promo-3d/kinearc
 
 ```text
 kinearc/
-├── SKILL.md                          # Agent orchestrator & routing rules (v3.0)
+├── SKILL.md                          # Agent orchestrator & 3-Gate workflow (v5.0)
 ├── install.py                        # Zero-dep cross-platform installer (--agent, --link, --dry-run)
 ├── engine/                           # Zero-npm Node 24+ Headless Chromium WebCodecs/CDP 4K renderer
 │   ├── package.json                  # ES module manifest (zero external npm dependencies)
 │   ├── browser_find.mjs              # Cross-platform Chrome / Edge / Chromium binary discovery
 │   └── render.mjs                    # Deterministic stills & 4K WebCodecs/CDP + audio mux engine
-├── scripts/                          # Unified CLI, CV capture, audio mixing & Workbench server
-│   ├── kinearc_cli.py                # Unified entrypoint (doctor, stills, render, & passthrough)
+├── scripts/                          # Unified CLI, CV capture, voice/SFX/media tools & Workbench server
+│   ├── kinearc_cli.py                # Unified entrypoint (doctor, stills, render, voice, media, sfx, audit...)
 │   ├── kinearc_ui.py                 # 60 FPS Workbench server (/api/frame, /api/render, /api/render/load)
+│   ├── voice_engine.py               # Edge TTS / Kokoro / F5-TTS / Chatterbox cloning (~/.kinearc/voices/) + align
+│   ├── storyboard_compiler.py        # Voice-first storyboard -> timeline, captions, cues, voice_envelope, manifest
+│   ├── media_forge.py                # CIE Lab edge-despill cutout, auto-BPM bar-seam sfx-loop & audition boards
+│   ├── sfx_suite.py                  # Multi-take SFX batch/layering, library search & Keep/Maybe/No boards
+│   ├── retention_audit.py            # Mode-aware pacing & safe-zone QA critic (human-explainer/fast-shorts/cinematic)
+│   ├── audio_mix.py                  # Spatial BGM/SFX compositor, --voice-polish, --sfx-duck, -14 LUFS & cut-pauses
 │   ├── extract_full_motion.py        # 100% frames, RGB chrono trails, scene_cuts.json & loop MAE
 │   ├── track_objects.py              # Zero-jitter Optical Flow, rotation, plateau & particle LUTs
 │   ├── measure_shapes_colors.py      # Radial circle/ring profiler, card bop & HEX palette sampler
 │   ├── verify_motion_diff.py         # Closed-loop MAE, worst_frames, Flow & --check-loop audit
-│   ├── audio_mix.py                  # Spatial BGM/SFX compositor, room IR & pause-cutter
 │   ├── auto_cue.py                   # Scene-aware material/mood SFX cue generator (`autocue`)
 │   ├── build_sfx_pack.py             # Multi-style modal/waveguide SFX & remaker (`sfx-pack`)
 │   ├── extract_audio_style.py        # Universal reference audio analyzer, stem slicer & remaker (`extract-audio`)
-│   ├── review_viewer.py              # Backward-compatible CLI/module wrapper for kinearc_ui.py
 │   └── ui/                           # Zero-build browser ES modules (index.html, styles.css, *.js)
-├── assets/                           # Bundled tactile SFX pack (`sfx/`) & WebGL2 craft runtime (`craft/`)
-├── examples/                         # Offline WebGL2 3D promo & interactive tutorial showcase projects
-├── references/                       # Engine specs, Anti-AI-Slop craft playbook (`references/anti-ai-slop.md`) & guides
+├── assets/                           # Bundled SFX pack (`sfx/`) & DOM/SVG/WebGL2 runtimes (`craft/`)
+├── examples/                         # Offline WebGL2 3D promo, interactive tutorial & shorts showcases
+├── references/                       # Unified design system, 5 modular style profiles (`styles/`), engine & pipeline guides
 ├── tests/                            # Pytest unit, API, engine E2E & headless UI test suites
 ├── .github/workflows/ci.yml          # Windows & Ubuntu CI verification workflow
-├── CHANGELOG.md                      # Version release notes (v1.0 -> v3.0)
+├── CHANGELOG.md                      # Version release notes (v1.0 -> v5.0)
 └── ROADMAP.md                        # Planned capabilities & platform validation ledger
 ```
 
@@ -184,14 +188,18 @@ See [references/kinearc-engine.md](references/kinearc-engine.md) for the full `k
 
 | Topic | Document |
 | :--- | :--- |
-| Main Agent Orchestrator & Mode Routing (`v3.0`) | [SKILL.md](SKILL.md) |
-| Anti-AI-Slop Visual & Tactile Audio Craft Directive | [references/anti-ai-slop.md](references/anti-ai-slop.md) |
+| Main Agent Orchestrator & 3-Gate Workflow (`v5.0`) | [SKILL.md](SKILL.md) |
+| Unified Anti-Slop Design System, 3 Gates & Asset Sourcing Ladder | [references/design-system.md](references/design-system.md) |
+| Modular Style Profiles (load 1 per project) | [editorial-ui-data](references/styles/editorial-ui-data.md) · [illustrated-explainer](references/styles/illustrated-explainer.md) · [clipper-talking-head](references/styles/clipper-talking-head.md) · [hybrid-face-coded](references/styles/hybrid-face-coded.md) · [3d-breakdown-and-map](references/styles/3d-breakdown-and-map.md) |
+| WebGL2 Promo Archetypes & Declarative `@cue` Tactile Audio | [references/anti-ai-slop.md](references/anti-ai-slop.md) |
 | Native WebCodecs/CDP 4K Engine & `kinearc.project.json` Contract | [references/kinearc-engine.md](references/kinearc-engine.md) |
+| Shorts Pipeline, Voice Cloning (`~/.kinearc/voices/`), BGM & Hybrid 3D | [references/shorts-pipeline.md](references/shorts-pipeline.md) |
 | 5-Stage 1:1 Video Cloning & Verification Protocol | [references/video-cloning.md](references/video-cloning.md) |
 | Interactive Web Motion (`ScrollTrigger`, WAAPI & `seek(t)`) | [references/web-interactive.md](references/web-interactive.md) |
 | Deterministic 3D Workflows (WebGL2/Three, Remotion Three, Manim, Blender) | [references/3d.md](references/3d.md) |
 | Ad Direction, Storytelling & Safe Zones | [references/ad-craft.md](references/ad-craft.md) |
-| Automated Voice Ducking, SFX Cues & Pause Cutting | [references/audio-and-footage.md](references/audio-and-footage.md) |
+| Automated Voice Polish, Ducking, SFX Cues & Pause Cutting | [references/audio-and-footage.md](references/audio-and-footage.md) |
+| Live Trend Radar & Viral Reference DNA Analysis | [references/trend-research.md](references/trend-research.md) |
 | Engine Playbooks (Remotion, Motion Canvas, Manim, FFmpeg) | [remotion.md](references/remotion.md) · [motion-canvas.md](references/motion-canvas.md) · [manim.md](references/manim.md) · [ffmpeg.md](references/ffmpeg.md) |
 | Showcase Examples & Launch Commands | [examples/README.md](examples/README.md) |
 | Planned Features & Platform Validation Ledger | [ROADMAP.md](ROADMAP.md) |

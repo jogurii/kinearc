@@ -6,7 +6,7 @@ Provides two tiers:
   - `synth` (Tier 1, 0 VRAM, instant, 100% MIT original):
       Generates bar-locked, seamlessly looping 48 kHz stereo BGM tracks tailored for short-form
       explainers across 5 moods: `tension`, `mystery`, `science`, `cinema`, `upbeat`.
-  - `ai` (Tier 2, local GPU on shared E:/ AI dir under `gpu_slot.lock`):
+  - `ai` (Tier 2, local GPU in configured `KINEARC_AI_DIR` under `gpu_slot.lock`):
       Supports cached `Stable Audio Open 1.0` (auto bar-looped) or optional `ACE-Step-1.5` (MIT, 6-8 GB VRAM).
 """
 

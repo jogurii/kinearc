@@ -1,108 +1,89 @@
 ---
 name: kinearc
-description: Universal programmatic video, 2D/3D motion graphics, interactive web motion, and 4K production skill with built-in Computer Vision Motion Capture toolkit, Automated Audio Mixer, Interactive Web Workbench (`kinearc_ui.py`), Unified CLI (`kinearc_cli.py`), and Native WebCodecs 4K HTML/Canvas Engine (`engine/render.mjs`). Reverse-engineers clips into 1:1 editable code (MotionClone mode with Savitzky-Golay LUTs, plateau locking, and SVG directional motion blur) and produces broadcast-grade ads, promos, explainers, 3D showcases, scientific animations, and interactive web timelines up to 4K 60fps via HTML/Canvas (`window.kinearc.seek(t)` + `engine/render.mjs`), Remotion (React / @remotion/three), Motion Canvas, Manim, Blender, or FFmpeg.
+description: Deterministic programmatic 4K 60fps video production, anti-AI-slop editorial motion graphics, talking-head/hybrid editing, and 1:1 CV video cloning toolkit (`kinearc` v5.1). Pairs an owner-approved 4-phase workflow (Brief/Style -> Real Assets & Style Frames -> Voice-First Audio Audition -> Render & QA) with Chromium WebCodecs/CDP rendering (`engine/render.mjs`), HTML/CSS+SVG motion & real-asset puppet animation (`assets/craft/kinearc-stage-dom.js`), 5-stage CV motion capture, local AI audio/voice/3D bridge, and an interactive 60fps Workbench (`scripts/kinearc_ui.py`).
 ---
 
-# `kinearc` (v3.0) — Universal 4K Motion, Ad Craft, 2D/3D, Interactive Web, 1:1 Video & Review Engine
+# `kinearc` (v5.1) — Anti-Slop 4K Video Production, Hybrid Editing & 1:1 Motion Cloning
 
-`kinearc` is an all-in-one programmatic video and motion engineering framework for AI coding agents. It handles **1:1 cloning**, **new marketing/explainer/3D/interactive-web production up to 4K 60fps**, and **post-production audio/footage finishing**:
-
-1. **Video-to-Code (1:1 MotionClone Mode):** Deconstructs reference videos into pixel-accurate, cinema-smooth editable code (HTML/Canvas, Remotion, Motion Canvas, or GSAP/WAAPI) using its built-in **Computer Vision Motion Capture Toolkit (`scripts/`)**.
-2. **Code-to-Video & Interactive Web (Ads, Promos, Explainers, 2D/3D up to 4K):** Plans narrative structure (`references/ad-craft.md`), composes real screen recordings & mixed audio (`references/audio-and-footage.md`), builds deterministic 2D/3D scenes (`references/3d.md`) or scroll-driven web timelines (`references/web-interactive.md`), and renders up to **4K (`3840×2160` / `2160×3840`) @ 60fps** natively via `scripts/kinearc_cli.py` + `engine/render.mjs` (WebCodecs + CDP) or Remotion / Motion Canvas / Manim / Blender.
-3. **Interactive Visual & Audio Workbench (`scripts/kinearc_ui.py`):** Launches a zero-build local web UI (`review_viewer.py` remains as a backward-compatible wrapper) with Dual Mode (`Live` HTML scene preview + MP4 `Clone`/`Side-by-Side`/`Split`/`Onion`/`Diff`), platform Safe Zones, `2×` optical loupe, real audio waveform + SFX/SceneCut/Worst-MAE markers, interactive Audio Mix & Cut-Pauses controls, one-click `Render Still` / `Export 1080p 60fps` / `Export 4K 60fps` live progress (`/api/render` -> `Open in Stage / Diff` via `/api/render/load`), and `.kinearc_analysis/selection.json` frame annotations.
-
----
-
-## 1. Intent Detection & Decision Matrix
-
-```text
-                                 USER REQUEST
-                                      │
-             ┌────────────────────────┴────────────────────────┐
-             ▼                                                 ▼
-    Input is a Video/Clip?                        Generating New Video or Web Motion?
-    (Reference / URL / MP4)                       (Ad / Promo / Explainer / 2D / 3D / Web)
-             │                                                 │
-     [VIDEO-TO-CODE MODE]                         1. Plan Storyboard & Safe Zones:
-     Read: references/video-cloning.md               Read: references/ad-craft.md
-     Run:  scripts/extract_full_motion.py         2. Choose Engine by Visual Need:
-           scripts/track_objects.py               ┌───────┬───────┬───────┬───────────────┐
-           scripts/measure_shapes_colors.py       ▼       ▼       ▼       ▼               ▼
-                                               React/  2D Vector Math/   3D      Web / Scroll /
-                                               UI/SaaS   TS     Science Scenes   HTML Canvas
-                                                  │       │       │       │               │
-                                              Remotion Motion   Manim  3d.md     web-interactive.md
-                                                       Canvas                    (seek(t)/GSAP/WAAPI)
-     [POST-PRODUCTION & REVIEW — Both Modes]
-      • Native 4K HTML/Canvas Render & Stills          ─► scripts/kinearc_cli.py render|stills (engine/render.mjs)
-      • Voiceover + Auto-Ducked BGM + SFX + Pause Cuts ─► references/audio-and-footage.md + scripts/audio_mix.py
-      • Dual Live/MP4 inspection, audio UI, Render & notes ─► scripts/kinearc_ui.py
-```
-
-### Reference Guides Index (`references/`)
-* **Creator Editing Styles, Human Pacing & Voice-First Audio (`v4.3`):** `references/creator-editing-styles.md` (3 viral production modes: Mode 1 `coded-2d-explainer` via `assets/craft/kinearc-explainer2d.js`, Mode 2 `clipper-face`, Mode 3 `hybrid-face-coded` via `kinearc face prepare|compose`; human pacing rules; multi-mood personal F5-TTS voice profiles; and voice-first `--sfx-duck` hierarchy).
-* **Master Motion Design Craft (Anti-Pill & Editorial Art Direction):** `references/master-motion-design-craft.md` (Tohid Golkar-inspired editorial restraint, Wordography kinetic concepts, dual-polarity palettes `tohid-editorial` / `tohid-gallery`, open-corner architectural framing, and strict anti-pill caption/overlay rules).
-* **Character-Led Viral Explainer Styles:** `references/character-explainer-styles.md` (5 viral character archetypes: `ink-stick`, `editorial-mascot`, `talking-object`, `halftone-host`, and 3D clay mannequin via `kinearc-character.js` + deterministic 60fps `voice_envelope.json` lip-sync).
-* **Viral Shorts, Voiceover & Hybrid 3D Pipeline:** `references/shorts-pipeline.md` (`kinearc voice` ID+EN TTS, named `profile` cloning & `envelope` lip-sync, `kinearc sfx`, `kinearc bgm`, `kinearc cover`, `kinearc storyboard compile|dub` with word-level SFX sync, `kinearc asset3d`, `kinearc blender --draft|--eevee`, `kinearc audit`, `kinearc publish`, `--voice-polish`, and `--loudnorm` `-14 LUFS`).
-* **Viral Storyboard Direction & Anti-Slop Shorts Playbook:** `references/viral-storyboard-craft.md` (8 visual archetypes, 6 hook formulas, breathing beats, max-2-overlay discipline, and JSON-driven `kinearc-overlay-engine.js`).
-* **Live Trend Radar & Viral Reference DNA:** `references/trend-research.md` (`kinearc trend scan` live ID/Global trend scoring + `kinearc trend analyze` shot pacing / WPM / SFX density deconstructor).
-* **Anti-AI-Slop Visual & Tactile Audio Craft Directive:** `references/anti-ai-slop.md` (mandatory Ban List, Obsidian/Editorial/Optical archetypes, `assets/craft/kinearc-gl3d.js`, 35mm film grain, tactile cursor choreography, and `kinearc_cli.py autocue` micro-timed foley).
-* **Native HTML/Canvas Engine & Unified CLI:** `references/kinearc-engine.md` (`scripts/kinearc_cli.py`, `kinearc.project.json`, `window.kinearc.seek(t)` contract, `engine/render.mjs` WebCodecs/CDP 4K export).
-* **Cloning:** `references/video-cloning.md` (5-stage CV capture, scene-cut/loop diagnostics, and `--scale=2` 4K reconstruction).
-* **Ads / Promos / Explainers:** `references/ad-craft.md` (narrative arcs, `16:9` / `9:16` UI safe zones, continuous motion, pre-render still audit).
-* **3D Production:** `references/3d.md` (deterministic `@remotion/three`, Three.js HTML/Canvas `window.kinearc.seek(t)` / `renderAt(t)`, Manim `ThreeDScene`, headless Blender).
-* **Interactive Web & Native Canvas:** `references/web-interactive.md` (GSAP `ScrollTrigger`, Web Animations API / `ScrollTimeline`, `motionTracks.ts` integration, `prefers-reduced-motion`, and deterministic `window.kinearc.seek(t)` / `renderAt(t)` with `?t=` & `?scale=2`).
-* **Audio & Screen Footage:** `references/audio-and-footage.md` (`audio_mix.py` auto-ducking & SFX `cues.json`, pause cutting, `<OffthreadVideo>` device mockups).
-* **Engines:** `references/kinearc-engine.md`, `references/remotion.md`, `references/motion-canvas.md`, `references/manim.md`, `references/web-interactive.md`, `references/ffmpeg.md`.
-
-### 4K Output Support Across Every Mode
-* **Native HTML/Canvas (`kinearc_cli.py` + `engine/render.mjs`) & Remotion:** Author at logical `1920×1080` (`16:9`) or `1080×1920` (`9:16`), preview `?scale=2` live in `kinearc_ui.py`, and render sharp **3840×2160 / 2160×3840 @ 60fps** via `python "<skill_dir>/scripts/kinearc_cli.py" render --project kinearc.project.json --out out_4k.mp4 --scale 2` (or one-click **`Export 4K 60fps`** in `kinearc_ui.py`), or `npx remotion render ... --scale=2` without touching CSS font scales.
-* **Manim / Motion Canvas / Blender:** Pass `-qk --fps 60` (Manim), Scale `2` / `3840×2160` (Motion Canvas), or `resolution_x=3840, resolution_y=2160` (Blender).
+`kinearc` is a deterministic video engineering and motion-cloning skill built around **zero external npm dependencies** and **strict human-craft discipline**. It handles:
+1. **New Video & Explainer Production (9:16 & 16:9 up to 4K 60fps):** Editorial UI/data stories, illustrated cutout explainers, talking-head clippers, hybrid face+code tutorials, and real-`.glb` 3D breakdowns/maps.
+2. **1:1 Video Cloning & Reference DNA Extraction:** Measures exact trajectories, palettes, cuts, and audio spectrum from reference clips (`scripts/extract_full_motion.py`, `track_objects.py`, `measure_shapes_colors.py`, `extract_audio_style.py`) to either rebuild 1:1 editable code or generate a measured `STYLE.md` profile for new videos.
+3. **Interactive Visual & Audio Workbench (`scripts/kinearc_ui.py`):** Dual Live-HTML / MP4 Diff stage, platform Safe Zones (`HUD: TikTok / Reels / Shorts`), `2×` optical loupe, real audio waveform + SFX/Cut markers, audio mix & pause trimming, and one-click `1080p` / `4K 60fps` exports via `/api/render` (powered by the `v3.0` WebCodecs/CDP engine `engine/render.mjs`).
 
 ---
 
-## 2. Built-in Engine, Computer Vision, Audio & Review Toolkit (`scripts/` & `engine/` — v3.0)
+## Core Discipline: The Owner Picks Every Creative Choice
 
-Located inside `<skill_dir>/scripts/` and `<skill_dir>/engine/` (all analysis scripts default to `.kinearc_analysis/` and accept explicit `--out_dir` overrides cleanly):
-1. **`kinearc_cli.py` + `engine/render.mjs` (`engine/browser_find.mjs`):**
-   * Unified CLI (`doctor`, `stills`, `render`, `autocue`, plus direct passthrough to `extract`, `extract-audio`, `sfx-pack`, `track`, `measure`, `verify`, `ui`, `audio`).
-   * Validates `kinearc.project.json` manifests (even-dimension clamping, scene/audio asset checks), auto-discovers Chrome/Edge/Chromium across Windows/macOS/Linux, and drives zero-npm Headless Chromium WebCodecs (`VideoEncoder` Annex-B H.264) + CDP PNG fallback up to **4K 60fps** (`--scale 2`, `--json-progress`) with automatic `audio_mix.py` voice/BGM/SFX muxing (`references/kinearc-engine.md`).
-2. **`extract_full_motion.py`:** Extracts 100% of frames at native FPS (auto-preserving HD resolution `>= 720px` up to `1920px`), builds dense 30-frame contact sheets, generates **RGB Chrono-Motion Trail sheets** (`Red = Past → Green = Mid → Blue = Present`), exports hard-cut diagnostics to `.kinearc_analysis/scene_cuts.json` (with before/after transition pairs in `.kinearc_analysis/cuts/`, configurable via `--cut-threshold`), and records `source_loop_mae` inside `.kinearc_analysis/metadata.json`.
-3. **`track_objects.py`:**
-   * **Zero-Jitter Savitzky-Golay Filtering & Hold-Plateau Locking:** Smooths contour quantization noise and locks stationary windows (`cx_is_stationary_plateau`) so resting logos/icons never vibrate.
-   * **3-Phase Container Segmenter (`CONTAINER_PHASES`):** Automatically segments container trajectories into `ENTER_SETTLE → HOLD_PLATEAU (STATIONARY) → EXIT_LIFT` so containers never drift during stationary holds.
-   * **Universal Salient Icon Tracker & 60/120-FPS `sampleLUT`:** Tracks icons across any color hue (`0..180`), preserves continuous rotation & overshoot curves (`ICON_ANGLE_DEG`, `ICON_SIZE`), and exports Catmull-Rom sub-frame interpolation (`sampleLUT`) to `.kinearc_analysis/motion_tracks.json` and `.kinearc_analysis/motionTracks.ts`.
-   * **Independent Multi-Particle Tracker (`PARTICLE_TRACKS`):** Tracks clockwise (`+dAngle`), counter-clockwise (`-dAngle`), and radial particle paths.
-4. **`measure_shapes_colors.py`:**
-   * **Active Card Bop-Scale Profiler (`card_bop_summary`):** Automatically measures idle vs active highlighted card dimensions and outputs the exact `bop_scale_ratio` (e.g. `1.074x` elastic pop when selected) to `.kinearc_analysis/geometry_report.json` (`--out_dir` or `--out` overrides cleanly).
-   * **Radial Circle/Ring Profiler:** Measures exact center, inner/outer radius, stroke thickness, and 8-angle hex gradient stops.
-5. **`verify_motion_diff.py`:**
-   * Audits per-frame Pixel MAE/PSNR (time-synchronized across 30/60/120 FPS), Optical Flow Direction Similarity, **Unwanted Jitter/Hold-Drift (`jitter_or_drift_warnings`)**, **Missing Directional Motion Blur (`missing_motion_blur_warnings`)**, severity-ranked **`worst_frames`** (descending MAE with `rank` and `timestamp_sec`), and optional **`--check-loop`** seam auditing (`clone_loop_mae` + `loop_warnings`) inside `.kinearc_analysis/verification_report.json`.
-6. **`kinearc_ui.py` (with `review_viewer.py` backward-compatible wrapper):**
-   * Zero-build local Interactive Web Workbench (`http://127.0.0.1:4175`, served from `scripts/ui/`) accepting an MP4 render, `--scene path/to/scene.html`, and/or `--project kinearc.project.json`, plus `--ref`, `--voice`, `--bgm`, `--sfx`, `--out_dir` (default `.kinearc_analysis`), `--port`, and `--no-open`.
-   * **Dual Mode Stage:** Switch between **`Live` Scene** (drives `window.kinearc.seek(t)` / `renderAt(t)` inside an aspect-locked iframe with multi-scene switching) and **MP4 Diff** modes (`Clone`, `Side-by-Side`, `Split`, `Onion`, `Diff` 4× error heatmap, cross-FPS synced against `--ref`).
-   * **Inspection Overlays & Timeline:** Platform **Safe Zones** (`9:16`, `16:9`, `1:1`, `thirds`), interactive **`2×` Loupe**, frame stepping, real audio **Waveform** (`/api/audio-peaks`), Loop Seam status pill, and clickable **SceneCut** (`scene_cuts.json`), **Worst-MAE** (`verification_report.json`), and **SFX** (`cues.json`) timeline markers.
-   * **Inspector Drawer (`Notes` / `QA` / `Audio & Out`):** Pin click/drag-box notes saved to `.kinearc_analysis/selection.json` + `selection/note_<id>.png` (`Copy Prompt`), jump directly to `worst_frames` and `scene_cuts` pairs in `QA`, trigger **`Trim Pauses`** (`cut-pauses`) and **`Auto-Duck Mix`** (`audio_mix`) into `.kinearc_analysis/renders/`, and run one-click **`Render Still`**, **`Export 1080p 60fps`**, or **`Export 4K 60fps`** via `/api/render` with live frame progress (`GET /api/render/<job_id>`) and **`Open in Stage / Diff`** (`POST /api/render/load`) into `Stage`.
-7. **`audio_mix.py` + `auto_cue.py` + `extract_audio_style.py` + `assets/sfx/`:**
-   * **`extract_audio_style.py` (`kinearc_cli.py extract-audio`):** Analyzes any reference video/audio's 5-band spectral balance, stereo width, and silence profile (`audio_profile.json`), slices isolated onset stems (`stems/`), and optionally remakes a 100% copyright-clean custom SFX pack via `build_sfx_pack.py --profile`.
-   * **`auto_cue.py` (`autocue`):** Parses `@cue` and `@scene-audio` directives (plus automatic scene material, luminance, temperature & space inference), rotates round-robin variants, applies psychoacoustic pre-rolls, and outputs per-scene tone/room-tagged `cues.json` mapped to `assets/sfx/` (`airy-clean`, `tactile-wood`, `crisp-glass`, `cinematic-sub`).
-   * **`audio_mix.py` (`audio`):** Sample-accurate stereo SFX bus compositor (Haas panning, deterministic micro-variation, per-cue `tilt_db`/`cutoff_hz`/`sub_boost` filtering, weighted room-reflection convolution IR) + FFmpeg voiceover/BGM sidechain ducking (`mix`) and dead-air trimmer (`cut-pauses`).
+Never rush from a prompt straight into a finished full-length render. `kinearc` produces **options**; the owner picks every creative decision across **4 mandatory gates** (details in `references/design-system.md`):
+
+- **Gate 1 — Brief, Storyboard & Style Lock:** Write `BRIEF.md`, `STYLE.md`, and `STORYBOARD.md` first and load **exactly ONE** style profile from `references/styles/`. Wait for owner approval before coding scenes.
+- **Gate 2 — Style Frames (Not a Full Video):** Render 2–3 single-frame hero stills (`kinearc stills`) so the owner chooses typography, palette, and composition before multi-scene coding.
+- **Gate 3 — Interactive Audio Audition:** Present Voice, BGM, and SFX takes on an interactive listening board (`kinearc media sfx-audition` / `kinearc sfx board`, Keep/Maybe/No) before mixing into the final video. Never sneak silent placeholders or mismatched cartoon SFX into the final cut.
+- **Gate 4 — Final Review Board:** before calling a video done, show approved style frames next to the same moments of the final render, plus the checks table (audit, streams, LUFS/true peak, safe zones) and what was not verified. How to run the gates (recommendations, layered picks, Copy box, one active board) and long-project handoff/checkpoints: `references/design-system.md`.
+
+### Asset Sourcing Ladder (Zero Primitive Code Slop)
+Stop at the first rung that produces an authentic, cohesive asset:
+1. **Real / Curated:** User talking-head video, real voice recordings, authentic SVG logos/icons, CC0 illustrations, Sonniss GDC foley (`kinearc sfx library ... auto`).
+2. **Generated Media + Clean Prep:** Cohesive 2D illustrations cleaned via `kinearc media cutout in.png out.png --outline 0 --no-shadow` (CIE Lab flood-fill + edge despill) and animated via `mountPuppetLayer()`, OR real `.glb` 3D props (`kinearc asset3d` / Blender).
+3. **HTML/CSS + SVG Motion (`assets/craft/kinearc-stage-dom.js`):** Use code for **layout, Chromium subpixel editorial typography, animated SVG charts/routes/callouts, UI cards, camera parallax, and smooth `0.55–0.65s` transitions** — never draw human characters, animals, or vehicles out of primitive `ctx.arc` circles or Blender spheres.
 
 ---
 
-## 3. Mandatory Broadcast-Quality Rules for MotionClone Reconstruction (v2.1)
+## 4-Phase Production Flow
 
-1. **Zero Jitter on Resting Elements:** Never use unsmoothed raw pixel LUTs during a stationary hold. Lock coordinates to the plateau constant when an icon/card is at rest, and use smooth cubic bezier curves (`Easing.bezier(0.16, 1, 0.3, 1)`) between inflection keyframes.
-2. **Parent-Child Spatial Anchoring:** Icons inside stretching or moving containers (e.g. a star inside an expanding search pill) MUST be positioned relative to the parent container's inner edge (`left: interpolate(stretchP, [0, 1], [centerOffset, 26])`) so they move in 100% lockstep with the container's elastic bounce.
-3. **Strict Hold-Plateau Discipline:** Respect `HOLD_PLATEAU` windows from `track_objects.py`. Do not linearly interpolate across a stationary hold phase.
-4. **Authentic Card Bop / Pop Animation:** Apply the full measured `bop_scale_ratio` (e.g. `scale: 1.08` with a brief spring overshoot to `1.095` on selection) when grid cards or buttons activate.
-5. **True Directional Shutter Motion Blur:** Use inline SVG `<feGaussianBlur stdDeviation="blurX blurY" />` (`<DirectionalBlur>`) driven by instantaneous velocity $(v_x, v_y)$ along the axis of movement rather than uniform isotropic CSS `blur()`.
+### Phase 0: Intent, Reference Measurement & Brief (Gate 1)
+- **Check environment once:** `python scripts/kinearc_cli.py doctor --strict`
+- **Cloning or matching a reference clip?** Run CV & audio analysis first (`references/video-cloning.md`):
+  `extract_full_motion.py` → `track_objects.py` → `measure_shapes_colors.py` → `extract_audio_style.py` → write measured numbers into `STYLE.md`.
+- **Creating a new video?** Pick **one** profile from `references/styles/` and a pacing mode (`human-explainer`, `fast-shorts`, or `cinematic`):
+  - `references/styles/editorial-ui-data.md` — Swiss/Neo-Brutalist UI, charts & data stories
+  - `references/styles/illustrated-explainer.md` — Real PNG/SVG illustrations + 60fps lip-synced cutout puppet
+  - `references/styles/clipper-talking-head.md` — Real 9:16 speaker footage + clean drop-shadow captions (`kinearc face`)
+  - `references/styles/hybrid-face-coded.md` — Real speaker footage + floating/fullscreen coded UI cutaways (`kinearc face --mode hybrid`)
+  - `references/styles/3d-breakdown-and-map.md` — Real `.glb` exploded hardware teardowns & cartographic route maps
+- Write `BRIEF.md`, `STYLE.md`, and `STORYBOARD.md` and confirm with the owner (**Gate 1**).
+
+### Phase 1: Assets & Style Frames (Gate 2)
+- Gather or prep real visual assets following the Asset Sourcing Ladder (`kinearc media cutout`, `kinearc face prepare`, `kinearc asset3d`, or Blender `--eevee`).
+- Render 2–3 single-frame hero stills (`python scripts/kinearc_cli.py stills --scene kinearc.project.json --times 2.0 --out_dir out/styleframes`) and visually inspect them. Confirm the winning look with the owner (**Gate 2**).
+
+### Phase 2: Voice-First Audio, BGM & Scene-Matched SFX (Gate 3)
+- **Narration (Hero at `-14 LUFS`):** Use user recordings, optional personal voice profiles stored outside Git in `~/.kinearc/voices/` (`kinearc voice profile save|add-mood` → `profile:<name>:<mood>`; `--engine auto` selects `f5` F5-TTS-INDO-V2 for Indonesian and `chatterbox` for English; keep reference clips 5–8s raw/un-denoised and clean output with `--voice-polish`), or calm Edge TTS (`rate: "-1%"`, `beat_gap: 0.34–0.40s`). Compile via `kinearc storyboard compile` to emit `words.json`, `captions.json`, `timeline.json`, and 60fps `voice_envelope.json`.
+- **BGM (2–3 Instrument Rule):** Generate bespoke instrumental tracks via `kinearc bgm acestep` (strictly 2–3 instruments with distinct roles) and snap to true musical bar boundaries via `kinearc media sfx-loop raw.wav bgm_loop.wav --bpm <B> --bars <N> --preview`.
+- **SFX Strictly Below Voice:** Pick physically matched foley from Sonniss/CC0 (`kinearc sfx library ... auto`), auto-generate `@cue` foley timelines via `kinearc_cli.py autocue`, or blend recipes (`kinearc sfx layer`), keep `sfx_duck: true`, `sfx_vol: 0.65–0.75`, individual cues `0.16–0.26`, and build an interactive audition page (`kinearc media sfx-audition` / `kinearc sfx board`) for owner picks (**Gate 3**).
+
+### Phase 3: Scene Build, Mode-Aware QA & 4K Render
+- Author deterministic `window.kinearc.seek(t)` scenes using `assets/craft/kinearc-stage-dom.js` (preferred for crisp HTML/CSS/SVG typography & real cutout puppets), `kinearc-explainer2d.js`, `kinearc-gl3d.js`, or `kinearc-glb3d.js`. Keep all copy inside `9:16` safe zone `x: [72..930]`, `y: [220..1560]` with anti-pill `editorial-clean` captions.
+- **Pre-render QA Gate:**
+  1. Render 1 still per scene (`kinearc stills`) and inspect every frame directly for overlap, contrast, and platform HUD clearance.
+  2. Run `python scripts/kinearc_cli.py audit --timeline timeline.json --profile human-explainer` (or `fast-shorts` / `cinematic`).
+- **Final Render & Packaging:**
+  - `python scripts/kinearc_cli.py render --project kinearc.project.json --out out/final.mp4 [--scale 2] --json-progress` (WebCodecs/CDP 1080p/4K 60fps + automatic voice-first `audio_mix.py` muxing with `--voice-polish --sfx-duck --loudnorm`).
+  - Verify final streams & loudness (`ffprobe` + `ebur128`, target `-14 LUFS`, True Peak `<= -1.0 dBFS`), generate grid-safe cover (`kinearc cover`) and multi-platform copy (`kinearc publish`).
 
 ---
 
-## 4. Mandatory Broadcast-Quality Rules for Ads, Explainers & 3D (v3.0)
+## Reference Guides & Domain Routing (`references/`)
 
-1. **`9:16` Safe-Zone Discipline:** For vertical Reels/Shorts/TikTok (`1080×1920` base), keep all essential copy, UI mockups, and CTAs inside `x: [72..930]`, `y: [220..1560]` (read `references/ad-craft.md`).
-2. **Deterministic 3D & Canvas Only:** In `@remotion/three`, HTML/Canvas Three.js (`window.kinearc.seek(t)` / `renderAt(t)`), Manim `ThreeDScene`, or Blender, drive every transform from frame/time (`useCurrentFrame()` / `seek(t)` / `renderAt(t)`) — never wall-clock timers (read `references/3d.md`, `references/web-interactive.md`, and `references/kinearc-engine.md`).
-3. **Continuous Motion & Still-Audit Gate:** Never leave dead static screens; keep subtle camera drift/ambient motion, and verify 4 key storyboard stills (`kinearc_cli.py stills`, `npx remotion still`, or `kinearc_ui.py` `Render Still`) before final **4K (`--scale 2` / `-qk`)** export.
-4. **Audio Finishing & Real Footage:** Use `<OffthreadVideo>` for screen recordings, tighten pauses (`audio_mix.py cut-pauses`), and mix BGM auto-ducking + SFX (`audio_mix.py mix`) cleanly without re-encoding video (read `references/audio-and-footage.md`).
+Load **only** the guide that owns your current step:
+
+| Domain / Step | Read |
+| :--- | :--- |
+| Unified Anti-Slop Rules, 3 Gates, Asset Ladder & Audio Craft | `references/design-system.md` + `references/anti-ai-slop.md` |
+| Modular Visual Style Profiles (load 1 per project) | `references/styles/*.md` |
+| Native WebCodecs/CDP 4K Engine & `kinearc_cli.py` | `references/kinearc-engine.md` |
+| Shorts, Local AI Bridge, F5-TTS Voice, ACE-Step & Auto-Dub | `references/shorts-pipeline.md` |
+| 1:1 Video-to-Code CV Motion Cloning (`extract` / `track` / `verify`) | `references/video-cloning.md` |
+| Audio Mixing, Sidechain Ducking & Screen Footage | `references/audio-and-footage.md` |
+| Live Trend Research & Viral Reference Deconstruction | `references/trend-research.md` |
+| 3D Scenes (WebGL2 / Three.js / Headless Blender) | `references/3d.md` |
+| Interactive Scroll/Web Timelines & Ad Craft | `references/web-interactive.md`, `references/ad-craft.md` |
+| Optional External Engines | `references/remotion.md`, `references/motion-canvas.md`, `references/manim.md`, `references/ffmpeg.md` |
+
+---
+
+## Mandatory Cloning & Broadcast Invariants
+
+1. **Zero Jitter & Plateau Locking (Cloning):** Lock resting coordinates to `HOLD_PLATEAU` windows from `track_objects.py`, anchor child icons to parent container edges, apply full measured `bop_scale_ratio`, and use directional SVG shutter blur driven by instantaneous velocity.
+2. **100% Deterministic Time:** Every scene drives all transforms exclusively from `window.kinearc.seek(t)` / `renderAt(t)` (never wall-clock timers).
+3. **4K Scaling Without Rewriting Layout:** Author at logical `1080×1920` or `1920×1080` and render sharp 4K via `--scale 2` (`?scale=2`).

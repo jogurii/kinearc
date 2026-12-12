@@ -37,7 +37,9 @@ SAMPLE_RATE = 48000
 
 def voices_root() -> Path:
     env_dir = os.environ.get("KINEARC_VOICES_DIR")
-    return Path(env_dir).resolve() if env_dir else (REPO_ROOT / "voices")
+    if env_dir:
+        return Path(env_dir).resolve()
+    return (Path.home() / ".kinearc" / "voices").resolve()
 
 
 def _safe_profile_name(name: str) -> str:
@@ -50,17 +52,18 @@ def _safe_profile_name(name: str) -> str:
 def save_voice_profile(
     name: str,
     *,
-    engine: str = "f5",
+    engine: str = "auto",
     lang: str = "id",
     voice: str | None = None,
     ref_audio: str | Path | None = None,
     ref_text: str | None = None,
-    rate: str = "+6%",
+    rate: str = "-1%",
     pitch: str = "+0Hz",
     notes: str = "",
 ) -> dict[str, Any]:
-    """Save a reusable named voice profile (for F5-TTS voice cloning or Edge presets) under voices/<name>/."""
+    """Save a reusable named voice profile outside Git under ~/.kinearc/voices/<name>/ (or KINEARC_VOICES_DIR)."""
     slug = _safe_profile_name(name)
+    resolved_engine = ("f5" if lang == "id" else "chatterbox") if engine == "auto" else engine
     prof_dir = voices_root() / slug
     prof_dir.mkdir(parents=True, exist_ok=True)
 
@@ -76,7 +79,7 @@ def save_voice_profile(
 
     meta = {
         "name": slug,
-        "engine": engine,
+        "engine": resolved_engine,
         "lang": lang,
         "voice": voice or ("id-male" if lang == "id" else "en-male"),
         "ref_audio": stored_ref,
@@ -406,6 +409,24 @@ asyncio.run(run())
         return []
 
 
+def _estimate_word_timings(text: str, duration_sec: float) -> list[dict[str, Any]]:
+    """Fallback proportional word-level timings when faster-whisper is unavailable or skipped."""
+    toks = [t for t in re.split(r"\s+", (text or "").strip()) if t]
+    if not toks or duration_sec <= 0.0:
+        return []
+    weights = [max(1, len(re.sub(r"[^\w]", "", t))) for t in toks]
+    total_w = float(sum(weights))
+    cursor = 0.0
+    out: list[dict[str, Any]] = []
+    for tok, w in zip(toks, weights):
+        seg = max(0.05, duration_sec * (w / total_w))
+        start = min(cursor, max(0.0, duration_sec - 0.04))
+        end = min(duration_sec, start + seg)
+        out.append({"word": tok, "start": round(start, 4), "end": round(end, 4)})
+        cursor = end
+    return out
+
+
 def align_audio_faster_whisper(
     audio_path: str | Path,
     *,
@@ -468,8 +489,8 @@ print(json.dumps({
     cmd = [str(py), "-c", worker, str(audio_abs), language or "auto", model_size, effective_dev]
     if use_gpu:
         try:
-            res = ai_bridge.run_isolated_gpu_job(cmd, min_free_vram_mb=2000, timeout_sec=15.0)
-        except (TimeoutError, ai_bridge.InsufficientVramError):
+            res = ai_bridge.run_isolated_gpu_job(cmd, min_free_vram_mb=2000, timeout_sec=240.0)
+        except (TimeoutError, subprocess.TimeoutExpired, ai_bridge.InsufficientVramError):
             cmd[-1] = "cpu"
             res = subprocess.run(
                 cmd,
@@ -534,12 +555,14 @@ sf.write(out_wav, samples, sr)
         if not ref_audio:
             raise ValueError("`--engine f5` requires `--ref-audio <sample.wav>` (3-10s reference clip).")
         worker = r"""
-import sys
+import os, sys
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 from f5_tts.api import F5TTS
 
 text, ref_wav, ref_txt, lang, speed_s, out_wav = sys.argv[1:7]
 speed = max(0.75, min(1.25, float(speed_s)))
 ckpt_file = ""
+vocab_file = ""
 if lang == "id":
     from huggingface_hub import hf_hub_download, list_repo_files
     repo = "Eempostor/F5-TTS-INDO-FINETUNE-V2"
@@ -547,14 +570,18 @@ if lang == "id":
     pt_files = [f for f in files if f.endswith(".pt") or f.endswith(".safetensors")]
     if pt_files:
         ckpt_file = hf_hub_download(repo_id=repo, filename=pt_files[0])
-tts = F5TTS(ckpt_file=ckpt_file) if ckpt_file else F5TTS()
+    if "vocab.txt" in files:
+        vocab_file = hf_hub_download(repo_id=repo, filename="vocab.txt")
+tts = F5TTS(model="F5TTS_v1_Base", ckpt_file=ckpt_file, vocab_file=vocab_file) if ckpt_file else F5TTS()
 tts.infer(
     ref_file=ref_wav,
     ref_text=ref_txt,
     gen_text=text,
     file_wave=out_wav,
     speed=speed,
-    cross_fade_duration=0.18,
+    nfe_step=48,
+    cfg_strength=2.2,
+    cross_fade_duration=0.15,
     remove_silence=False,
 )
 """
@@ -578,7 +605,8 @@ text, ref_wav, lang, out_wav = sys.argv[1:5]
 cb_lang = "ms" if lang == "id" else lang
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 model = ChatterboxMultilingualTTS.from_pretrained(device=dev)
-kwargs = {"language_id": cb_lang, "exaggeration": 0.55, "cfg_weight": 0.5}
+# Balanced cfg_weight (0.46) preserves crisp pronunciation without rushing
+kwargs = {"language_id": cb_lang, "exaggeration": 0.42, "cfg_weight": 0.46}
 if ref_wav:
     kwargs["audio_prompt_path"] = ref_wav
 wav = model.generate(text, **kwargs)
@@ -591,6 +619,14 @@ ta.save(out_wav, wav.cpu(), model.sr)
         )
         if res.returncode != 0:
             raise RuntimeError(f"chatterbox failed: {res.stderr[-600:]}")
+        if abs(float(speed) - 1.0) > 0.015:
+            tmp_sp = out_wav.with_name(out_wav.stem + "_spd.wav")
+            spd = max(0.78, min(1.20, float(speed)))
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-i", str(out_wav), "-af", f"atempo={spd:.3f}", str(tmp_sp)],
+                check=True,
+            )
+            tmp_sp.replace(out_wav)
         return
 
     raise ValueError(f"Unsupported TTS engine: {engine!r}")
@@ -611,7 +647,7 @@ def synthesize_beats(
     whisper_model: str = "small",
     ref_audio: str | None = None,
     ref_text: str | None = None,
-    speed: float = 0.94,
+    speed: float | None = None,
 ) -> dict[str, Any]:
     """
     Synthesize a list of storyboard beats into one tightened 48 kHz stereo WAV and
@@ -662,7 +698,8 @@ def synthesize_beats(
 
             beat_rate = str(beat.get("rate") or rate)
             beat_pitch = str(beat.get("pitch") or pitch)
-            beat_speed = float(beat.get("speed") if beat.get("speed") is not None else speed)
+            default_speed = 0.94 if engine == "f5" else 1.0
+            beat_speed = float(beat["speed"]) if beat.get("speed") is not None else (float(speed) if speed is not None else default_speed)
 
             beat_words: list[dict[str, Any]] = []
             if engine == "edge":
@@ -687,11 +724,18 @@ def synthesize_beats(
 
             need_align = force_whisper_align or (len(beat_words) == 0)
             if need_align:
-                beat_wav = tmp_dir / f"{idx:02d}_{beat_id}_trimmed.wav"
-                _write_wav_48k_stereo(beat_wav, trimmed)
-                aligned = align_audio_faster_whisper(beat_wav, language=lang, model_size=whisper_model)
-                beat_words = aligned.get("words", [])
-                head_cut = 0.0
+                if whisper_model in ("none", "off", "skip"):
+                    beat_words = _estimate_word_timings(clean_text, beat_dur)
+                    head_cut = 0.0
+                else:
+                    beat_wav = tmp_dir / f"{idx:02d}_{beat_id}_trimmed.wav"
+                    _write_wav_48k_stereo(beat_wav, trimmed)
+                    try:
+                        aligned = align_audio_faster_whisper(beat_wav, language=lang, model_size=whisper_model)
+                        beat_words = aligned.get("words", []) or _estimate_word_timings(clean_text, beat_dur)
+                    except Exception:
+                        beat_words = _estimate_word_timings(clean_text, beat_dur)
+                    head_cut = 0.0
 
             # Map beat-local words onto the global master clock
             for w in beat_words:
@@ -782,9 +826,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_sp.add_argument("--tail-pad", type=float, default=0.25, help="Trailing pad seconds at end")
     p_sp.add_argument("--whisper-align", action="store_true", help="Force faster-whisper word alignment")
     p_sp.add_argument("--whisper-model", default="small", help="faster-whisper model size (tiny/base/small/medium)")
-    p_sp.add_argument("--ref-audio", help="Reference WAV clip (3-10s) for Tier-2 voice cloning (f5/chatterbox)")
+    p_sp.add_argument("--ref-audio", help="Reference WAV clip (5-8s raw, un-denoised) for Tier-2 voice cloning (f5/chatterbox)")
     p_sp.add_argument("--ref-text", help="Transcript of reference WAV clip (for f5-tts)")
-    p_sp.add_argument("--speed", type=float, default=0.94, help="Natural F5-TTS speaking speed (0.85-1.10, default 0.94)")
+    p_sp.add_argument("--speed", type=float, default=None, help="Speaking speed (default: 0.94 for f5, 1.0 for chatterbox)")
 
     p_al = sub.add_parser("align", help="Align any WAV/MP3 voiceover to millisecond words.json via faster-whisper.")
     p_al.add_argument("--audio", required=True, help="Input audio path")
@@ -795,16 +839,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("presets", help="List built-in Indonesian & English voice presets.")
 
-    p_prof = sub.add_parser("profile", help="Manage reusable named voice clone / narrator profiles.")
+    p_prof = sub.add_parser("profile", help="Manage reusable named voice clone / narrator profiles (~/.kinearc/voices/).")
     psub = p_prof.add_subparsers(dest="profile_cmd", required=True)
-    p_ps = psub.add_parser("save", help="Save a named voice profile under voices/<name>/.")
+    p_ps = psub.add_parser("save", help="Save a named voice profile outside Git under ~/.kinearc/voices/<name>/.")
     p_ps.add_argument("--name", required=True, help="Profile slug (e.g. host_id, narrator_en)")
-    p_ps.add_argument("--engine", choices=("edge", "kokoro", "f5", "chatterbox"), default="f5")
+    p_ps.add_argument("--engine", choices=("auto", "edge", "kokoro", "f5", "chatterbox"), default="auto", help="Engine (auto -> f5 for id, chatterbox for en)")
     p_ps.add_argument("--lang", choices=("id", "en"), default="id")
     p_ps.add_argument("--voice", help="Preset or voice ID fallback")
-    p_ps.add_argument("--ref-audio", help="Reference WAV/MP3 clip for voice cloning")
+    p_ps.add_argument("--ref-audio", help="5-8s raw (un-denoised) reference WAV/MP3 clip for voice cloning")
     p_ps.add_argument("--ref-text", help="Exact reference transcript for F5-TTS")
-    p_ps.add_argument("--rate", default="+6%")
+    p_ps.add_argument("--rate", default="-1%")
     p_ps.add_argument("--pitch", default="+0Hz")
     p_ps.add_argument("--notes", default="")
     psub.add_parser("list", help="List all saved named voice profiles.")

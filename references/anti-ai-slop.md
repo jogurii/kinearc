@@ -1,5 +1,7 @@
 # Anti-AI-Slop Visual & Tactile Audio Craft Directive (`kinearc` v3.0)
 
+> **Scope:** Pair this guide with `references/design-system.md` (the v5.0 3-Gate workflow & Asset Sourcing Ladder). This document specifically covers **WebGL2 product-promo archetypes (`assets/craft/kinearc-gl3d.js`)** and **declarative `@cue` tactile foley (`kinearc_cli.py autocue`)**.
+
 AI-generated motion graphics fail when they fall back on programmer-art defaults: sterile indigo/mint neon gradients, synthwave perspective floor grids, repetitive centered cards, unlit 3D polygons, dense unreadable developer dashboards, and dead or noisy synthetic beeps.
 
 Every scene authored with `kinearc` MUST obey this directive so the output looks and sounds indistinguishable from top human motion-design houses (Apple Keynotes, Google Gemini launches, Linear, Stripe, Teenage Engineering).

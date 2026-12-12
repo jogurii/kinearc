@@ -57,8 +57,11 @@ python "<skill_dir>/scripts/audio_mix.py" mix \
 | `--bgm` | optional | Background music track (auto-looped to video length). |
 | `--sfx` | optional | Path to `cues.json` (`[{"file", "time", "volume"}]`). |
 | `--out` | required | Output `.mp4` (or `.wav`/`.m4a`/`.aac` if no `--video`). |
-| `--voice_vol`, `--bgm_vol`, `--video_vol` | `1.0`, `0.35`, `1.0` | Linear gain multipliers per bus. |
+| `--voice_vol`, `--bgm_vol`, `--sfx_vol`, `--video_vol` | `1.0`, `0.35`, `1.0`, `1.0` | Linear gain multipliers per bus. |
 | `--fade_out` | `1.5` | Seconds of smooth BGM fade-out at video end. |
+| `--voice-polish` | `false` | AI-vocoder & broadcast post-clean on narration (`85Hz–11.2kHz` band, gentle `afftdn`, soft noise gate in pauses, warm EQ & vocal compression). |
+| `--sfx-duck` | `false` | Sidechain-duck the SFX bus slightly under narration so speech always stays front-and-center. |
+| `--loudnorm` | `false` | Final EBU R128 mastering (`-14 LUFS`, True Peak `-1.0 dBFS`, `LRA 7`). |
 | `--keep_video_audio` | `false` | Preserve and mix original audio track from `--video`. |
 
 ---
