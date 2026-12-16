@@ -35,13 +35,14 @@ Stop at the first rung that produces an authentic, cohesive asset:
 - **Check environment once:** `python scripts/kinearc_cli.py doctor --strict`
 - **Cloning or matching a reference clip?** Run CV & audio analysis first (`references/video-cloning.md`):
   `extract_full_motion.py` → `track_objects.py` → `measure_shapes_colors.py` → `extract_audio_style.py` → write measured numbers into `STYLE.md`.
+- **Borrowing visual taste from a website, poster, UI screenshot, or video (not 1:1 CV cloning)?** Optionally run `extract-taste` (and `refine-taste` for owner iterations in the browser) to measure exact palette shares, type scale, radii, and timing into `taste/<slug>/` before locking `STYLE.md`.
 - **Creating a new video?** Pick **one** profile from `references/styles/` and a pacing mode (`human-explainer`, `fast-shorts`, or `cinematic`):
   - `references/styles/editorial-ui-data.md` — Swiss/Neo-Brutalist UI, charts & data stories
   - `references/styles/illustrated-explainer.md` — Real PNG/SVG illustrations + 60fps lip-synced cutout puppet
   - `references/styles/clipper-talking-head.md` — Real 9:16 speaker footage + clean drop-shadow captions (`kinearc face`)
   - `references/styles/hybrid-face-coded.md` — Real speaker footage + floating/fullscreen coded UI cutaways (`kinearc face --mode hybrid`)
   - `references/styles/3d-breakdown-and-map.md` — Real `.glb` exploded hardware teardowns & cartographic route maps
-- Write `BRIEF.md`, `STYLE.md`, and `STORYBOARD.md` and confirm with the owner (**Gate 1**).
+- Write `BRIEF.md`, `STYLE.md`, and `STORYBOARD.md` and confirm with the owner (**Gate 1**). When creative choices are open (hook angle, visual metaphor, title, palette, pacing twist), run the `antialgorithm` skill first (including its `moves.py` anti-repeat check) so the concept avoids generic AI explainer defaults.
 
 ### Phase 1: Assets & Style Frames (Gate 2)
 - Gather or prep real visual assets following the Asset Sourcing Ladder (`kinearc media cutout`, `kinearc face prepare`, `kinearc asset3d`, or Blender `--eevee`).
@@ -60,6 +61,7 @@ Stop at the first rung that produces an authentic, cohesive asset:
 - **Final Render & Packaging:**
   - `python scripts/kinearc_cli.py render --project kinearc.project.json --out out/final.mp4 [--scale 2] --json-progress` (WebCodecs/CDP 1080p/4K 60fps + automatic voice-first `audio_mix.py` muxing with `--voice-polish --sfx-duck --loudnorm`).
   - Verify final streams & loudness (`ffprobe` + `ebur128`, target `-14 LUFS`, True Peak `<= -1.0 dBFS`), generate grid-safe cover (`kinearc cover`) and multi-platform copy (`kinearc publish`).
+  - **External NLE / After Effects Captions:** If the owner wants unburned captions to edit in After Effects instead of `kinearc`'s baked `editorial-clean` captions, hand `words.json` to the `captions` skill to render separate `captions_green.mp4` / `captions_alpha.mov` clips with Shorts safe-zone ink checks.
 
 ---
 
@@ -79,6 +81,22 @@ Load **only** the guide that owns your current step:
 | 3D Scenes (WebGL2 / Three.js / Headless Blender) | `references/3d.md` |
 | Interactive Scroll/Web Timelines & Ad Craft | `references/web-interactive.md`, `references/ad-craft.md` |
 | Optional External Engines | `references/remotion.md`, `references/motion-canvas.md`, `references/manim.md`, `references/ffmpeg.md` |
+
+## Cross-Skill Handoffs (Avoid Overlap)
+
+Use these companion skills when a step or format belongs to them instead of rebuilding it inside `kinearc`:
+
+| Need | Skill |
+| :--- | :--- |
+| Anti-cliche hooks, concepts, titles, visual metaphors (Gate 1) | `antialgorithm` |
+| Narrative script beats, dialogue, and scene pacing | `screenplay-and-scene-writing` (then `humanizer` for EN or `anti-ai-writer` for ID prose polish) |
+| Film-director shot list, lens grammar, and AI video prompts | `shot-director` |
+| Easing curves, choreography, and Disney motion principles | `motion-design` |
+| Separate green-screen / ProRes 4444 alpha captions for After Effects | `captions` (consumes `words.json`) |
+| Interactive offline 3D CAD / conceptual explainer ("how does X work?") | `visualize` |
+| Rotatable fake-3D pixel-art props or turntables | `sprite-stacking` |
+| Dedicated vertical cartoon 2D-in-3D Remotion story shorts (Formula B/C) | `cartoon-3d-short` |
+| Dedicated Minecraft EN+ID formula short scripts or Remotion fiction | `minecraft-shorts`, `minecraft-story` |
 
 ---
 
