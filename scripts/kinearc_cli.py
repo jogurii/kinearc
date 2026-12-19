@@ -50,6 +50,7 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "bgm": ("bgm_forge.py", "bgm_forge", "Copyright-free procedural mood BGM loops & local AI music bridge (Stable Audio / ACE-Step)"),
     "cover": ("cover_forge.py", "cover_forge", "Auto-generate bold grid-safe TikTok/Shorts/Reels cover thumbnails from rendered MP4s"),
     "trend": ("trend_radar.py", "trend_radar", "Live trend scanner (ID + Global) and viral reference video DNA analyzer"),
+    "grade": ("grade_forge.py", "grade_forge", "Colour grading: look JSON -> .cube LUT, FFmpeg apply, reference colour match"),
     "asset3d": ("asset3d_forge.py", "asset3d_forge", "Auto 3D .glb prop generator (TripoSR/Hunyuan3D + procedural clay) & WebGL2 orbit scenes"),
     "audit": ("retention_audit.py", "retention_audit", "Pre-render retention critic & anti-AI-slop QA gate (0-100 score + fix list)"),
     "publish": ("publish_pack.py", "publish_pack", "Auto-generate TikTok, Instagram Reels & YouTube Shorts titles, captions, hashtags & pinned comment bait"),
@@ -569,6 +570,10 @@ def cmd_stills(args: argparse.Namespace) -> int:
         "--scale",
         str(scale_val),
     ]
+    for flag in ("width", "height"):
+        val = getattr(args, flag, None)
+        if val is not None:
+            cmd += [f"--{flag}", str(int(_require_finite_number(val, flag, allow_zero=False)))]
     return _run_streaming_node(cmd, _engine_env(), stream_stdout=False)
 
 
@@ -652,6 +657,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_stills.add_argument("--out_dir", default=".kinearc_analysis/stills", help="Directory to save still PNGs")
     p_stills.add_argument("--times", required=True, help="Comma-separated timestamps in seconds (e.g. 0,1.25,2.5)")
     p_stills.add_argument("--scale", type=float, default=1.0, help="Resolution scale factor (default: 1)")
+    p_stills.add_argument("--width", type=int, default=None, help="Logical width for a standalone .html scene (default 1920; 1080 for 9:16)")
+    p_stills.add_argument("--height", type=int, default=None, help="Logical height for a standalone .html scene (default 1080; 1920 for 9:16)")
     p_stills.set_defaults(func=cmd_stills)
 
     for cmd_name, (_, _, help_text) in PASSTHROUGH_SCRIPTS.items():

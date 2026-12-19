@@ -36,6 +36,7 @@ EXPECTED_SCRIPTS = {
     "extract_audio_style.py",
     "extract_full_motion.py",
     "face_hybrid_forge.py",
+    "grade_forge.py",
     "kinearc_cli.py",
     "kinearc_ui.py",
     "measure_shapes_colors.py",

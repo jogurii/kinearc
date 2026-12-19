@@ -2,6 +2,18 @@
 
 All notable changes to `kinearc` are documented in this file.
 
+## Unreleased
+
+### Color grading with shared LUT looks
+- `assets/craft/kinearc-grade.js` is a finishing pass for Three.js scenes. It takes the linear HDR frame after motion-blur accumulation and applies chromatic aberration, halation, ACES tone mapping, a 3D LUT (`.cube`), vignette, per-frame grain and dither. Three.js comes from the scene's import map and is not bundled.
+- New `grade` subcommand (`scripts/grade_forge.py`): `build` bakes a look JSON into a 33³ `.cube`, `apply` grades any MP4 or PNG with FFmpeg `lut3d`, `match` builds a LUT that moves a render toward a reference video's CIELAB mean and spread, `stats` reports those numbers, `selftest` checks the math.
+- Four original looks in `assets/looks/`: `netral`, `kabut-dingin`, `bleach-bypass`, `film-hangat`.
+- `references/grading.md` covers the look format, the browser pass, picking a grade at Gate 2, reference matching and the verification checks. `references/3d.md` gains section 2b: a cinematic Three.js shot with sub-frame motion blur, a blurred wet-road reflector, fog and a car rig.
+- Measured on a 1080×1920 test shot: the browser and FFmpeg paths agree to about 51 dB PSNR, and 150 frames with 10 blur samples each render in about 8 s on an RTX 3060 Ti.
+
+### Fixes
+- `kinearc stills` accepts `--width` and `--height`, so 9:16 `.html` scenes no longer render at the 1920×1080 default.
+
 ## v5.1.0 — 2026-12-12
 
 ### Gate 4 and smoother owner picks

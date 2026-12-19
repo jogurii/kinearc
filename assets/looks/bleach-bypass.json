@@ -1,0 +1,22 @@
+{
+  "name": "Bleach Bypass",
+  "color": {
+    "temperature": -0.05,
+    "contrast": 1.45,
+    "pivot": 0.42,
+    "saturation": 0.45,
+    "cdl": {
+      "slope": [
+        1.02,
+        1.02,
+        1.04
+      ]
+    },
+    "highlight_rolloff": 0.03
+  },
+  "optics": {
+    "vignette": 0.35,
+    "grain": 0.035,
+    "chromatic": 0.0015
+  }
+}

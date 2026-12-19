@@ -91,7 +91,7 @@ kinearc/
 │   ├── build_sfx_pack.py             # Multi-style modal/waveguide SFX & remaker (`sfx-pack`)
 │   ├── extract_audio_style.py        # Universal reference audio analyzer, stem slicer & remaker (`extract-audio`)
 │   └── ui/                           # Zero-build browser ES modules (index.html, styles.css, *.js)
-├── assets/                           # Bundled SFX pack (`sfx/`) & DOM/SVG/WebGL2 runtimes (`craft/`)
+├── assets/                           # Bundled SFX pack (`sfx/`), grading looks (`looks/`) & DOM/SVG/WebGL2 runtimes (`craft/`)
 ├── examples/                         # Offline WebGL2 3D promo, interactive tutorial & shorts showcases
 ├── references/                       # Unified design system, 5 modular style profiles (`styles/`), engine & pipeline guides
 ├── tests/                            # Pytest unit, API, engine E2E & headless UI test suites
@@ -195,6 +195,7 @@ See [references/kinearc-engine.md](references/kinearc-engine.md) for the full `k
 | Native WebCodecs/CDP 4K Engine & `kinearc.project.json` Contract | [references/kinearc-engine.md](references/kinearc-engine.md) |
 | Shorts Pipeline, Voice Cloning (`~/.kinearc/voices/`), BGM & Hybrid 3D | [references/shorts-pipeline.md](references/shorts-pipeline.md) |
 | 5-Stage 1:1 Video Cloning & Verification Protocol | [references/video-cloning.md](references/video-cloning.md) |
+| Color Grading, `.cube` LUT Looks (`kinearc grade`) & Reference Color Match | [references/grading.md](references/grading.md) |
 | Interactive Web Motion (`ScrollTrigger`, WAAPI & `seek(t)`) | [references/web-interactive.md](references/web-interactive.md) |
 | Deterministic 3D Workflows (WebGL2/Three, Remotion Three, Manim, Blender) | [references/3d.md](references/3d.md) |
 | Ad Direction, Storytelling & Safe Zones | [references/ad-craft.md](references/ad-craft.md) |

@@ -1,6 +1,6 @@
 ---
 name: kinearc
-description: Deterministic programmatic 4K 60fps video production, anti-AI-slop editorial motion graphics, talking-head/hybrid editing, and 1:1 CV video cloning toolkit (`kinearc` v5.1). Pairs an owner-approved 4-phase workflow (Brief/Style -> Real Assets & Style Frames -> Voice-First Audio Audition -> Render & QA) with Chromium WebCodecs/CDP rendering (`engine/render.mjs`), HTML/CSS+SVG motion & real-asset puppet animation (`assets/craft/kinearc-stage-dom.js`), 5-stage CV motion capture, local AI audio/voice/3D bridge, and an interactive 60fps Workbench (`scripts/kinearc_ui.py`).
+description: Deterministic programmatic 4K 60fps video production, anti-AI-slop editorial motion graphics, talking-head/hybrid editing, and 1:1 CV video cloning toolkit (`kinearc` v5.1). Pairs an owner-approved 4-phase workflow (Brief/Style -> Real Assets & Style Frames -> Voice-First Audio Audition -> Render & QA) with Chromium WebCodecs/CDP rendering (`engine/render.mjs`), HTML/CSS+SVG motion & real-asset puppet animation (`assets/craft/kinearc-stage-dom.js`), 5-stage CV motion capture, color grading with shared .cube LUT looks for browser and FFmpeg (`grade`), local AI audio/voice/3D bridge, and an interactive 60fps Workbench (`scripts/kinearc_ui.py`).
 ---
 
 # `kinearc` (v5.1) — Anti-Slop 4K Video Production, Hybrid Editing & 1:1 Motion Cloning
@@ -46,7 +46,7 @@ Stop at the first rung that produces an authentic, cohesive asset:
 
 ### Phase 1: Assets & Style Frames (Gate 2)
 - Gather or prep real visual assets following the Asset Sourcing Ladder (`kinearc media cutout`, `kinearc face prepare`, `kinearc asset3d`, or Blender `--eevee`).
-- Render 2–3 single-frame hero stills (`python scripts/kinearc_cli.py stills --scene kinearc.project.json --times 2.0 --out_dir out/styleframes`) and visually inspect them. Confirm the winning look with the owner (**Gate 2**).
+- Render 2–3 single-frame hero stills (`python scripts/kinearc_cli.py stills --scene kinearc.project.json --times 2.0 --out_dir out/styleframes`) and visually inspect them. Confirm the winning look with the owner (**Gate 2**). When the look is open, render the same frames with 2–3 grades from `assets/looks/` (or a `grade match` against the reference) and let the owner pick the grade as its own layer (`references/grading.md`).
 
 ### Phase 2: Voice-First Audio, BGM & Scene-Matched SFX (Gate 3)
 - **Narration (Hero at `-14 LUFS`):** Use user recordings, optional personal voice profiles stored outside Git in `~/.kinearc/voices/` (`kinearc voice profile save|add-mood` → `profile:<name>:<mood>`; `--engine auto` selects `f5` F5-TTS-INDO-V2 for Indonesian and `chatterbox` for English; keep reference clips 5–8s raw/un-denoised and clean output with `--voice-polish`), or calm Edge TTS (`rate: "-1%"`, `beat_gap: 0.34–0.40s`). Compile via `kinearc storyboard compile` to emit `words.json`, `captions.json`, `timeline.json`, and 60fps `voice_envelope.json`.
@@ -58,6 +58,7 @@ Stop at the first rung that produces an authentic, cohesive asset:
 - **Pre-render QA Gate:**
   1. Render 1 still per scene (`kinearc stills`) and inspect every frame directly for overlap, contrast, and platform HUD clearance.
   2. Run `python scripts/kinearc_cli.py audit --timeline timeline.json --profile human-explainer` (or `fast-shorts` / `cinematic`).
+- **Grade:** Three.js scenes grade in the browser through `assets/craft/kinearc-grade.js` before encode. DOM scenes, footage and Blender plates grade after render with `python scripts/kinearc_cli.py grade apply <look.json> in.mp4 out.mp4`. Both read the same `.cube`.
 - **Final Render & Packaging:**
   - `python scripts/kinearc_cli.py render --project kinearc.project.json --out out/final.mp4 [--scale 2] --json-progress` (WebCodecs/CDP 1080p/4K 60fps + automatic voice-first `audio_mix.py` muxing with `--voice-polish --sfx-duck --loudnorm`).
   - Verify final streams & loudness (`ffprobe` + `ebur128`, target `-14 LUFS`, True Peak `<= -1.0 dBFS`), generate grid-safe cover (`kinearc cover`) and multi-platform copy (`kinearc publish`).
@@ -78,7 +79,8 @@ Load **only** the guide that owns your current step:
 | 1:1 Video-to-Code CV Motion Cloning (`extract` / `track` / `verify`) | `references/video-cloning.md` |
 | Audio Mixing, Sidechain Ducking & Screen Footage | `references/audio-and-footage.md` |
 | Live Trend Research & Viral Reference Deconstruction | `references/trend-research.md` |
-| 3D Scenes (WebGL2 / Three.js / Headless Blender) | `references/3d.md` |
+| 3D Scenes (WebGL2 / Three.js / Headless Blender), cinematic Three.js shots | `references/3d.md` |
+| Color Grading, LUT Looks, Halation/Grain, Reference Color Match | `references/grading.md` |
 | Interactive Scroll/Web Timelines & Ad Craft | `references/web-interactive.md`, `references/ad-craft.md` |
 | Optional External Engines | `references/remotion.md`, `references/motion-canvas.md`, `references/manim.md`, `references/ffmpeg.md` |
 
