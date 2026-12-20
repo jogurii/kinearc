@@ -16,6 +16,9 @@ Every scene authored with `kinearc` MUST obey this directive so the output looks
 4. **Banned Fake Sci-Fi Telemetry:** Never plaster fake HUD corner brackets (`[ ]`) and `SYS // READY // 60 FPS` boilerplate onto every scene.
 5. **Banned Silent UI Action:** Never animate a keystroke, button click, slider drag, card snap, or scene transition without a micro-timed tactile sound cue.
 6. **NO Crowded Developer Dashboards (Negative Space Law):** Never dump tiny `12px` monospace codec flags, JSON braces, shader uniforms, or 15 badges per slide in promos or general tutorials. Keep **60–75% open Negative Space** with **one clear visual idea and 2–6 readable words per moment** so non-technical humans understand every frame effortlessly.
+7. **Banned Procedural Synth Audio Slop:** NEVER write Python/NumPy sine-wave or noise DSP scripts to fake BGM or SFX. BGM MUST come from `kinearc bgm acestep` (`ACE-Step-1.5`) or verified real/CC0 recordings; SFX MUST come from real recorded foley (`sonniss-gdc-2026` via `kinearc sfx library`) or `Stable Audio Open 1.0` (`kinearc sfx`).
+8. **Banned Detached Hand-Typed SFX Timestamps:** NEVER hand-type timestamps into `cues.json` separately from scene animation code. Drive both visual hit/impact frames and `cues.json` from the same `@cue` directives (`kinearc autocue`) or shared `EVENTS` array, matched to the physical material/action on screen.
+9. **Banned Repeated SaaS Card Templates:** NEVER repeat a "white rounded card with drop-shadow on left + bold 2-word colored headline on right over pale blue-white gradient" across consecutive scenes. Alternate visual scale, light/dark polarity, medium (full-bleed kinetic type, ComfyUI/CC0 illustration, 3D `.glb`, pixel/sprite-stack), and use continuous camera match-cuts (zoom-through, whip-pan, morph) instead of disconnected slide fades.
 
 ---
 

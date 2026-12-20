@@ -1,9 +1,9 @@
 ---
 name: kinearc
-description: Deterministic programmatic 4K 60fps video production, anti-AI-slop editorial motion graphics, talking-head/hybrid editing, and 1:1 CV video cloning toolkit (`kinearc` v5.1). Pairs an owner-approved 4-phase workflow (Brief/Style -> Real Assets & Style Frames -> Voice-First Audio Audition -> Render & QA) with Chromium WebCodecs/CDP rendering (`engine/render.mjs`), HTML/CSS+SVG motion & real-asset puppet animation (`assets/craft/kinearc-stage-dom.js`), 5-stage CV motion capture, color grading with shared .cube LUT looks for browser and FFmpeg (`grade`), local AI audio/voice/3D bridge, and an interactive 60fps Workbench (`scripts/kinearc_ui.py`).
+description: Deterministic programmatic 4K 60fps video production, anti-AI-slop editorial motion graphics, talking-head/hybrid editing, and 1:1 CV video cloning toolkit (`kinearc` v5.2). Pairs an owner-approved 4-phase workflow (Brief/Manifest -> Real Assets & Gate 2 Option Board -> Voice-First Audio Audition -> Render & Gate 4 Review) with Chromium WebCodecs/CDP rendering (`engine/render.mjs`), HTML/CSS+SVG motion & real-asset puppet animation (`assets/craft/kinearc-stage-dom.js`), 5-stage CV motion capture, color grading with shared .cube LUT looks (`grade`), local ComfyUI/3D/audio bridges (`comfy`, `forge3d`, `voice`, `bgm`, `sfx`), and an interactive 60fps Workbench (`scripts/kinearc_ui.py`).
 ---
 
-# `kinearc` (v5.1) — Anti-Slop 4K Video Production, Hybrid Editing & 1:1 Motion Cloning
+# `kinearc` (v5.3) — Anti-Slop 4K Video Production, Hybrid Editing & 1:1 Motion Cloning
 
 `kinearc` is a deterministic video engineering and motion-cloning skill built around **zero external npm dependencies** and **strict human-craft discipline**. It handles:
 1. **New Video & Explainer Production (9:16 & 16:9 up to 4K 60fps):** Editorial UI/data stories, illustrated cutout explainers, talking-head clippers, hybrid face+code tutorials, and real-`.glb` 3D breakdowns/maps.
@@ -16,15 +16,15 @@ description: Deterministic programmatic 4K 60fps video production, anti-AI-slop 
 
 Never rush from a prompt straight into a finished full-length render. `kinearc` produces **options**; the owner picks every creative decision across **4 mandatory gates** (details in `references/design-system.md`):
 
-- **Gate 1 — Brief, Storyboard & Style Lock:** Write `BRIEF.md`, `STYLE.md`, and `STORYBOARD.md` first and load **exactly ONE** style profile from `references/styles/`. Wait for owner approval before coding scenes.
-- **Gate 2 — Style Frames (Not a Full Video):** Render 2–3 single-frame hero stills (`kinearc stills`) so the owner chooses typography, palette, and composition before multi-scene coding.
+- **Gate 1 — Brief, Storyboard, Style & Manifest Lock:** Write `BRIEF.md`, `STYLE.md`, `STORYBOARD.md`, and initialize `design-manifest.json` (`kinearc manifest init <dir> --style <profile> --title "..."`). Load **exactly ONE** style profile from `references/styles/`. Follow **Consistency First**: lock one palette, font family, camera/lighting rig, and material family in `design-manifest.json` before coding scenes.
+- **Gate 2 — Style Frames & Interactive Mix Board (Not a Full Video):** Render 2–3 single-frame hero stills (`kinearc stills`) with 2–3 LUT options and present them on an interactive mix board (`kinearc board build <spec.json> --out out/gate2-board.html`) with live "Your Mix" and Copy Picks. Lock approved picks into `design-manifest.json` (`kinearc manifest lock`).
 - **Gate 3 — Interactive Audio Audition:** Present Voice, BGM, and SFX takes on an interactive listening board (`kinearc media sfx-audition` / `kinearc sfx board`, Keep/Maybe/No) before mixing into the final video. Never sneak silent placeholders or mismatched cartoon SFX into the final cut.
-- **Gate 4 — Final Review Board:** before calling a video done, show approved style frames next to the same moments of the final render, plus the checks table (audit, streams, LUFS/true peak, safe zones) and what was not verified. How to run the gates (recommendations, layered picks, Copy box, one active board) and long-project handoff/checkpoints: `references/design-system.md`.
+- **Gate 4 — Final Review Board:** before calling a video done, build a side-by-side Approved-vs-Final board (`kinearc board build` with `before_img`/`after_img`) showing approved style frames next to the same moments of the final render, plus the checks table (audit, streams, LUFS/true peak, safe zones) and what was not verified. How to run the gates and long-project handoff/checkpoints: `references/design-system.md`.
 
 ### Asset Sourcing Ladder (Zero Primitive Code Slop)
 Stop at the first rung that produces an authentic, cohesive asset:
 1. **Real / Curated:** User talking-head video, real voice recordings, authentic SVG logos/icons, CC0 illustrations, Sonniss GDC foley (`kinearc sfx library ... auto`).
-2. **Generated Media + Clean Prep:** Cohesive 2D illustrations cleaned via `kinearc media cutout in.png out.png --outline 0 --no-shadow` (CIE Lab flood-fill + edge despill) and animated via `mountPuppetLayer()`, OR real `.glb` 3D props (`kinearc asset3d` / Blender).
+2. **Generated Media + Clean Prep:** Cohesive 2D illustrations via local ComfyUI (`kinearc comfy run <workflow> --out <dir> --prompt "..."`, auto-unloads VRAM) cleaned with `kinearc media cutout in.png out.png --outline 0 --no-shadow` (CIE Lab flood-fill + edge despill) and animated via `mountPuppetLayer()`, OR real `.glb` 3D props via `kinearc forge3d` (multi-view `sheet-split` + `views-to-3d`, `mesh-clean`, `mesh-paint`, `mesh-variant`, `rig-chains`, `brick-export`/`brick-kit`) / `kinearc asset3d` / Blender.
 3. **HTML/CSS + SVG Motion (`assets/craft/kinearc-stage-dom.js`):** Use code for **layout, Chromium subpixel editorial typography, animated SVG charts/routes/callouts, UI cards, camera parallax, and smooth `0.55–0.65s` transitions** — never draw human characters, animals, or vehicles out of primitive `ctx.arc` circles or Blender spheres.
 
 ---
@@ -42,6 +42,8 @@ Stop at the first rung that produces an authentic, cohesive asset:
   - `references/styles/clipper-talking-head.md` — Real 9:16 speaker footage + clean drop-shadow captions (`kinearc face`)
   - `references/styles/hybrid-face-coded.md` — Real speaker footage + floating/fullscreen coded UI cutaways (`kinearc face --mode hybrid`)
   - `references/styles/3d-breakdown-and-map.md` — Real `.glb` exploded hardware teardowns & cartographic route maps
+  - `references/styles/brick-diorama-3d.md` — Procedural beveled brick/toy-diorama 3D sets & characters (`kinearc forge3d brick-export` / `brick-kit`)
+  - `references/styles/pixel-retro-animated.md` — Crisp animated pixel-art scenes + rotatable fake-3D `sprite-stacking` props
 - Write `BRIEF.md`, `STYLE.md`, and `STORYBOARD.md` and confirm with the owner (**Gate 1**). When creative choices are open (hook angle, visual metaphor, title, palette, pacing twist), run the `antialgorithm` skill first (including its `moves.py` anti-repeat check) so the concept avoids generic AI explainer defaults.
 
 ### Phase 1: Assets & Style Frames (Gate 2)
@@ -50,8 +52,8 @@ Stop at the first rung that produces an authentic, cohesive asset:
 
 ### Phase 2: Voice-First Audio, BGM & Scene-Matched SFX (Gate 3)
 - **Narration (Hero at `-14 LUFS`):** Use user recordings, optional personal voice profiles stored outside Git in `~/.kinearc/voices/` (`kinearc voice profile save|add-mood` → `profile:<name>:<mood>`; `--engine auto` selects `f5` F5-TTS-INDO-V2 for Indonesian and `chatterbox` for English; keep reference clips 5–8s raw/un-denoised and clean output with `--voice-polish`), or calm Edge TTS (`rate: "-1%"`, `beat_gap: 0.34–0.40s`). Compile via `kinearc storyboard compile` to emit `words.json`, `captions.json`, `timeline.json`, and 60fps `voice_envelope.json`.
-- **BGM (2–3 Instrument Rule):** Generate bespoke instrumental tracks via `kinearc bgm acestep` (strictly 2–3 instruments with distinct roles) and snap to true musical bar boundaries via `kinearc media sfx-loop raw.wav bgm_loop.wav --bpm <B> --bars <N> --preview`.
-- **SFX Strictly Below Voice:** Pick physically matched foley from Sonniss/CC0 (`kinearc sfx library ... auto`), auto-generate `@cue` foley timelines via `kinearc_cli.py autocue`, or blend recipes (`kinearc sfx layer`), keep `sfx_duck: true`, `sfx_vol: 0.65–0.75`, individual cues `0.16–0.26`, and build an interactive audition page (`kinearc media sfx-audition` / `kinearc sfx board`) for owner picks (**Gate 3**).
+- **BGM (2–3 Instrument Rule, Zero Synth Slop):** Generate bespoke instrumental tracks via `kinearc bgm acestep` (`ACE-Step-1.5`, strictly 2–3 instruments with distinct roles) or verified real/CC0 audio — **NEVER procedural NumPy/DSP synth scripts**. Snap to true musical bar boundaries via `kinearc media sfx-loop raw.wav bgm_loop.wav --bpm <B> --bars <N> --preview`.
+- **SFX Strictly Below Voice & Event-Synced:** Pick physically matched real foley from Sonniss GDC (`kinearc sfx library ... auto`) or generate locally with `Stable Audio Open 1.0` (`kinearc sfx`) — **NEVER NumPy sine/noise synth**. Emit `cues.json` directly from scene `@cue` directives (`kinearc_cli.py autocue`) so visual impact and SFX share one timestamp; keep `sfx_duck: true`, `sfx_vol: 0.65–0.75`, individual cues `0.16–0.26`, and present an interactive audition page (`kinearc media sfx-audition` / `kinearc sfx board`) for owner picks (**Gate 3**).
 
 ### Phase 3: Scene Build, Mode-Aware QA & 4K Render
 - Author deterministic `window.kinearc.seek(t)` scenes using `assets/craft/kinearc-stage-dom.js` (preferred for crisp HTML/CSS/SVG typography & real cutout puppets), `kinearc-explainer2d.js`, `kinearc-gl3d.js`, or `kinearc-glb3d.js`. Keep all copy inside `9:16` safe zone `x: [72..930]`, `y: [220..1560]` with anti-pill `editorial-clean` captions.

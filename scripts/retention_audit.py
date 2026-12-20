@@ -205,6 +205,51 @@ def audit_timeline(
                             beat=bid,
                         )
 
+    # 7. Anti-AI-slop: consecutive repeated layout check
+    prev_layout = None
+    for b in beats:
+        lay = b.get("layout") or b.get("template")
+        if lay and prev_layout and str(lay) == str(prev_layout):
+            _add(
+                "warn",
+                "REPEATED_LAYOUT",
+                f"Beat '{b.get('id')}' repeats the same layout '{lay}' as the previous beat. Vary composition/scale.",
+                8,
+                t=float(b.get("start", 0.0)),
+                beat=str(b.get("id") or ""),
+            )
+        prev_layout = lay
+
+    # 8. Anti-AI-slop audio checks (monotone SFX or custom synth scripts)
+    cues_path = tl_p.parent / "audio" / "cues.json"
+    if not cues_path.is_file():
+        cues_path = tl_p.parent / "cues.json"
+    if cues_path.is_file():
+        try:
+            cues = json.loads(cues_path.read_text(encoding="utf-8-sig"))
+            if isinstance(cues, list) and len(cues) >= 4:
+                files = [str(c.get("file", "")) for c in cues if isinstance(c, dict)]
+                counts: dict[str, int] = {}
+                for f in files:
+                    counts[f] = counts.get(f, 0) + 1
+                top_two = sum(sorted(counts.values(), reverse=True)[:2])
+                if files and (top_two / len(files)) > 0.65 and len(counts) <= 3:
+                    _add(
+                        "warn",
+                        "MONOTONE_SFX",
+                        f"cues.json repeats only {len(counts)} unique SFX across {len(files)} cues. Use varied physical foley from Sonniss/Stable Audio.",
+                        8,
+                    )
+                if any("sfx_custom" in f.replace("\\", "/") for f in files):
+                    _add(
+                        "warn",
+                        "SYNTH_AUDIO_SUSPECT",
+                        "cues.json points to 'sfx_custom/' — ensure these are real Sonniss/Stable Audio assets, not procedural NumPy synth.",
+                        10,
+                    )
+        except Exception:
+            pass
+
     grade = "A" if score >= 90 else ("B" if score >= 78 else ("C" if score >= 62 else "D"))
     passed = score >= 75 and (not strict or len(issues) == 0)
     return {
@@ -223,17 +268,49 @@ def audit_timeline(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="retention_audit.py", description="Pre-render mode-aware pacing & anti-AI-slop audit gate for kinearc timelines.")
-    parser.add_argument("--timeline", required=True, help="Path to compiled timeline.json")
+    parser.add_argument("--timeline", default=None, help="Path to compiled timeline.json")
     parser.add_argument("--profile", choices=tuple(AUDIT_PROFILES.keys()), default="fast-shorts", help="Pacing profile: fast-shorts, human-explainer, or cinematic")
     parser.add_argument("--max-hook", type=float, default=None)
     parser.add_argument("--max-stagnant", type=float, default=None)
     parser.add_argument("--max-silence", type=float, default=None)
     parser.add_argument("--strict", action="store_true", help="Exit nonzero if any warning or error is present")
+    parser.add_argument("--self-test", action="store_true", help="Run built-in anti-AI-slop audit checks")
     return parser
+
+
+def self_test() -> None:
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td)
+        tl = {
+            "duration": 10.0,
+            "beats": [
+                {"id": "b1", "start": 0.0, "end": 4.0, "layout": "split-card"},
+                {"id": "b2", "start": 4.0, "end": 10.0, "layout": "split-card"},
+            ],
+            "words": [],
+            "captions": [],
+        }
+        (p / "timeline.json").write_text(json.dumps(tl), encoding="utf-8")
+        (p / "audio").mkdir()
+        cues = [{"file": "audio/sfx_custom/beep.wav", "time": float(i), "volume": 0.2} for i in range(5)]
+        (p / "audio" / "cues.json").write_text(json.dumps(cues), encoding="utf-8")
+        res = audit_timeline(p / "timeline.json", profile="human-explainer")
+        codes = {i["code"] for i in res["issues"]}
+        assert "REPEATED_LAYOUT" in codes, codes
+        assert "MONOTONE_SFX" in codes, codes
+        assert "SYNTH_AUDIO_SUSPECT" in codes, codes
+    print(json.dumps({"ok": True, "self_test": "retention_audit passed"}))
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.self_test:
+        self_test()
+        return 0
+    if not args.timeline:
+        print(json.dumps({"ok": False, "error": "--timeline is required"}))
+        return 2
     res = audit_timeline(
         args.timeline,
         profile=args.profile,

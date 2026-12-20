@@ -55,6 +55,10 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "audit": ("retention_audit.py", "retention_audit", "Pre-render retention critic & anti-AI-slop QA gate (0-100 score + fix list)"),
     "publish": ("publish_pack.py", "publish_pack", "Auto-generate TikTok, Instagram Reels & YouTube Shorts titles, captions, hashtags & pinned comment bait"),
     "face": ("face_hybrid_forge.py", "face_hybrid_forge", "Talking-head Clipper (@raymondchins/@theresalearns) & Hybrid Face+Coded Animation (@kemal.hibatullah) pipeline"),
+    "comfy": ("comfy_bridge.py", "comfy_bridge", "Local ComfyUI API bridge (status, run workflows with auto VRAM unload)"),
+    "forge3d": ("forge3d_bridge.py", "forge3d_bridge", "3D model pipeline bridge (multi-view Hunyuan3D-2mv, mesh clean/paint/variant, auto-rig, brick-diorama .glb)"),
+    "board": ("board_forge.py", "board_forge", "Interactive HTML Gate 2/4 option mix boards & Approved-vs-Final side-by-side review"),
+    "manifest": ("manifest_forge.py", "manifest_forge", "Locked design-manifest.json manager (Consistency First single source of truth across scenes)"),
 }
 
 
