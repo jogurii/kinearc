@@ -12,7 +12,7 @@ Never generate a full rendered video blindly in one shot. `kinearc` generates **
    Write three concise markdown source-of-truth files in the project folder:
    - `BRIEF.md` (topic, target audience, duration, aspect ratio `9:16` / `16:9`, pacing profile `human-explainer` / `fast-shorts` / `cinematic`)
    - `STYLE.md` (chosen profile from `references/styles/`, 3-color palette, display/sans/mono fonts, audio key/mood — or measured directly from a user reference video via `extract_full_motion.py`, `measure_shapes_colors.py`, `extract_audio_style.py`)
-   - `STORYBOARD.md` (scene-by-scene narration, exact visual subject, camera move, and SFX intent)
+   - `STORYBOARD.md` (follow the mandatory 12-field **Director Shot Sheet** in `references/director-shot-sheet.md`: beat purpose, clean narration, voice style, set/lighting arc, `kinearc-camera.js` preset + framing, character blocking/action, secondary life/cameo, lip-sync portrait emotion, evidence/FX insert, motivated exit transition, and `"See it -> Hear it"` SFX cues; enforce the No-Repeat Scene & 30-Degree/Scale-Jump rules)
    Wait for user approval before building scenes.
 
 2. **Gate 2 — Style Frames (Before Full Multi-Scene Coding):**

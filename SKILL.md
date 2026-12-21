@@ -44,7 +44,7 @@ Stop at the first rung that produces an authentic, cohesive asset:
   - `references/styles/3d-breakdown-and-map.md` — Real `.glb` exploded hardware teardowns & cartographic route maps
   - `references/styles/brick-diorama-3d.md` — Procedural beveled brick/toy-diorama 3D sets & characters (`kinearc forge3d brick-export` / `brick-kit`)
   - `references/styles/pixel-retro-animated.md` — Crisp animated pixel-art scenes + rotatable fake-3D `sprite-stacking` props
-- Write `BRIEF.md`, `STYLE.md`, and `STORYBOARD.md` and confirm with the owner (**Gate 1**). When creative choices are open (hook angle, visual metaphor, title, palette, pacing twist), run the `antialgorithm` skill first (including its `moves.py` anti-repeat check) so the concept avoids generic AI explainer defaults.
+- Write `BRIEF.md`, `STYLE.md`, and a complete 12-field **Director Shot Sheet** in `STORYBOARD.md` (`references/director-shot-sheet.md` — locks camera presets, blocking/actions, secondary life/cameo reactions, lighting arc, evidence inserts, exit transitions, SFX cues, and No-Repeat shot variety before coding) and confirm with the owner (**Gate 1**). When creative choices are open (hook angle, visual metaphor, title, palette, pacing twist), run the `antialgorithm` skill first (including its `moves.py` anti-repeat check) so the concept avoids generic AI explainer defaults.
 
 ### Phase 1: Assets & Style Frames (Gate 2)
 - Gather or prep real visual assets following the Asset Sourcing Ladder (`kinearc media cutout`, `kinearc face prepare`, `kinearc asset3d`, or Blender `--eevee`).
@@ -77,6 +77,7 @@ Load **only** the guide that owns your current step:
 | Domain / Step | Read |
 | :--- | :--- |
 | Unified Anti-Slop Rules, 3 Gates, Asset Ladder & Audio Craft | `references/design-system.md` + `references/anti-ai-slop.md` |
+| Director Shot Sheet (12-Field Storyboard, Shot Variety & Animation Laws) | `references/director-shot-sheet.md` |
 | Motion Craft Taxonomy, 60fps Speed-Graph & Transition Grammar | `references/motion-craft-taxonomy.md` |
 | GPU/VRAM Hardware Tiers, Model Selection & 3-Tier Audio Policy | `references/hardware-tiers.md` |
 | Modular Visual Style Profiles (load 1 per project) | `references/styles/*.md` |

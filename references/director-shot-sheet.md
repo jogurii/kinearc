@@ -1,0 +1,55 @@
+# Director Shot Sheet & High-Craft Animation Standard (`kinearc`)
+
+Use this specification at **Gate 1** whenever planning a narrative short, explainer, or story video so every shot is directed on paper before any scene code is written.
+
+---
+
+## 1. The No-Repeat Scene & Shot Variety Law
+
+Viewers drop off when a video camps on the same static room and camera angle for 15 seconds while the narrator talks. Enforce these four structural rules in every storyboard:
+
+1. **High Visual Variety (No Camped Angles):** Never hold the same static camera framing + room for more than `4.5-6.0s`. Every new story beat must bring a visible change: a new camera angle, a new room/location, a visual metaphor cutaway, or a zoomed primary-source evidence insert.
+2. **Target Shot Density:**
+   - `45-60s` short: **12-18 distinct shots** (`~3.0-4.5s` average per shot).
+   - `60-95s` story short: **16-26 distinct shots** (faster `2.0-3.5s` during hook/escalation/climax; `4.5-6.0s` only on key emotional or proof beats).
+3. **30-Degree / Scale-Jump Rule (Zero Identical Back-to-Back Cuts):** Never cut from `Medium Front` to `Medium Front` in the same room. Every consecutive cut must change at least ONE of:
+   - **Shot scale** (`Wide Establishing` -> `Medium Two-Shot` -> `Over-the-Shoulder` -> `Tight Close-Up` -> `POV Insert`),
+   - **Camera angle** (`>= 30 deg` shift, e.g. front-left -> side profile -> low-angle -> high-angle), or
+   - **Set / Medium** (main room -> cutaway metaphor -> zoomed real-world proof screenshot -> new location).
+4. **Show Abstract Concepts via Cutaways:** Whenever narration mentions a process, loop, rejection, comparison, or distant event, **cut away to visualize it** instead of leaving the narrator seated in the same chair.
+
+---
+
+## 2. Mandatory 12-Field Director Shot Sheet (Gate 1 Template)
+
+Every shot in `STORYBOARD.md` (and `beats[]` in `storyboard.json`) MUST define all 12 fields before Gate 1 approval. Never write vague entries like `"character explains"` or `"camera moves"`.
+
+| # | Field | Exact Requirement |
+| :--- | :--- | :--- |
+| 1 | `shot_id` & `time_est` | Sequential ID (`S01`, `S02`, ...) + estimated window (`00:00.0-00:03.2`). |
+| 2 | `beat_purpose` | Narrative role: `Hook` / `Setup` / `Escalation` / `Proof` / `Cutaway` / `Twist` / `Payoff` / `CTA`. |
+| 3 | `narration` | Clean, human-edited spoken line (already polished via `humanizer` / `anti-ai-writer`) with `*emphasis*` words marked. |
+| 4 | `voice_style` | Natural delivery note & optional subtle expression cue (e.g. `calm conversational`, `slight dry disbelief`, `quiet beat before reveal`). Never force exaggerated cartoon acting. |
+| 5 | `set_and_lighting` | Exact room/set + lighting mood & color temperature (e.g. `Warm lounge desk lamp` -> `Cold red/blue monitor glow` -> `Dim corridor overhead`). |
+| 6 | `camera_preset_and_framing` | Exact `kinearc-camera.js` preset + shot size + motion arc (e.g. `overTheShoulder | Tight -> slowPushIn onto laptop screen`). |
+| 7 | `blocking_and_action` | Exact character placement, posture, prop interaction, and frame cycle (e.g. `Seated left of desk, hands typing 4-frame loop -> hands freeze when error pops`). |
+| 8 | `secondary_life` | What keeps the world alive: cameo/co-character reaction, background NPC motion, monitor cursor/scroll, steam, blinking server LEDs, subtle camera breath (`drift: 0.006`). |
+| 9 | `portrait_and_lipsync` | Dialogue portrait emotion (`neutral`, `curious`, `focused`, `amused`, `skeptical`, `concerned`) driven by `kinearc-puppet.js` 4-mouth lip-sync + natural blinks, OR `HIDDEN` during full-screen POV/evidence shots. |
+| 10 | `evidence_or_fx` | Optional zoomed `1.5x` real primary-source screenshot/quote (cropped clean for `360x640` mobile), kinetic highlight, subtle impact micro-shake, or depth-of-field shift. |
+| 11 | `transition_out` | Exact exit transition + duration (`cut_on_beat`, `keyhole_iris 0.65s`, `journal_page_turn 0.60s`, `camera_match_cut`, `diagonal_wipe 0.55s`) using dual-frame `bufA`/`bufB` compositing (never hard-cut to black void). |
+| 12 | `sfx_cues` | Visually motivated `"See it -> Hear it"` foley cues with relative offset & level (e.g. `+0.15s keyboard_type 0.22`, `+1.80s error_thud 0.26`), keeping room ambience at `0.04-0.05`. |
+
+---
+
+## 3. Six Animation Craft Laws (What Makes It Feel Alive)
+
+1. **Anticipation -> Velocity Snap -> Settle:** Never use flat linear interpolation (`t`) for entrances, camera dollies, or prop pops. Use `easeOutQuart`, `easeInOutCubic`, or `easeOutBack` so motion has physical weight.
+2. **Lip-Sync + Periodic Blinks (Zero Frozen Portraits):** Drive talking portraits from 60fps `voice_envelope.json` via `assets/craft/kinearc-puppet.js` (`closed`, `half`, `open`, `wide` + natural periodic eye blinks), keeping portraits grounded (no twitchy vertical bobbing).
+3. **Velocity-Gated Full-Body Sprites:** Expand lead characters to **8-12+ distinct poses** (multi-frame typing, gesturing, leaning, reacting, walking). Gate walk cycles strictly on horizontal velocity (`selectSpriteFrame`) so characters never slide or moonwalk when stopped.
+4. **Lighting & Atmosphere Arc:** Shift lighting temperature and intensity across acts to reinforce emotion instead of holding one flat lighting state from start to finish.
+5. **Anti-Flicker 3D Discipline (`kinearc-camera.js`):** Always pair `configureCleanRenderer` (`near >= 0.15`), `applyFloorAntiFlicker` (`LinearMipmapLinearFilter` + max anisotropy on 3D floors/walls while keeping `NearestFilter` on 2D pixel sprites), `configureCleanShadowLight` (`normalBias: 0.03`), and `preventZFighting` (`polygonOffset` on rugs/posters/decals).
+6. **Pre-Production Asset Derivation (Gate 1 -> Gate 2):** Immediately extract a checklist from the completed Shot Sheet listing every unique:
+   - Character poses & 4-mouth lip-sync portrait strips needed (`kinearc sprite-prep`),
+   - 3D rooms, cutaway sets, and hero props needed,
+   - Real primary-source screenshots needed (pre-cropped for `360px` phone legibility),
+   - BGM loop + exact dry tactile foley cues needed (checking `brand/CATALOG.md` first before generating anything new).

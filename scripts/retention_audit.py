@@ -179,6 +179,37 @@ def audit_timeline(
                 t=float(b.get("start", 0.0)),
                 beat=bid,
             )
+
+    # 6. Shot variety & anti-repetition check (30-degree / scale-jump rule)
+    shot_sigs: list[tuple[str, str, str, float]] = []
+    for b in beats:
+        room = str(b.get("room") or b.get("set") or "").strip().lower()
+        cam = str(b.get("camera_preset") or b.get("framing") or "").strip().lower()
+        if room or cam:
+            shot_sigs.append((room, cam, str(b.get("id") or "beat"), float(b.get("start", 0.0))))
+    for i in range(len(shot_sigs) - 1):
+        r1, c1, _, _ = shot_sigs[i]
+        r2, c2, bid2, t2 = shot_sigs[i + 1]
+        if r1 and c1 and r1 == r2 and c1 == c2:
+            _add(
+                "warn",
+                "REPETITIVE_SHOT_FRAMING",
+                f"Beat '{bid2}' repeats identical room+framing ('{r2}' / '{c2}') back-to-back. Vary shot scale, angle (>=30 deg), or cutaway.",
+                8,
+                t=t2,
+                beat=bid2,
+            )
+    if duration >= 35.0 and len(shot_sigs) >= 4:
+        unique_combos = {(r, c) for r, c, _, _ in shot_sigs}
+        min_combos = max(4, int(duration // 8.0))
+        if len(unique_combos) < min_combos:
+            _add(
+                "warn",
+                "LOW_SHOT_VARIETY",
+                f"Only {len(unique_combos)} unique (room, framing) combinations across {duration:.1f}s (target >= {min_combos} to avoid visual repetition).",
+                10,
+                t=0.0,
+            )
         for ov in ovs:
             for xk in ("x", "label_x"):
                 if xk in ov and ov[xk] is not None:

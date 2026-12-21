@@ -266,3 +266,24 @@ def test_voice_engine_gemini_tts_rest_mock(tmp_path: Path) -> None:
         assert wf.getframerate() == 24000
         assert wf.getnchannels() == 1
         assert wf.getnframes() == 2400
+
+
+def test_retention_audit_flags_repetitive_shot_framing(tmp_path: Path) -> None:
+    import retention_audit  # noqa: E402
+    tl = {
+        "duration": 42.0,
+        "beats": [
+            {"id": "S01", "start": 0.0, "end": 10.0, "duration": 10.0, "room": "lounge", "camera_preset": "medium_front"},
+            {"id": "S02", "start": 10.0, "end": 20.0, "duration": 10.0, "room": "lounge", "camera_preset": "medium_front"},
+            {"id": "S03", "start": 20.0, "end": 31.0, "duration": 11.0, "room": "lounge", "camera_preset": "medium_front"},
+            {"id": "S04", "start": 31.0, "end": 42.0, "duration": 11.0, "room": "lounge", "camera_preset": "medium_front"},
+        ],
+        "words": [],
+        "captions": [],
+    }
+    tl_file = tmp_path / "timeline.json"
+    tl_file.write_text(json.dumps(tl), encoding="utf-8")
+    report = retention_audit.audit_timeline(tl_file, profile="human-explainer")
+    codes = {i["code"] for i in report["issues"]}
+    assert "REPETITIVE_SHOT_FRAMING" in codes
+    assert "LOW_SHOT_VARIETY" in codes
