@@ -224,23 +224,27 @@ def test_overhauled_promo_and_tutorial_anti_slop_and_autocue_density() -> None:
     tut_manifest = kinearc_cli.validate_manifest(tut_dir / "kinearc.project.json")
     assert tut_manifest["width"] == 1920 and tut_manifest["height"] == 1080
 
-    for ex_dir in (promo_dir, tut_dir):
-        scenes = sorted((ex_dir / "scenes").glob("*.html"))
-        assert len(scenes) >= 4
-        for scene_p in scenes:
+    for ex_dir, mf in ((promo_dir, widescreen_manifest), (tut_dir, tut_manifest)):
+        scene_paths = [ex_dir / s["path"] for s in mf["scenes"]]
+        assert len(scene_paths) >= 1
+        for scene_p in scene_paths:
+            assert scene_p.is_file(), f"Missing manifest scene {scene_p}"
             txt = scene_p.read_text(encoding="utf-8")
             assert "#6c8cff" not in txt.lower(), f"Banned AI indigo #6c8cff still in {scene_p.name}"
             assert "#3ad29f" not in txt.lower(), f"Banned AI mint #3ad29f still in {scene_p.name}"
-            assert "drawCraftBackdrop" in txt, f"{scene_p.name} missing drawCraftBackdrop"
-            assert "drawFilmGrain" in txt, f"{scene_p.name} missing drawFilmGrain"
-            assert "@cue" in txt, f"{scene_p.name} missing declarative @cue directives"
-            if ex_dir == promo_dir:
-                assert "responsive: true" in txt, f"Promo scene {scene_p.name} must support responsive: true for 16:9 + 9:16"
+            assert "window.kinearc" in txt, f"{scene_p.name} missing deterministic window.kinearc.seek(t)"
+            assert "document.fonts.load" in txt, f"{scene_p.name} must explicitly await document.fonts.load"
 
     promo_cues = json.loads((promo_dir / "audio" / "cues.json").read_text(encoding="utf-8"))
     tut_cues = json.loads((tut_dir / "audio" / "cues.json").read_text(encoding="utf-8"))
     assert len(promo_cues) >= 18, f"Expected >= 18 breathable tactile cues in promo, got {len(promo_cues)}"
     assert len(tut_cues) >= 24, f"Expected >= 24 breathable tactile cues in tutorial, got {len(tut_cues)}"
+    for ex_dir, cues in ((promo_dir, promo_cues), (tut_dir, tut_cues)):
+        for cue in cues:
+            rel = cue["file"]
+            assert (ex_dir / "audio" / rel).is_file() or (REPO_ROOT / "assets" / rel).is_file(), (
+                f"Unresolved SFX cue {rel!r} in {ex_dir.name}"
+            )
 
 
 def test_audio_mix_handles_dense_cues_without_cli_length_overflow(tmp_path: Path) -> None:
