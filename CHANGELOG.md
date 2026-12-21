@@ -2,6 +2,27 @@
 
 All notable changes to `kinearc` are documented in this file.
 
+## v5.5.0 — 2026-12-21
+
+### Hardware-Aware Model Tiering, Anti-Flicker 3D Cameras, Lip-Sync Puppets & Asset Catalog
+- Upgraded `scripts/kinearc_cli.py` (`kinearc doctor`): auto-detects GPU name & VRAM via `nvidia-smi` (with CPU-only fallback) and classifies the host into **Tier 0 (CPU/<=4GB)**, **Tier 1 (6-8GB)**, **Tier 2 (12-16GB)**, or **Tier 3 (24GB+)** with tailored model & audio recommendations (`references/hardware-tiers.md`).
+- Updated audio sourcing policy to a flexible **3-Tier Audio Ladder**: Real Foley (Tier 1) -> Local AI Audio (Tier 2) -> Upgraded Physical-Model Synth (`kinearc sfx-pack`, Tier 3 for CPU-only machines, UI micro-clicks, and stylized retro cues; raw sine-wave beep slop remains banned).
+- Added `assets/craft/kinearc-camera.js`: deterministic cinematic Three.js shot presets (`establishingDolly`, `overTheShoulder`, `slowPushIn`, `rackFocusCut`, `povInsert`, `whipPan`, `subtleHandheld`) plus anti-flicker floor mipmap/anisotropy (`applyFloorAntiFlicker`), shadow acne bias (`configureCleanShadowLight`), and coplanar `polygonOffset` (`preventZFighting`).
+- Added `assets/craft/kinearc-puppet.js`: 60fps `voice_envelope.json`-driven 4-state talking portrait lip-sync (`closed`/`half`/`open`/`wide`), natural deterministic eye blinks, emotion beat switching, and velocity-gated multi-frame sprite selection.
+- Added `scripts/catalog_forge.py` (`kinearc catalog scan`): scans reusable brand/project audio, sprites, 3D models, fonts, and UI modules into `CATALOG.md`, `CATALOG.json`, and an interactive HTML browser with inline audio players.
+- Added `--engine gemini` (Gemini 2.5 Flash TTS REST integration with `--voice Puck` / prebuilt voices, optional `--style` delivery guidance, and `GEMINI_API_KEY` from env or `~/.kinearc/.env`) to `scripts/voice_engine.py`.
+- Added **Alignment Grid** overlay (rule-of-thirds + horizon guide) to `scripts/live_preview.py` for instant 2D-in-3D staging checks.
+
+## v5.4.0 — 2026-12-21
+
+### Pre-Render Live Preview, Clean Captions, Sprite Prep & Broadcast True-Peak Guard
+- Added `scripts/live_preview.py` (`kinearc preview`): zero-wait interactive browser player synced to fast audio-only preview tracks via `window.kinearc.seek(t)`, with Play/Pause, single-frame step, timeline scrubber, shot jump buttons, 9:16 safe-zone overlay, and a 360px Phone Check readability mode.
+- Added `scripts/align_captions.py` (`kinearc captions`): aligns clean human-edited script text onto ASR/Whisper word timestamps via `SequenceMatcher` + linear interpolation and outputs balanced 2-line sentence-clean chunks so ASR typos and broken hyphens never appear on screen.
+- Added `scripts/sprite_prep.py` (`kinearc sprite-prep`): chroma-key edge despill, vertical-projection pose isolation, and head-centroid X / foot-baseline Y anchor normalization so multi-frame 2D-in-3D sprites never twitch or squash.
+- Upgraded `scripts/audio_mix.py`: added `--duration` and `.mp3` support for ~3-second audio-only preview mixes, plus a `-1.72 dBFS` (`limit=0.82`) brickwall `alimiter` after `loudnorm` so 320kbps AAC renders stay strictly `<= -1.0 dBFS` True Peak on the first pass.
+- Fixed JS newline-escape bug in `scripts/board_forge.py` (`lines.join('\\n')`).
+- Updated `SKILL.md` and `references/` (`kinearc-engine.md`, `anti-ai-slop.md`, `styles/pixel-retro-animated.md`, `audio-and-footage.md`) with synchronous `window.ready` pre-declaration for ES modules, single-canvas direct capture fast path, true dual-frame `bufA`/`bufB` transitions, HD-2D full-res `antialias: true` + `NearestFilter` staging, "See it -> Hear it" SFX motivation, and 360px mobile readability standards.
+
 ## Unreleased
 
 ### Color grading with shared LUT looks

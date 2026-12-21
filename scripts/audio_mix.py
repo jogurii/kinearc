@@ -359,7 +359,11 @@ def cmd_mix(args):
     if not args.video and not args.out:
         raise ValueError("--out is required")
 
-    target_dur = get_duration(args.video) if args.video else None
+    dur_override = getattr(args, "duration", None)
+    if dur_override is not None and float(dur_override) > 0:
+        target_dur = float(dur_override)
+    else:
+        target_dur = get_duration(args.video) if args.video else None
     inputs = []
     filter_parts = []
     idx = 0
@@ -515,19 +519,31 @@ def cmd_mix(args):
             raise RuntimeError("No audio tracks provided to mix (specify at least --voice, --bgm, or --sfx).")
 
         out_dur_fix = f",apad=whole_dur={target_dur:.3f},atrim=0:{target_dur:.3f}" if target_dur else ""
-        loudnorm_chain = ",loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000" if getattr(args, "loudnorm", False) else ""
+        if getattr(args, "loudnorm", False):
+            # Brickwall -1.72 dBFS ceiling prevents 320k AAC inter-sample true-peak overshoot above -1.0 dBFS
+            loudnorm_chain = ",loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000"
+            limiter_stage = ",alimiter=limit=0.82:attack=1.0:release=35:level=disabled"
+        else:
+            loudnorm_chain = ""
+            limiter_stage = ",alimiter=limit=0.95"
         if len(mix_labels) == 1:
-            filter_parts.append(f"{mix_labels[0]}aformat=sample_rates=48000:channel_layouts=stereo{loudnorm_chain},alimiter=limit=0.95{out_dur_fix}[aout]")
+            filter_parts.append(f"{mix_labels[0]}aformat=sample_rates=48000:channel_layouts=stereo{loudnorm_chain}{limiter_stage}{out_dur_fix}[aout]")
         else:
             joined = "".join(mix_labels)
-            filter_parts.append(f"{joined}amix=inputs={len(mix_labels)}:duration=longest:normalize=0{loudnorm_chain},alimiter=limit=0.95{out_dur_fix}[aout]")
+            filter_parts.append(f"{joined}amix=inputs={len(mix_labels)}:duration=longest:normalize=0{loudnorm_chain}{limiter_stage}{out_dur_fix}[aout]")
 
         filter_complex = ";".join(filter_parts)
         cmd = ["ffmpeg", "-y", *inputs, "-filter_complex", filter_complex]
         if vid_idx is not None:
             cmd += ["-map", f"{vid_idx}:v:0", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", args.out]
         else:
-            cmd += ["-map", "[aout]", "-c:a", "aac" if args.out.endswith(".aac") or args.out.endswith(".m4a") else "pcm_s16le", args.out]
+            out_low = args.out.lower()
+            if out_low.endswith(".mp3"):
+                cmd += ["-map", "[aout]", "-c:a", "libmp3lame", "-q:a", "2", args.out]
+            elif out_low.endswith(".aac") or out_low.endswith(".m4a"):
+                cmd += ["-map", "[aout]", "-c:a", "aac", "-b:a", "192k", args.out]
+            else:
+                cmd += ["-map", "[aout]", "-c:a", "pcm_s16le", args.out]
 
         subprocess.run(cmd, check=True)
         print(f"[audio_mix] Mixed {len(mix_labels)} audio stream(s) ({len(sfx_items)} SFX cues) -> {args.out}")
@@ -626,6 +642,7 @@ def main():
     p_mix.add_argument("--sfx_vol", type=float, default=1.0, help="Master SFX bus gain multiplier (default 1.0)")
     p_mix.add_argument("--duck-ratio", type=float, default=6.0, help="Sidechain BGM ducking compression ratio under voice (default 6.0)")
     p_mix.add_argument("--duck-release", type=float, default=320.0, help="Sidechain BGM swell release ms during voice pauses (default 320)")
+    p_mix.add_argument("--duration", type=float, default=None, help="Explicit output duration in seconds when mixing audio-only preview tracks without --video")
 
     p_cut = sub.add_parser("cut-pauses", help="Detect and trim silent pauses from voiceover or talking-head video.")
     p_cut.add_argument("--input", required=True, help="Input audio or video file")

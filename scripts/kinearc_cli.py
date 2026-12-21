@@ -59,6 +59,10 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "forge3d": ("forge3d_bridge.py", "forge3d_bridge", "3D model pipeline bridge (multi-view Hunyuan3D-2mv, mesh clean/paint/variant, auto-rig, brick-diorama .glb)"),
     "board": ("board_forge.py", "board_forge", "Interactive HTML Gate 2/4 option mix boards & Approved-vs-Final side-by-side review"),
     "manifest": ("manifest_forge.py", "manifest_forge", "Locked design-manifest.json manager (Consistency First single source of truth across scenes)"),
+    "captions": ("align_captions.py", "align_captions", "Align clean human-edited script text to ASR word timestamps and build balanced 2-line captions"),
+    "preview": ("live_preview.py", "live_preview", "Generate zero-wait interactive live preview HTML player synced to preview audio before full MP4 render"),
+    "sprite-prep": ("sprite_prep.py", "sprite_prep", "Chroma-key despill, connected-component split, and head/foot anchor normalization for multi-frame sprites"),
+    "catalog": ("catalog_forge.py", "catalog_forge", "Scan reusable brand/project audio, sprites, and 3D assets into CATALOG.md and interactive HTML browser"),
 }
 
 
@@ -384,6 +388,85 @@ def _probe_node(which: Callable[[str], str | None] = shutil.which) -> dict[str, 
     }
 
 
+def classify_hardware_tier(vram_gb: float | None) -> dict[str, Any]:
+    """Map detected GPU VRAM (GB) into a practical kinearc model & audio tier."""
+    gb = float(vram_gb) if (vram_gb is not None and math.isfinite(vram_gb) and vram_gb > 0) else 0.0
+    if gb >= 22.0:
+        return {
+            "tier": 3,
+            "label": "Workstation GPU (24GB+ VRAM)",
+            "recommendations": {
+                "visual_2d_vfx": "Flux.1-Dev / Qwen-Image BF16, Wan 2.1 14B / HunyuanVideo B-roll & VFX, Blender Cycles OPTIX",
+                "assets_3d": "Hunyuan3D-2 high-poly + baked PBR + auto-rig",
+                "voice_tts": "Multi-speaker local F5-TTS / Chatterbox full precision, or cloud neural TTS",
+                "bgm_sfx": "Sonniss GDC real foley + ACE-Step-1.5 / YuE full stems + Stable Audio Open 1.0 (physical-model synth optional)",
+            },
+        }
+    if gb >= 11.0:
+        return {
+            "tier": 2,
+            "label": "High-End GPU (12-16GB VRAM)",
+            "recommendations": {
+                "visual_2d_vfx": "Flux.1-Dev FP8 + IP-Adapter/ControlNet, Wan 2.1 / LTX-Video VFX loops, Three.js HD-2D",
+                "assets_3d": "Hunyuan3D-2mv multi-view + PBR mesh-paint",
+                "voice_tts": "F5-TTS / Chatterbox full quality, or cloud neural TTS",
+                "bgm_sfx": "Sonniss GDC real foley + ACE-Step-1.5 multi-take + Stable Audio Open 1.0 + physical-model synth",
+            },
+        }
+    if gb >= 5.5:
+        return {
+            "tier": 1,
+            "label": "Mid-Range GPU (6-8GB VRAM)",
+            "recommendations": {
+                "visual_2d_vfx": "ComfyUI sequential unload (SDXL-Lightning / Flux Schnell-Dev Q4/FP8), Three.js HD-2D full-res",
+                "assets_3d": "TripoSR / Hunyuan3D-2mini + mesh-clean, procedural/brick .glb, sprite-stacking",
+                "voice_tts": "F5-TTS / Kokoro-82M, or cloud neural TTS (e.g. Gemini Flash TTS / Edge TTS)",
+                "bgm_sfx": "Sonniss GDC real foley + ACE-Step-1.5 (BGM) + Stable Audio Open 1.0 (dry foley) + physical-model synth (UI/retro)",
+            },
+        }
+    return {
+        "tier": 0,
+        "label": "CPU / Entry GPU (<=4GB VRAM)",
+        "recommendations": {
+            "visual_2d_vfx": "HTML/CSS+SVG motion, curated SVG/PNG cutouts, 2D pixel/sprite-stacking, or cloud image APIs",
+            "assets_3d": "Lightweight CC0/procedural .glb or sprite-stacking",
+            "voice_tts": "Edge TTS, Kokoro-82M (CPU), or cloud neural TTS",
+            "bgm_sfx": "CC0 / Sonniss foley libraries + upgraded physical-model synth (kinearc sfx-pack)",
+        },
+    }
+
+
+def probe_hardware(which: Callable[[str], str | None] = shutil.which) -> dict[str, Any]:
+    """Detect NVIDIA GPU name & VRAM via nvidia-smi with safe CPU-only fallback."""
+    gpu_name: str | None = None
+    vram_gb: float | None = None
+    nvsmi = which("nvidia-smi")
+    if nvsmi:
+        try:
+            proc = subprocess.run(
+                [nvsmi, "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
+                capture_output=True,
+                text=True,
+                timeout=4,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                first = proc.stdout.strip().splitlines()[0]
+                parts = [p.strip() for p in first.split(",")]
+                if len(parts) >= 2:
+                    gpu_name = parts[0]
+                    vram_gb = round(float(parts[1]) / 1024.0, 2)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+
+    tier_info = classify_hardware_tier(vram_gb)
+    return {
+        "gpu": gpu_name or "CPU-only / Unknown GPU",
+        "vram_gb": vram_gb if vram_gb is not None else 0.0,
+        **tier_info,
+    }
+
+
 def run_doctor() -> dict[str, Any]:
     """Probe Python CV deps, FFmpeg/FFprobe, Node.js 24+, Browser, and engine/render.mjs."""
     cv2_ver: str | None = None
@@ -428,6 +511,7 @@ def run_doctor() -> dict[str, Any]:
         and engine_ready
     )
 
+    hardware_info = probe_hardware()
     return {
         "python": py_info,
         "ffmpeg": ffmpeg_info,
@@ -435,6 +519,7 @@ def run_doctor() -> dict[str, Any]:
         "node": node_info,
         "browser": browser_info,
         "engine_ready": engine_ready,
+        "hardware": hardware_info,
         "ok": all_ok,
     }
 
@@ -545,6 +630,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         print(f"  Node.js: {node['version'] or 'not found'} (min v{node['min_major']}) -> {'OK' if node['ok'] else 'MISSING/OLD'}")
         print(f"  Browser: {report['browser']['path'] or 'not found'} -> {'OK' if report['browser']['ok'] else 'MISSING'}")
         print(f"  Engine : {ENGINE_RENDER} -> {'READY' if report['engine_ready'] else 'NOT BUILT'}")
+        hw = report.get("hardware")
+        if isinstance(hw, dict):
+            print(f"  HW Tier: Tier {hw['tier']} ({hw['label']}) | GPU: {hw['gpu']} ({hw['vram_gb']} GB)")
     if args.strict and not report["ok"]:
         return 1
     return 0

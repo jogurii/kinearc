@@ -5,7 +5,7 @@ Use this profile for 9:16 or 16:9 explainers, storytelling shorts, or product br
 ## Visual Identity
 - **Construction:** Every prop, creature, or set piece is built from consistent brick proportions and beveled edges via `kinearc forge3d brick-export` or `kinearc forge3d brick-kit` (shared panel texture, never flat un-beveled cubes).
 - **Consistency First:** Lock one brick scale, one bevel radius, one camera lens (`35-50mm` equivalent, gentle tilt-shift/diorama feel), and one lighting rig in `design-manifest.json`. New props reuse the same material family and only change their signature silhouette and accent color.
-- **Lighting & Grade:** Soft studio key light + warm rim light + grounded contact shadow on a matte diorama plinth. Default grade: `assets/looks/film-hangat.json` (or `netral.json` for bright daylight sets), offered as a separate layer on the Gate 2 option board (`kinearc board`).
+- **Lighting & Grade:** Soft key light + warm rim light + grounded contact shadow on a matte diorama plinth. Default grade: `assets/looks/film-hangat.json` (or `netral.json` for bright daylight sets), offered as a separate layer on the Gate 2 option board (`kinearc board`).
 - **Typography & Safe Zones:** Bold rounded or geometric display titles with clean dark/light separation; keep all copy inside `9:16` safe zone `x: [72..930]`, `y: [220..1560]`. Never float busy HUD badges over the hero diorama.
 
 ## Recommended Pipeline

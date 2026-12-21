@@ -80,6 +80,13 @@ Every HTML/Canvas/WebGL scene must be **100% time-driven** (never driven by `req
 3. **WebGL & Microtask Capture Rules:**
    * Initialize WebGL with `preserveDrawingBuffer: true` (e.g. `new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })`) so CDP frame capture never reads a cleared backbuffer.
    * Complete all draw calls synchronously inside `seek(t)` / `renderAt(t)` so microtask-level capture after `seek(t)` always sees the completed frame.
+4. **Synchronous `window.ready` Pre-Declaration for `<script type="module">` Scenes:**
+   * `engine/render.mjs` checks `window.kinearc.ready` / `window.ready` right after DOM load. If an ES `<script type="module">` uses top-level `await` (e.g. `await document.fonts.ready` or `await loadAssets()`) before assigning `window.ready`, `render.mjs` may start before `window.renderAt` exists and capture frame `t=0` frozen for the entire video.
+   * **Fix:** Declare `window.ready = new Promise(r => { window.__resolveReady = r; });` synchronously in a plain `<script>` BEFORE `<script type="module">`, attach `window.kinearc = { totalDuration, ready: window.ready, seek: renderAt }`, and call `window.__resolveReady()` only after all fonts, textures, and sprites finish loading.
+5. **Single-Canvas Direct Capture Fast Path (~10x Faster 60fps Renders):**
+   * When a scene mixes WebGL (Three.js) with 2D HUD overlays/captions, keep the WebGL `<canvas id="gl" style="display:none">` offscreen and composite `gl` + HUD onto one visible 2D `<canvas id="out">`. `engine/render.mjs` automatically uses its direct-canvas WebCodecs fast path instead of slow full-page CDP PNG screenshots.
+6. **True Dual-Frame Compositing Transitions (Zero Black Void):**
+   * Avoid hard cuts through flat black or static 2D overlays. Render outgoing (`bufA`) and incoming (`bufB`) shots simultaneously onto offscreen 2D canvases during the transition window (`0.55-0.75s`) and composite them with quartic/exponential curves (expanding portal mask with subtle depth dim and rim highlight, or diagonal page turn with soft cast shadow).
 
 ```html
 <!doctype html>

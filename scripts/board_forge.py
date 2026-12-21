@@ -91,7 +91,7 @@ function summaryText(){
     lines.push(g.title + ': ' + (p ? (p.code + ' - ' + p.label) : '(unpicked)'));
     if (state.comments[g.id]) lines.push('  Note: ' + state.comments[g.id]);
   }
-  return lines.join('\n');
+  return lines.join('\\n');
 }
 function renderBar(){
   const count = Object.keys(state.picks).length;

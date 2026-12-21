@@ -12,6 +12,7 @@ Supports Indonesian (`id`) and English (`en`) narration with millisecond word ti
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -19,6 +20,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 import wave
 from pathlib import Path
 from typing import Any
@@ -632,6 +635,102 @@ ta.save(out_wav, wav.cpu(), model.sr)
     raise ValueError(f"Unsupported TTS engine: {engine!r}")
 
 
+GEMINI_TTS_DEFAULT_MODEL = "gemini-2.5-flash-preview-tts"
+GEMINI_TTS_VOICES = ("Puck", "Kore", "Charon", "Fenrir", "Aoede", "Zephyr", "Orus", "Leda")
+
+
+def _resolve_gemini_api_key() -> str | None:
+    """Read GEMINI_API_KEY from environment or ~/.kinearc/.env (never prints key)."""
+    for env_key in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        val = (os.environ.get(env_key) or "").strip()
+        if val:
+            return val
+    env_file = Path.home() / ".kinearc" / ".env"
+    if env_file.is_file():
+        for raw_line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            if k.strip() in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+                val = v.strip().strip('"').strip("'")
+                if val:
+                    return val
+    return None
+
+
+def _synthesize_gemini_tts(
+    text: str,
+    voice_name: str,
+    out_wav: Path,
+    *,
+    style: str | None = None,
+    model: str = GEMINI_TTS_DEFAULT_MODEL,
+    api_key: str | None = None,
+) -> None:
+    """Synthesize natural bilingual speech via Gemini 2.5 Flash TTS REST API into a WAV file."""
+    key = api_key or _resolve_gemini_api_key()
+    if not key:
+        raise RuntimeError(
+            "GEMINI_API_KEY not found. Set GEMINI_API_KEY in environment or ~/.kinearc/.env to use `--engine gemini`."
+        )
+    # Map generic presets like id-male/en-male cleanly to Puck unless caller gave a Gemini voice name
+    resolved_voice = voice_name if voice_name in GEMINI_TTS_VOICES else (
+        voice_name if (voice_name and voice_name[0].isupper() and "-" not in voice_name) else "Puck"
+    )
+    prompt_text = f"{style.strip()}:\n{text}" if (style and style.strip()) else text
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+    body = {
+        "contents": [{"parts": [{"text": prompt_text}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {
+                    "prebuiltVoiceConfig": {"voiceName": resolved_voice}
+                }
+            },
+        },
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        err_detail = exc.read().decode("utf-8", errors="replace")[:400]
+        raise RuntimeError(f"Gemini TTS HTTP {exc.code}: {err_detail}") from exc
+
+    inline = None
+    for cand in payload.get("candidates") or []:
+        for part in (cand.get("content") or {}).get("parts") or []:
+            if isinstance(part.get("inlineData"), dict) and part["inlineData"].get("data"):
+                inline = part["inlineData"]
+                break
+        if inline:
+            break
+    if not inline:
+        raise RuntimeError("Gemini TTS response contained no inline audio data.")
+
+    audio_bytes = base64.b64decode(inline["data"])
+    mime = str(inline.get("mimeType") or "audio/L16;codec=pcm;rate=24000").lower()
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    if "wav" in mime and audio_bytes[:4] == b"RIFF":
+        out_wav.write_bytes(audio_bytes)
+        return
+
+    sr_match = re.search(r"rate=(\d+)", mime)
+    sample_rate = int(sr_match.group(1)) if sr_match else 24000
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(audio_bytes)
+
+
 def synthesize_beats(
     beats: list[dict[str, Any]],
     out_wav: str | Path,
@@ -648,6 +747,8 @@ def synthesize_beats(
     ref_audio: str | None = None,
     ref_text: str | None = None,
     speed: float | None = None,
+    style: str | None = None,
+    gemini_model: str = GEMINI_TTS_DEFAULT_MODEL,
 ) -> dict[str, Any]:
     """
     Synthesize a list of storyboard beats into one tightened 48 kHz stereo WAV and
@@ -704,6 +805,15 @@ def synthesize_beats(
             beat_words: list[dict[str, Any]] = []
             if engine == "edge":
                 beat_words = _synth_edge_single(clean_text, voice_id, raw_file, rate=beat_rate, pitch=beat_pitch)
+            elif engine == "gemini":
+                beat_style = str(beat.get("voice_style") or style or "").strip() or None
+                _synthesize_gemini_tts(
+                    clean_text,
+                    voice if engine == "gemini" else voice_id,
+                    raw_file,
+                    style=beat_style,
+                    model=gemini_model,
+                )
             else:
                 _synthesize_local_tier(
                     engine,
@@ -818,8 +928,10 @@ def build_parser() -> argparse.ArgumentParser:
     src.add_argument("--storyboard", help="Path to storyboard.json containing a `beats` array")
     p_sp.add_argument("--out", required=True, help="Output 48 kHz stereo WAV path")
     p_sp.add_argument("--words-out", help="Output words.json path (defaults to <out_stem>_words.json)")
-    p_sp.add_argument("--voice", default="id-male", help="Preset (id-male, id-female, en-male, en-female, en-uk-male) or raw voice ID")
-    p_sp.add_argument("--engine", choices=("edge", "kokoro", "f5", "chatterbox"), default="edge")
+    p_sp.add_argument("--voice", default="id-male", help="Preset (id-male, id-female, en-male, en-female, en-uk-male), Gemini voice (Puck, Kore, ...), or raw voice ID")
+    p_sp.add_argument("--engine", choices=("edge", "gemini", "kokoro", "f5", "chatterbox"), default="edge")
+    p_sp.add_argument("--style", default=None, help="Optional delivery/expression guidance for `--engine gemini` (e.g. 'Calm conversational tone')")
+    p_sp.add_argument("--gemini-model", default=GEMINI_TTS_DEFAULT_MODEL, help=f"Gemini TTS model ID (default: {GEMINI_TTS_DEFAULT_MODEL})")
     p_sp.add_argument("--rate", default="+6%", help="Edge-TTS speech rate adjustment (e.g. +6%%, +0%%)")
     p_sp.add_argument("--pitch", default="+0Hz", help="Edge-TTS pitch adjustment (e.g. -2Hz, +0Hz)")
     p_sp.add_argument("--gap", type=float, default=0.12, help="Pause seconds between storyboard beats")
@@ -843,7 +955,7 @@ def build_parser() -> argparse.ArgumentParser:
     psub = p_prof.add_subparsers(dest="profile_cmd", required=True)
     p_ps = psub.add_parser("save", help="Save a named voice profile outside Git under ~/.kinearc/voices/<name>/.")
     p_ps.add_argument("--name", required=True, help="Profile slug (e.g. host_id, narrator_en)")
-    p_ps.add_argument("--engine", choices=("auto", "edge", "kokoro", "f5", "chatterbox"), default="auto", help="Engine (auto -> f5 for id, chatterbox for en)")
+    p_ps.add_argument("--engine", choices=("auto", "edge", "gemini", "kokoro", "f5", "chatterbox"), default="auto", help="Engine (auto -> f5 for id, chatterbox for en)")
     p_ps.add_argument("--lang", choices=("id", "en"), default="id")
     p_ps.add_argument("--voice", help="Preset or voice ID fallback")
     p_ps.add_argument("--ref-audio", help="5-8s raw (un-denoised) reference WAV/MP3 clip for voice cloning")
@@ -932,6 +1044,8 @@ def main(argv: list[str] | None = None) -> int:
             ref_audio=args.ref_audio,
             ref_text=args.ref_text,
             speed=args.speed,
+            style=args.style,
+            gemini_model=args.gemini_model,
         )
         print(json.dumps(res, indent=2))
         return 0

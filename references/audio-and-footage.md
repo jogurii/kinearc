@@ -61,8 +61,15 @@ python "<skill_dir>/scripts/audio_mix.py" mix \
 | `--fade_out` | `1.5` | Seconds of smooth BGM fade-out at video end. |
 | `--voice-polish` | `false` | AI-vocoder & broadcast post-clean on narration (`85Hz–11.2kHz` band, gentle `afftdn`, soft noise gate in pauses, warm EQ & vocal compression). |
 | `--sfx-duck` | `false` | Sidechain-duck the SFX bus slightly under narration so speech always stays front-and-center. |
-| `--loudnorm` | `false` | Final EBU R128 mastering (`-14 LUFS`, True Peak `-1.0 dBFS`, `LRA 7`). |
+| `--loudnorm` | `false` | Final EBU R128 mastering (`-14 LUFS`, True Peak `<= -1.0 dBFS` enforced via `-1.72 dBFS` brickwall `alimiter` before AAC encode). |
+| `--duration` | optional | Explicit output length (seconds) when mixing fast audio-only preview tracks (`.mp3` / `.wav`) without `--video`. |
 | `--keep_video_audio` | `false` | Preserve and mix original audio track from `--video`. |
+
+### Mixing & Sound-Design Guardrails
+- **"See it -> Hear it" Motivation Rule:** Every SFX cue in `cues.json` must correspond to a visible action, camera cut, or UI event. Never sprinkle random unmotivated ticks or whooshes over still frames.
+- **Whisper-Quiet Room Ambience:** Keep continuous room-tone or ambience beds at `volume: 0.04-0.05` (roughly `-30 dB` under narration) so viewers feel space without fatigue.
+- **Local Audio AI Strengths vs Limits:** `Stable Audio Open 1.0` excels at dry tactile foley (keyboard typing, stamps, camera shutters, switches, paper wipes, footsteps) but struggles with natural human vocalizations (laughs, sighs) and shrill high-pitched chimes. Skip forced AI vocal reactions rather than shipping uncanny clips.
+- **Outro Tail & Clean Fade:** Pad the video timeline `+1.5s to +1.8s` past the last spoken word with `--fade_out 1.5` so narration and BGM resolve cleanly instead of cutting off abruptly.
 
 ---
 
