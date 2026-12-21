@@ -17,6 +17,9 @@ Viewers drop off when a video camps on the same static room and camera angle for
    - **Camera angle** (`>= 30 deg` shift, e.g. front-left -> side profile -> low-angle -> high-angle), or
    - **Set / Medium** (main room -> cutaway metaphor -> zoomed real-world proof screenshot -> new location).
 4. **Show Abstract Concepts via Cutaways:** Whenever narration mentions a process, loop, rejection, comparison, or distant event, **cut away to visualize it** instead of leaving the narrator seated in the same chair.
+5. **Hard Cuts Inside Acts, Signature Transitions Across Acts:** Do not spam slow fancy transitions (`0.65s` iris/page-turn) on every 2-second cut. Use **crisp hard cuts on the voiceover beat** for rapid shot-to-shot escalation (`1.5-3.0s`), and reserve signature dual-frame transitions (`keyhole_iris`, `journal_page_turn`, `camera_match_cut`) strictly for **Act / Location Shifts** so both pacing and transitions stay punchy.
+6. **Full-Screen In-World Artifact Inserts & Escalating Montages:** Break up 3D camera shots with crisp full-screen in-world artifacts (phone screens, official forms, support tickets, error modals, real evidence quotes) and rapid escalating counter montages (e.g. Day 1 -> Day 10 -> Day 41 shifting from neutral to urgent accent) to reset visual attention and heighten stakes.
+7. **Seamless Loop-Back Outro (Optional for Shorts/Reels):** When fitting the story, frame the final shot or camera tilt so it visually connects back to Shot 1 for an effortless rewatch loop.
 
 ---
 
