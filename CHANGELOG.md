@@ -10,7 +10,7 @@ All notable changes to `kinearc` are documented in this file.
 - Added `assets/craft/kinearc-camera.js`: deterministic cinematic Three.js shot presets (`establishingDolly`, `overTheShoulder`, `slowPushIn`, `rackFocusCut`, `povInsert`, `whipPan`, `subtleHandheld`) plus anti-flicker floor mipmap/anisotropy (`applyFloorAntiFlicker`), shadow acne bias (`configureCleanShadowLight`), and coplanar `polygonOffset` (`preventZFighting`).
 - Added `assets/craft/kinearc-puppet.js`: 60fps `voice_envelope.json`-driven 4-state talking portrait lip-sync (`closed`/`half`/`open`/`wide`), natural deterministic eye blinks, emotion beat switching, and velocity-gated multi-frame sprite selection.
 - Added `scripts/catalog_forge.py` (`kinearc catalog scan`): scans reusable brand/project audio, sprites, 3D models, fonts, and UI modules into `CATALOG.md`, `CATALOG.json`, and an interactive HTML browser with inline audio players.
-- Added `--engine gemini` (Gemini 2.5 Flash TTS REST integration with `--voice Puck` / prebuilt voices, optional `--style` delivery guidance, and `GEMINI_API_KEY` from env or `~/.kinearc/.env`) to `scripts/voice_engine.py`.
+- Added `--engine gemini` (Gemini 3.8 Flash TTS `gemini-3.8-flash-tts` REST integration with `--voice Puck` / prebuilt voices, optional `--style` delivery guidance, and `GEMINI_API_KEY` from env or `~/.kinearc/.env`) to `scripts/voice_engine.py`.
 - Added **Alignment Grid** overlay (rule-of-thirds + horizon guide) to `scripts/live_preview.py` for instant 2D-in-3D staging checks.
 
 ## v5.4.0 — 2026-12-21

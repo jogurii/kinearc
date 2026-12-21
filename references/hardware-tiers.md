@@ -15,7 +15,7 @@
 
 ### Bilingual & Tech-Term Narration Tip (Local TTS vs Free Cloud Neural TTS)
 - Local TTS models (`F5-TTS`, `Chatterbox`, `Kokoro-82M`) work well offline for single-language scripts, but often mispronounce mixed-language tech loanwords (e.g., English API/code terms inside Indonesian narration).
-- When a script mixes languages or needs natural conversational inflection, **free-tier cloud neural TTS** (such as **Gemini 2.5 Flash TTS** via a free API key, with optional style/expression guidance per beat) is often faster and cleaner across all hardware tiers (Tier 0 through Tier 3).
+- When a script mixes languages or needs natural conversational inflection, **free-tier cloud neural TTS** (such as **Gemini 3.8 Flash TTS** `gemini-3.8-flash-tts` via a free API key, with optional style/expression guidance per beat) is often faster and cleaner across all hardware tiers (Tier 0 through Tier 3).
 
 ### Sequential VRAM Discipline (Critical for Tier 1 `6-8 GB` GPUs)
 - Never keep ComfyUI, local TTS, local BGM, and Chromium WebGL loaded simultaneously on an 8 GB GPU.

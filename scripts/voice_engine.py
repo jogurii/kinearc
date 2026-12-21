@@ -635,7 +635,7 @@ ta.save(out_wav, wav.cpu(), model.sr)
     raise ValueError(f"Unsupported TTS engine: {engine!r}")
 
 
-GEMINI_TTS_DEFAULT_MODEL = "gemini-2.5-flash-preview-tts"
+GEMINI_TTS_DEFAULT_MODEL = "gemini-3.8-flash-tts"
 GEMINI_TTS_VOICES = ("Puck", "Kore", "Charon", "Fenrir", "Aoede", "Zephyr", "Orus", "Leda")
 
 
@@ -668,7 +668,7 @@ def _synthesize_gemini_tts(
     model: str = GEMINI_TTS_DEFAULT_MODEL,
     api_key: str | None = None,
 ) -> None:
-    """Synthesize natural bilingual speech via Gemini 2.5 Flash TTS REST API into a WAV file."""
+    """Synthesize natural bilingual speech via Gemini TTS REST API (default: gemini-3.8-flash-tts) into a WAV file."""
     key = api_key or _resolve_gemini_api_key()
     if not key:
         raise RuntimeError(
