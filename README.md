@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/promo-demo.webp" width="100%" alt="kinearc v3.0 16:9 Widescreen Promo: pearl editorial typing hook, 2x2 Motion / 3D / Style / Sound remix grid, dark WebGL2 crystal prism portal transition, and Watch CTA synced with tactile foley" />
+  <img src="assets/promo-demo.webp" width="100%" alt="kinearc v5.5 16:9 Showreel: full-bleed kinetic typography, editorial data story motion, real Three.js PBR desk dolly, code-to-cinema diagonal split-wipe, and clean wordmark lockup" />
 </p>
 
 <div align="center">
@@ -22,18 +22,19 @@
 
 ---
 
-Every scene in `kinearc` is deterministic, time-driven code (`window.kinearc.seek(t)`) — zero AI video diffusion models, zero wall-clock `requestAnimationFrame` drift, and zero bundler lock-in for native HTML/Canvas/WebGL2 work. Whether you are **reverse-engineering a reference video (`MotionClone` 1:1 CV mode)** or **producing anti-AI-slop 4K 60fps promos, illustrated explainers, talking-head/hybrid edits, and interactive web pages from scratch**, `kinearc v5.0` pairs an owner-approved 3-Gate workflow with full-FPS computer vision extraction, a 60 FPS multi-mode inspection workbench (`scripts/kinearc_ui.py`), voice-first audio mastering (`--voice-polish`, `--sfx-duck`, `-14 LUFS`), and a zero-dependency Node.js 24+ headless Chromium WebCodecs exporter (`engine/render.mjs`).
+Every scene in `kinearc` is deterministic, time-driven code (`window.kinearc.seek(t)`) — zero AI video diffusion drift, zero wall-clock `requestAnimationFrame` jitter, and zero bundler lock-in for native HTML/Canvas/WebGL2 work. Whether you are **reverse-engineering a reference video (`MotionClone` 1:1 CV mode)** or **producing anti-AI-slop 4K 60fps promos, HD-2D pixel worlds, illustrated explainers, talking-head/hybrid edits, and interactive web pages from scratch**, `kinearc v5.5` pairs an owner-approved 4-Gate workflow with automatic GPU/VRAM hardware tiering (`kinearc doctor`), a zero-wait Live Interactive Preview player (`kinearc preview`), script-aligned captions (`kinearc captions`), anti-flicker Three.js camera & lip-sync puppet runtimes (`kinearc-camera.js`, `kinearc-puppet.js`), voice-first audio mastering (`--voice-polish`, `--sfx-duck`, `-14 LUFS`, True Peak `<= -1.0 dBFS`), and a zero-dependency Node.js 24+ headless Chromium WebCodecs exporter (`engine/render.mjs`).
 
 ---
 
 ## What It Does
 
-* **Owner-Approved 3-Gate Anti-Slop Workflow (`SKILL.md` + `references/design-system.md` + `references/styles/`):** Never dumps a blind one-shot video. Locks `BRIEF.md` / `STYLE.md` / `STORYBOARD.md` (Gate 1), previews 2–3 single-frame hero stills (`kinearc stills`, Gate 2), and auditions Voice/BGM/SFX on an interactive Keep/Maybe/No listening board (`kinearc media sfx-audition` / `kinearc sfx board`, Gate 3).
-* **Zero-Dependency Native 4K WebCodecs Renderer (`engine/render.mjs`) & HTML/CSS+SVG Kit (`assets/craft/kinearc-stage-dom.js`):** Discovers Chrome/Edge/Chromium automatically and encodes `<canvas>`/WebGL2 scenes via `VideoEncoder` (AVC Level 5.2 / VP9) piped directly to FFmpeg, with seamless CDP PNG fallback for crisp Chromium DOM/SVG editorial typography, SVG charts/callouts, real PNG cutout lip-sync puppets (`mountPuppetLayer`), and `--scale 2` scaling up to **3840×2160 @ 60fps**.
-* **Voice-First Storyboard, Optional Personal Voice Cloning & Mastering (`scripts/voice_engine.py`, `audio_mix.py`, `media_forge.py`):** Supports Edge TTS, offline Kokoro, and optional GPU voice cloning (`f5` F5-TTS-INDO-V2 for Indonesian, `chatterbox` for English) stored privately outside Git in `~/.kinearc/voices/`, plus pure-NumPy auto-BPM musical bar-seam looping (`sfx-loop`), edge-despill cutouts (`cutout`), AI-vocoder post-clean (`--voice-polish`), sidechain BGM/SFX ducking (`--sfx-duck`), and `-14 LUFS` mastering.
+* **Owner-Approved 4-Gate Anti-Slop Workflow (`SKILL.md` + `references/design-system.md` + `references/anti-ai-slop.md`):** Never dumps a blind one-shot video. Locks `BRIEF.md` / `STYLE.md` / `STORYBOARD.md` + `design-manifest.json` (Gate 1), previews hero stills & LUT grades on an interactive mix board (`kinearc board`, Gate 2), auditions Voice/BGM/SFX (Gate 3), verifies live timing & `360px` mobile legibility (`kinearc preview`), and compares Approved vs Final side-by-side (Gate 4).
+* **Hardware-Aware Model & 3-Tier Audio Policy (`kinearc doctor` + `references/hardware-tiers.md`):** Automatically detects GPU & VRAM (`Tier 0` CPU/<=4GB through `Tier 3` 24GB+) and adapts model recommendations + 3-Tier audio sourcing (Real Foley -> Local AI -> Physical-Model Synth `kinearc sfx-pack`).
+* **Zero-Dependency Native 4K WebCodecs Renderer (`engine/render.mjs`, `v3.0` engine) & Craft Runtimes (`assets/craft/`):** Discovers Chrome/Edge/Chromium automatically and encodes `<canvas>`/WebGL2 scenes via `VideoEncoder` (AVC Level 5.2 / VP9) piped directly to FFmpeg, paired with `kinearc-stage-dom.js`, `kinearc-camera.js` (cinematic Three.js presets + anti-flicker floor/shadow/z-fighting guards), `kinearc-puppet.js` (60fps voice-envelope 4-state lip-sync & blinks), and `kinearc-grade.js` (shared `.cube` 3D LUTs).
+* **Voice-First Narration, Clean Captions & Broadcast Mastering (`voice_engine.py`, `align_captions.py`, `audio_mix.py`, `sprite_prep.py`, `catalog_forge.py`):** Supports Edge TTS, **Gemini 3.8 Flash TTS (`--engine gemini`, `Puck` + optional `--style`)**, offline Kokoro, and optional GPU voice cloning (`f5` / `chatterbox`) stored outside Git in `~/.kinearc/voices/`; maps clean human-edited scripts onto ASR timestamps (`kinearc captions`), normalizes multi-frame sprites by head-centroid X & foot-baseline Y (`kinearc sprite-prep`), indexes reusable assets (`kinearc catalog scan`), and enforces `-14 LUFS` with brickwall True Peak `<= -1.0 dBFS`.
 * **Full-FPS Computer Vision Cloning (`scripts/`):** Extracts 100% of reference frames (`extract_full_motion.py`), detects hard scene cuts (`scene_cuts.json` + `cuts/`), computes `source_loop_mae` seams, tracks dense Optical Flow & circular motion (`track_objects.py` -> `motionTracks.ts`), measures radii/colors (`measure_shapes_colors.py`), and ranks `worst_frames` MAE errors (`verify_motion_diff.py --check-loop`).
 * **Interactive 60 FPS Dual Workbench UI (`scripts/kinearc_ui.py` + `scripts/ui/`):** Inspect live HTML scenes alongside MP4 renders in **6 viewport modes** (`Live`, `Clone`, `Side-by-Side`, `Split`, `Onion`, and `4× MAE Diff`) accelerated by an in-memory multi-phase `ImageBitmap` cache, optical `2×` Pixel Loupe, platform Safe Zones (`9:16`, `16:9`, `1:1`, `Thirds`, `HUD: TikTok / Reels / Shorts`), real audio waveforms, point/box/range annotations, and one-click `/api/render` exports.
-* **Multi-Engine Creative Support:** Built-in guides route seamlessly across Native HTML/CSS/SVG & WebGL2 (`kinearc_cli.py`), **Remotion + `@remotion/three`**, **Motion Canvas**, **Manim**, **Blender Headless Python (EEVEE / Cycles OPTIX)**, and **GSAP ScrollTrigger / WAAPI**.
+* **Multi-Engine Creative Support:** Built-in guides route seamlessly across Native HTML/CSS/SVG & Three.js WebGL (`kinearc_cli.py`), **Remotion + `@remotion/three`**, **Motion Canvas**, **Manim**, **Blender Headless Python (EEVEE / Cycles OPTIX)**, and **GSAP ScrollTrigger / WAAPI**.
 
 ---
 
@@ -42,13 +43,13 @@ Every scene in `kinearc` is deterministic, time-driven code (`window.kinearc.see
 Clone the repository and preview or render both widescreen showcases directly ([examples/README.md](examples/README.md)):
 
 <p align="center">
-  <img src="assets/tutorial-demo.webp" width="100%" alt="kinearc v3.0 16:9 Widescreen Tutorial: 4-step walkthrough showing reference drop, motion & foley extraction, pearl/midnight 3D theme switcher, and split-wipe 4K export" />
+  <img src="assets/tutorial-demo.webp" width="100%" alt="kinearc v5.5 16:9 Visual Quick-Start: 4-beat walkthrough showing kinearc doctor hardware tiering, Gate 2 option board selection, live 360px phone preview, and one-command 4K render" />
 </p>
 
 | Example Project | Specs | Highlights | Launch Command |
 | :--- | :--- | :--- | :--- |
-| **[`examples/kinearc-promo-3d/`](examples/kinearc-promo-3d/)** | `13.0s` · `5` scenes · `1920×1080` (`16:9`) & `1080×1920` (`9:16`) · `@ 60fps` | Zero-dep WebGL2 chamfered crystal prism & orbital ring, pearl editorial typing hook, 2×2 remix grid, dark 3D portal transition & 26-cue auto-synced SFX mix | `python scripts/kinearc_cli.py ui --project examples/kinearc-promo-3d/kinearc.project.json` |
-| **[`examples/kinearc-tutorial/`](examples/kinearc-tutorial/)** | `18.0s` · `4` scenes · `1920×1080 @ 60fps` | Human-first 4-step walkthrough: drop any clip, extract pacing & sound feel, pick custom themes (`Pearl Violet` / `Midnight Gold` / `Warm Coral`), and compare split-wipe 4K export | `python scripts/kinearc_cli.py ui --project examples/kinearc-tutorial/kinearc.project.json` |
+| **[`examples/kinearc-promo-3d/`](examples/kinearc-promo-3d/)** | `14.0s` · `1920×1080` (`16:9`) & `1080×1920` (`9:16`) · `@ 60fps` | Full-bleed showreel: kinetic typography hook, animated editorial data story, real Three.js PBR desk dolly, code-to-cinema diagonal split-wipe & clean wordmark lockup | `python scripts/kinearc_cli.py ui --project examples/kinearc-promo-3d/kinearc.project.json` |
+| **[`examples/kinearc-tutorial/`](examples/kinearc-tutorial/)** | `14.0s` · `1920×1080 @ 60fps` | 4-beat visual quick-start: `kinearc doctor` GPU tiering, Gate 2 option board pick, live `360px` phone preview scrubbing, and `kinearc render --scale 2` 4K output | `python scripts/kinearc_cli.py ui --project examples/kinearc-tutorial/kinearc.project.json` |
 
 Render full-sound MP4s directly (widescreen 1080p/4K for GitHub/web or `9:16` vertical for social):
 

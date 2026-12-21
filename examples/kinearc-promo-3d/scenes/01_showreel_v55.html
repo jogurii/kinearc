@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kinearc v5.5 — Showreel Demo</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0b0c10; }
+  #gl { display: none; }
+  #out { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="out"></canvas>
+<script>
+  window.TOTAL = 14.0;
+  window.ready = new Promise((resolve) => { window.__resolveReady = resolve; });
+  window.kinearc = { totalDuration: 14.0, ready: window.ready, seek: () => {} };
+</script>
+<script type="module">
+import * as THREE from '../vendor/three.module.min.js';
+
+const q = new URLSearchParams(location.search);
+const rawScale = parseFloat(q.get('scale') || '');
+const S = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1;
+const W = Math.max(2, Math.round((window.innerWidth || 1920) * S));
+const H = Math.max(2, Math.round((window.innerHeight || 1080) * S));
+const LW = window.innerWidth || 1920;
+const LH = window.innerHeight || 1080;
+
+const glCanvas = document.getElementById('gl');
+const outCanvas = document.getElementById('out');
+glCanvas.width = W; glCanvas.height = H;
+outCanvas.width = W; outCanvas.height = H;
+const ctx = outCanvas.getContext('2d');
+
+const bufA = document.createElement('canvas');
+const bufB = document.createElement('canvas');
+bufA.width = LW; bufA.height = LH;
+bufB.width = LW; bufB.height = LH;
+const ctxA = bufA.getContext('2d');
+const ctxB = bufB.getContext('2d');
+
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutQuart = (t) => 1 - Math.pow(1 - clamp01(t), 4);
+const easeInOutCubic = (t) => { const u = clamp01(t); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const easeOutBack = (t) => { const u = clamp01(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+
+// --- Real Three.js PBR Architectural Desk Scene (Beats 3 & 4, NO abstract torus) ---
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f1117);
+scene.fog = new THREE.FogExp2(0x0f1117, 0.065);
+
+const camera = new THREE.PerspectiveCamera(36, W / H, 0.15, 60);
+
+// Warm architectural key + cool window fill + desk lamp point light
+const hemi = new THREE.HemisphereLight(0xdbe7ff, 0x261d17, 0.65);
+scene.add(hemi);
+
+const dirLight = new THREE.DirectionalLight(0xffe0b8, 2.2);
+dirLight.position.set(4.5, 6.2, 4.2);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.bias = -0.0005;
+dirLight.shadow.normalBias = 0.03;
+scene.add(dirLight);
+
+const lampLight = new THREE.PointLight(0xffb45c, 9.5, 11, 1.8);
+lampLight.position.set(-1.35, 1.65, -0.35);
+lampLight.castShadow = true;
+lampLight.shadow.bias = -0.0005;
+lampLight.shadow.normalBias = 0.025;
+scene.add(lampLight);
+
+// Anti-flicker procedural wood grain floor texture (LinearMipmapLinearFilter + max anisotropy)
+function makeWoodTex() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#33261d';
+  g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = i % 2 === 0 ? '#3b2c22' : '#2e221a';
+    g.fillRect(0, i * 64, 512, 62);
+    g.fillStyle = 'rgba(0,0,0,0.22)';
+    g.fillRect(0, i * 64 + 62, 512, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+const roomFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(18, 18),
+  new THREE.MeshStandardMaterial({ map: makeWoodTex(), roughness: 0.72, metalness: 0.08 })
+);
+roomFloor.rotation.x = -Math.PI / 2;
+roomFloor.position.y = 0;
+roomFloor.receiveShadow = true;
+scene.add(roomFloor);
+
+// Back architectural wall with warm acoustic wood slats
+const backWall = new THREE.Mesh(
+  new THREE.PlaneGeometry(14, 7),
+  new THREE.MeshStandardMaterial({ color: 0x171a22, roughness: 0.88 })
+);
+backWall.position.set(0, 3.5, -2.4);
+backWall.receiveShadow = true;
+scene.add(backWall);
+
+const slatMat = new THREE.MeshStandardMaterial({ color: 0x5c422e, roughness: 0.62 });
+for (let i = -8; i <= 8; i++) {
+  const slat = new THREE.Mesh(new THREE.BoxGeometry(0.14, 5.2, 0.08), slatMat);
+  slat.position.set(i * 0.28, 2.6, -2.32);
+  slat.castShadow = true;
+  slat.receiveShadow = true;
+  scene.add(slat);
+}
+
+// Detailed multi-part walnut desk (top + beveled trim + 4 tapered legs)
+const deskGroup = new THREE.Group();
+scene.add(deskGroup);
+const walnutMat = new THREE.MeshStandardMaterial({ color: 0x6b4b34, roughness: 0.45, metalness: 0.08 });
+const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.32, metalness: 0.82 });
+
+const deskTop = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.11, 1.45), walnutMat);
+deskTop.position.set(0, 0.96, -0.4);
+deskTop.castShadow = true;
+deskTop.receiveShadow = true;
+deskGroup.add(deskTop);
+
+for (const lx of [-1.52, 1.52]) {
+  for (const lz of [-0.98, 0.18]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.026, 0.94, 16), steelMat);
+    leg.position.set(lx, 0.47, lz);
+    leg.castShadow = true;
+    deskGroup.add(leg);
+  }
+}
+
+// Animated glowing ultrawide monitor with live motion timeline canvas
+const screenCanvas = document.createElement('canvas');
+screenCanvas.width = 640; screenCanvas.height = 360;
+const sctx = screenCanvas.getContext('2d');
+const screenTex = new THREE.CanvasTexture(screenCanvas);
+screenTex.minFilter = THREE.LinearFilter;
+
+function updateMonitorScreen(t) {
+  sctx.fillStyle = '#0e1118';
+  sctx.fillRect(0, 0, 640, 360);
+  // Warm timeline tracks
+  const colors = ['#e63946', '#f5b971', '#38bdf8', '#2ec4b6'];
+  for (let r = 0; r < 4; r++) {
+    sctx.fillStyle = 'rgba(255,255,255,0.06)';
+    sctx.fillRect(36, 56 + r * 58, 568, 38);
+    sctx.fillStyle = colors[r];
+    const x0 = 56 + r * 48 + Math.sin(t * 1.4 + r) * 18;
+    const w = 180 + (r % 2) * 90;
+    sctx.fillRect(x0, 62 + r * 58, w, 26);
+  }
+  // Live playhead sweeping
+  const ph = 42 + ((t * 110) % 556);
+  sctx.fillStyle = '#ffffff';
+  sctx.fillRect(ph, 36, 3, 278);
+  screenTex.needsUpdate = true;
+}
+
+const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.98, 0.06), steelMat);
+monitorFrame.position.set(0.18, 1.72, -0.78);
+monitorFrame.castShadow = true;
+deskGroup.add(monitorFrame);
+
+const monitorScreen = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.68, 0.88),
+  new THREE.MeshBasicMaterial({ map: screenTex })
+);
+monitorScreen.position.set(0.18, 1.72, -0.745);
+deskGroup.add(monitorScreen);
+
+const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.08), steelMat);
+monitorStand.position.set(0.18, 1.18, -0.82);
+deskGroup.add(monitorStand);
+const monitorFoot = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.32), steelMat);
+monitorFoot.position.set(0.18, 1.03, -0.76);
+deskGroup.add(monitorFoot);
+
+// Low-profile mechanical keyboard + ceramic mug + warm architect lamp
+const kb = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.035, 0.28), steelMat);
+kb.position.set(0.18, 1.035, -0.22);
+kb.castShadow = true;
+deskGroup.add(kb);
+
+const mugMat = new THREE.MeshStandardMaterial({ color: 0xe8dfd1, roughness: 0.25 });
+const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.19, 24), mugMat);
+mug.position.set(1.12, 1.11, -0.18);
+mug.castShadow = true;
+deskGroup.add(mug);
+
+const brassMat = new THREE.MeshStandardMaterial({ color: 0xdca452, metalness: 0.88, roughness: 0.24 });
+const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.05, 24), steelMat);
+lampBase.position.set(-1.18, 1.04, -0.58);
+deskGroup.add(lampBase);
+const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.72, 12), brassMat);
+lampStem.position.set(-1.18, 1.38, -0.58);
+lampStem.rotation.z = -0.22;
+deskGroup.add(lampStem);
+const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.22, 24), brassMat);
+lampShade.position.set(-1.02, 1.72, -0.52);
+lampShade.rotation.z = -0.35;
+deskGroup.add(lampShade);
+
+function drawFilmGrain(g, alpha = 0.026, seed = 1) {
+  g.save();
+  g.globalAlpha = alpha;
+  for (let i = 0; i < 3600; i++) {
+    const h1 = Math.sin((i + seed * 97) * 12.9898) * 43758.5453;
+    const h2 = Math.sin((i * 1.7 + seed * 43) * 78.233) * 43758.5453;
+    g.fillStyle = (i & 1) ? '#ffffff' : '#000000';
+    g.fillRect(Math.floor((h1 - Math.floor(h1)) * LW), Math.floor((h2 - Math.floor(h2)) * LH), 2, 2);
+  }
+  g.restore();
+}
+
+// --- BEAT 1 (0.0 - 2.6s): Pure Kinetic Typography (Zero corner chrome) ---
+function drawBeat1(g, localT) {
+  g.fillStyle = '#f5f2eb';
+  g.fillRect(0, 0, LW, LH);
+
+  const p1 = easeOutQuart(localT / 0.65);
+  const p2 = easeOutQuart((localT - 0.55) / 0.70);
+  const scaleOut = 1 + easeInOutCubic((localT - 1.85) / 0.75) * 0.12;
+
+  g.save();
+  g.translate(LW * 0.5, LH * 0.5);
+  g.scale(scaleOut, scaleOut);
+  g.translate(-LW * 0.5, -LH * 0.5);
+
+  // Baseline mask reveal line 1
+  const fs = Math.min(LW * 0.115, 210);
+  g.save();
+  g.beginPath(); g.rect(0, LH * 0.24, LW, fs * 1.25); g.clip();
+  g.fillStyle = '#111318';
+  g.font = `800 ${fs}px "Segoe UI", system-ui, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('Every frame.', LW * 0.5, LH * 0.38 + (1 - p1) * fs * 1.15);
+  g.restore();
+
+  // Baseline mask reveal line 2
+  g.save();
+  g.beginPath(); g.rect(0, LH * 0.49, LW, fs * 1.3); g.clip();
+  g.fillStyle = '#d9383a';
+  g.font = `italic 400 ${fs * 1.06}px "Georgia", serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('Pure code.', LW * 0.5, LH * 0.61 + (1 - p2) * fs * 1.15);
+  g.restore();
+
+  g.restore();
+  drawFilmGrain(g, 0.022, Math.floor(localT * 24));
+}
+
+// --- BEAT 2 (2.4 - 5.8s): Real Editorial Data Story Motion ---
+function drawBeat2(g, localT) {
+  g.fillStyle = '#f5f2eb';
+  g.fillRect(0, 0, LW, LH);
+
+  const zoom = 1 + easeInOutCubic((localT - 2.3) / 1.0) * 0.18;
+  g.save();
+  g.translate(LW * 0.55, LH * 0.55);
+  g.scale(zoom, zoom);
+  g.translate(-LW * 0.55, -LH * 0.55);
+
+  // Clean big metric counter (no box, no card border)
+  const val = Math.round(easeOutQuart(localT / 1.4) * 60);
+  g.fillStyle = '#111318';
+  g.font = `800 ${Math.min(LW * 0.12, 210)}px "Segoe UI", system-ui, sans-serif`;
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillText(`${val} FPS`, LW * 0.10, LH * 0.30);
+
+  // Dynamic editorial bars springing up on stagger
+  const vals = [0.28, 0.48, 0.36, 0.64, 0.55, 0.88, 0.76];
+  const baseY = LH * 0.82;
+  const maxH = LH * 0.42;
+  const barW = Math.min(LW * 0.075, 118);
+  const gap = barW * 0.38;
+  const startX = LW * 0.10;
+
+  vals.forEach((v, idx) => {
+    const p = easeOutBack((localT - idx * 0.09) / 0.65);
+    const bh = Math.max(0, v * maxH * p);
+    g.fillStyle = idx === 5 ? '#d9383a' : '#161922';
+    g.fillRect(startX + idx * (barW + gap), baseY - bh, barW, bh);
+  });
+
+  // Smooth kinetic spline curve tracing across peaks
+  const trace = easeOutQuart((localT - 0.35) / 1.3);
+  g.save();
+  g.beginPath(); g.rect(startX, 0, (vals.length * (barW + gap)) * trace, LH); g.clip();
+  g.strokeStyle = '#d9383a';
+  g.lineWidth = 6;
+  g.beginPath();
+  vals.forEach((v, idx) => {
+    const px = startX + idx * (barW + gap) + barW * 0.5;
+    const py = baseY - v * maxH - 36;
+    if (idx === 0) g.moveTo(px, py);
+    else g.lineTo(px, py);
+  });
+  g.stroke();
+  g.restore();
+
+  g.strokeStyle = '#111318';
+  g.lineWidth = 3;
+  g.beginPath(); g.moveTo(startX - 20, baseY); g.lineTo(startX + vals.length * (barW + gap), baseY); g.stroke();
+  g.restore();
+  drawFilmGrain(g, 0.022, Math.floor(localT * 24) + 10);
+}
+
+// --- BEAT 3 (5.6 - 9.2s): Real Three.js PBR Architectural Room Dolly ---
+function drawBeat3(g, localT, globalT) {
+  updateMonitorScreen(globalT);
+  const p = easeInOutCubic(localT / 3.4);
+  camera.position.set(lerp(-1.6, 0.85, p), lerp(2.15, 1.72, p), lerp(3.45, 2.25, p));
+  camera.lookAt(lerp(0.0, 0.18, p), lerp(1.38, 1.56, p), -0.65);
+  renderer.render(scene, camera);
+  g.drawImage(glCanvas, 0, 0, LW, LH);
+
+  // Subtle warm film vignette
+  const vg = g.createRadialGradient(LW * 0.5, LH * 0.5, LH * 0.32, LW * 0.5, LH * 0.5, LW * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.42)');
+  g.fillStyle = vg;
+  g.fillRect(0, 0, LW, LH);
+  drawFilmGrain(g, 0.028, Math.floor(globalT * 24) + 20);
+}
+
+// --- BEAT 4 (9.0 - 12.2s): Code-to-Cinema Diagonal Split-Wipe ---
+function drawBeat4(g, localT, globalT) {
+  // Right/Full base: live 3D scene continuing smooth orbit
+  drawBeat3(g, 3.2 + localT * 0.4, globalT);
+
+  // Left diagonal reveal: clean deterministic code + live waveform
+  const wipe = easeInOutCubic(localT / 1.15);
+  const splitTop = lerp(0, LW * 0.56, wipe);
+  const splitBot = Math.max(0, splitTop - LW * 0.14);
+
+  g.save();
+  g.beginPath();
+  g.moveTo(0, 0); g.lineTo(splitTop, 0); g.lineTo(splitBot, LH); g.lineTo(0, LH); g.closePath();
+  g.clip();
+  g.fillStyle = '#0c0e14';
+  g.fillRect(0, 0, LW, LH);
+
+  const lines = [
+    'window.kinearc.seek(t)',
+    'applyCameraPreset(cam, shot, p)',
+    'evaluateTalkingPortrait(t, env)',
+    'renderWebCodecs4K({ fps: 60 })',
+  ];
+  const cfs = Math.min(LW * 0.024, 34);
+  g.font = `600 ${cfs}px "Consolas", monospace`;
+  lines.forEach((ln, i) => {
+    const a = easeOutQuart((localT - 0.25 - i * 0.12) / 0.45);
+    g.globalAlpha = a;
+    g.fillStyle = i === 0 ? '#f5b971' : '#e8edf5';
+    g.fillText(ln, LW * 0.06, LH * 0.34 + i * cfs * 1.9);
+  });
+
+  // Live audio envelope bars cleanly below code
+  g.globalAlpha = 1;
+  for (let b = 0; b < 24; b++) {
+    const amp = 0.25 + 0.75 * Math.abs(Math.sin(globalT * 7.2 + b * 0.55));
+    const h = amp * LH * 0.09;
+    g.fillStyle = b % 5 === 0 ? '#d9383a' : '#f5b971';
+    g.fillRect(LW * 0.06 + b * 18, LH * 0.72 - h * 0.5, 10, h);
+  }
+  g.restore();
+
+  // Crisp luminous diagonal glass edge
+  g.strokeStyle = '#f5b971';
+  g.lineWidth = 4;
+  g.beginPath(); g.moveTo(splitTop, 0); g.lineTo(splitBot, LH); g.stroke();
+}
+
+// --- BEAT 5 (12.0 - 14.0s): Pure Minimalist Wordmark Lockup ---
+function drawBeat5(g, localT) {
+  g.fillStyle = '#0b0c10';
+  g.fillRect(0, 0, LW, LH);
+
+  const p = easeOutQuart(localT / 0.75);
+  const wfs = Math.min(LW * 0.115, 192);
+  g.save();
+  g.beginPath(); g.rect(0, LH * 0.32, LW, wfs * 1.3); g.clip();
+  g.fillStyle = '#f6f2ea';
+  g.font = `700 ${wfs}px "Georgia", serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('kinearc', LW * 0.5, LH * 0.47 + (1 - p) * wfs * 0.9);
+  g.restore();
+
+  const lineP = easeOutQuart((localT - 0.35) / 0.55);
+  g.fillStyle = '#e3a857';
+  const lineW = 140 * lineP;
+  g.fillRect(LW * 0.5 - lineW * 0.5, LH * 0.58, lineW, 3);
+
+  g.globalAlpha = easeOutQuart((localT - 0.50) / 0.55);
+  g.fillStyle = 'rgba(246, 242, 234, 0.72)';
+  g.font = `500 ${Math.min(LW * 0.018, 28)}px "Consolas", monospace`;
+  g.textAlign = 'center';
+  g.fillText('github.com/jogurii/kinearc', LW * 0.5, LH * 0.65);
+  g.globalAlpha = 1;
+  drawFilmGrain(g, 0.028, Math.floor(localT * 24) + 40);
+}
+
+function compositeWipe(g, fromCanvas, toCanvas, p) {
+  const k = easeInOutCubic(p);
+  g.drawImage(fromCanvas, 0, 0, LW, LH);
+  g.save();
+  g.beginPath();
+  g.rect(0, 0, LW * k, LH);
+  g.clip();
+  g.drawImage(toCanvas, 0, 0, LW, LH);
+  g.restore();
+}
+
+function renderAt(t) {
+  ctx.save();
+  ctx.scale(W / LW, H / LH);
+
+  if (t < 2.2) {
+    drawBeat1(ctx, t);
+  } else if (t < 2.75) {
+    drawBeat1(ctxA, t);
+    drawBeat2(ctxB, t - 2.2);
+    compositeWipe(ctx, bufA, bufB, (t - 2.2) / 0.55);
+  } else if (t < 5.5) {
+    drawBeat2(ctx, t - 2.2);
+  } else if (t < 6.05) {
+    drawBeat2(ctxA, t - 2.2);
+    drawBeat3(ctxB, t - 5.5, t);
+    compositeWipe(ctx, bufA, bufB, (t - 5.5) / 0.55);
+  } else if (t < 9.0) {
+    drawBeat3(ctx, t - 5.5, t);
+  } else if (t < 11.9) {
+    drawBeat4(ctx, t - 9.0, t);
+  } else if (t < 12.45) {
+    drawBeat4(ctxA, t - 9.0, t);
+    drawBeat5(ctxB, t - 11.9);
+    compositeWipe(ctx, bufA, bufB, (t - 11.9) / 0.55);
+  } else {
+    drawBeat5(ctx, t - 11.9);
+  }
+  ctx.restore();
+}
+
+window.renderAt = renderAt;
+window.kinearc.seek = renderAt;
+const initT = parseFloat(q.get('t') || '0');
+renderAt(Number.isFinite(initT) && initT >= 0 ? initT : 0);
+window.__resolveReady();
+</script>
+</body>
+</html>

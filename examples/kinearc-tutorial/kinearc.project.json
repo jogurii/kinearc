@@ -3,15 +3,13 @@
   "width": 1920,
   "height": 1080,
   "scenes": [
-    { "path": "scenes/01_drop_reference.html", "duration": 4.5 },
-    { "path": "scenes/02_extract_feel.html", "duration": 4.5 },
-    { "path": "scenes/03_retheme_3d.html", "duration": 4.5 },
-    { "path": "scenes/04_export_ready.html", "duration": 4.5 }
+    { "path": "scenes/01_quickstart_v55.html", "duration": 14.0 }
   ],
   "audio": {
     "bgm": "audio/bgm.wav",
-    "bgm_vol": 0.15,
     "sfx": "audio/cues.json",
-    "fade_out": 1.4
+    "bgm_vol": 0.40,
+    "fade_out": 1.6,
+    "loudnorm": true
   }
 }

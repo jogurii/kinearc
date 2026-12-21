@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kinearc v5.5 — 4-Beat Visual Quick-Start</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #f4f1ea; }
+  #out { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="out"></canvas>
+<script>
+const q = new URLSearchParams(location.search);
+const rawScale = parseFloat(q.get('scale') || '');
+const S = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1;
+const LW = 1920, LH = 1080;
+const canvas = document.getElementById('out');
+canvas.width = Math.round(LW * S);
+canvas.height = Math.round(LH * S);
+const ctx = canvas.getContext('2d');
+
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutQuart = (t) => 1 - Math.pow(1 - clamp01(t), 4);
+const easeInOutCubic = (t) => { const u = clamp01(t); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const easeOutBack = (t) => { const u = clamp01(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+
+function drawCursor(g, x, y, clickP = 0) {
+  g.save();
+  g.translate(x, y);
+  const sc = 1 - Math.sin(clamp01(clickP) * Math.PI) * 0.16;
+  g.scale(sc, sc);
+  if (clickP > 0 && clickP < 1) {
+    g.strokeStyle = `rgba(217, 56, 58, ${1 - clickP})`;
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, 12 + clickP * 44, 0, Math.PI * 2); g.stroke();
+  }
+  g.fillStyle = '#111318';
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(0, 0); g.lineTo(0, 42); g.lineTo(11, 32); g.lineTo(22, 46); g.lineTo(29, 42); g.lineTo(18, 28); g.lineTo(32, 28); g.closePath();
+  g.fill(); g.stroke();
+  g.restore();
+}
+
+// BEAT 1 (0.0 - 3.5s): kinearc doctor hardware tier auto-detection
+function drawBeat1(g, t) {
+  g.fillStyle = '#f4f1ea';
+  g.fillRect(0, 0, LW, LH);
+
+  const enter = easeOutQuart(t / 0.55);
+  g.save();
+  g.translate(0, (1 - enter) * 70);
+  g.globalAlpha = enter;
+
+  g.fillStyle = '#111318';
+  g.font = '700 68px "Georgia", serif';
+  g.textAlign = 'center';
+  g.fillText('1. Detect your hardware', LW * 0.5, 200);
+
+  // Clean obsidian terminal window
+  const tx = 360, ty = 290, tw = 1200, th = 500;
+  g.fillStyle = '#12151d';
+  g.beginPath(); g.roundRect(tx, ty, tw, th, 18); g.fill();
+
+  const cmd = 'python scripts/kinearc_cli.py doctor';
+  const chars = Math.floor(clamp01((t - 0.35) / 1.1) * cmd.length);
+  g.textAlign = 'left';
+  g.font = '600 32px "Consolas", monospace';
+  g.fillStyle = '#f5b971';
+  g.fillText('$ ' + cmd.slice(0, chars) + (chars < cmd.length ? '_' : ''), tx + 54, ty + 112);
+
+  if (t > 1.55) {
+    const r1 = easeOutQuart((t - 1.55) / 0.4);
+    g.globalAlpha = r1;
+    g.fillStyle = '#d4dce8';
+    g.fillText('Python · FFmpeg · Node 24 · Chromium   OK', tx + 54, ty + 205);
+  }
+  if (t > 1.95) {
+    const r2 = easeOutBack((t - 1.95) / 0.5);
+    g.globalAlpha = clamp01(r2);
+    g.fillStyle = '#1d2534';
+    g.beginPath(); g.roundRect(tx + 54, ty + 258, tw - 108, 128, 12); g.fill();
+    g.fillStyle = '#2ec4b6';
+    g.font = '700 34px "Consolas", monospace';
+    g.fillText('HW Tier 1  ·  8 GB VRAM Detected', tx + 88, ty + 318);
+    g.fillStyle = '#9fb0c7';
+    g.font = '500 24px "Segoe UI", system-ui, sans-serif';
+    g.fillText('Auto-matched: HD-2D Three.js + Gemini TTS + ACE-Step + Real Foley', tx + 88, ty + 362);
+  }
+  g.restore();
+}
+
+// BEAT 2 (3.5 - 7.0s): Gate 2 Option Board pick with smooth cursor
+function drawBeat2(g, t) {
+  g.fillStyle = '#f4f1ea';
+  g.fillRect(0, 0, LW, LH);
+
+  g.fillStyle = '#111318';
+  g.font = '700 68px "Georgia", serif';
+  g.textAlign = 'center';
+  g.fillText('2. Pick your look before rendering', LW * 0.5, 190);
+
+  const cards = [
+    { name: 'Warm Editorial', bg: '#ebe4d6', accent: '#d9383a', ink: '#14161c' },
+    { name: 'Obsidian 3D', bg: '#12151e', accent: '#f5b971', ink: '#f4f1ea' },
+    { name: 'HD-2D Pixel', bg: '#1e2233', accent: '#2ec4b6', ink: '#f4f1ea' },
+  ];
+  const cw = 420, ch = 520, gap = 56;
+  const sx = LW * 0.5 - (cw * 3 + gap * 2) * 0.5;
+  const picked = t >= 1.95;
+
+  cards.forEach((c, i) => {
+    const p = easeOutBack((t - i * 0.14) / 0.55);
+    const cx = sx + i * (cw + gap);
+    const cy = 285 + (1 - p) * 90;
+    const isSel = picked && i === 1;
+    const sc = isSel ? 1 + easeOutBack((t - 1.95) / 0.45) * 0.05 : 1;
+
+    g.save();
+    g.translate(cx + cw * 0.5, cy + ch * 0.5);
+    g.scale(sc, sc);
+    g.translate(-cw * 0.5, -ch * 0.5);
+    g.fillStyle = c.bg;
+    g.beginPath(); g.roundRect(0, 0, cw, ch, 18); g.fill();
+    g.fillStyle = c.accent;
+    g.fillRect(42, 48, 86, 10);
+    g.fillStyle = c.ink;
+    g.font = '700 40px "Georgia", serif';
+    g.textAlign = 'left';
+    g.fillText(c.name, 42, 132);
+    // Clean visual swatch bars inside card
+    g.fillStyle = c.accent;
+    g.beginPath(); g.roundRect(42, 190, cw - 84, 200, 12); g.fill();
+    if (isSel) {
+      g.strokeStyle = '#d9383a';
+      g.lineWidth = 6;
+      g.beginPath(); g.roundRect(0, 0, cw, ch, 18); g.stroke();
+    }
+    g.restore();
+  });
+
+  // Cursor gliding from bottom-right to center card and clicking at t=1.95
+  const moveP = easeInOutCubic((t - 0.85) / 0.95);
+  const curX = lerp(1420, LW * 0.5 + 30, moveP);
+  const curY = lerp(890, 560, moveP);
+  drawCursor(g, curX, curY, (t - 1.88) / 0.35);
+}
+
+// BEAT 3 (7.0 - 10.5s): Real-time Live Preview + 360px Phone Check
+function drawBeat3(g, t) {
+  g.fillStyle = '#0e1118';
+  g.fillRect(0, 0, LW, LH);
+
+  g.fillStyle = '#f4f1ea';
+  g.font = '700 64px "Georgia", serif';
+  g.textAlign = 'center';
+  g.fillText('3. Preview live at phone scale', LW * 0.5, 150);
+
+  // Clean 9:16 phone preview frame in center
+  const pw = 340, ph = 604;
+  const px = LW * 0.5 - pw * 0.5, py = 210;
+  g.fillStyle = '#181d29';
+  g.beginPath(); g.roundRect(px - 10, py - 10, pw + 20, ph + 20, 24); g.fill();
+
+  const scrub = easeInOutCubic((t - 0.4) / 2.6);
+  // Live animated scene inside phone
+  g.save();
+  g.beginPath(); g.roundRect(px, py, pw, ph, 16); g.clip();
+  const bg = g.createLinearGradient(px, py, px, py + ph);
+  bg.addColorStop(0, '#1e2438'); bg.addColorStop(1, '#101218');
+  g.fillStyle = bg; g.fillRect(px, py, pw, ph);
+  // Animated rising chart inside 9:16 viewport
+  for (let b = 0; b < 5; b++) {
+    const bh = (60 + b * 36) * (0.4 + 0.6 * scrub);
+    g.fillStyle = b === 3 ? '#f5b971' : '#38bdf8';
+    g.fillRect(px + 38 + b * 54, py + 380 - bh, 38, bh);
+  }
+  // Clean synced caption inside 9:16 safe zone
+  g.fillStyle = '#f6f2ea';
+  g.font = '700 24px "Segoe UI", system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.fillText('Readable at 360px.', px + pw * 0.5, py + 475);
+  g.restore();
+
+  // Scrubber & audio waveform below phone
+  const sx = 460, sy = 885, sw = 1000;
+  g.fillStyle = '#1c2230';
+  g.beginPath(); g.roundRect(sx, sy, sw, 14, 7); g.fill();
+  g.fillStyle = '#f5b971';
+  g.beginPath(); g.roundRect(sx, sy, sw * scrub, 14, 7); g.fill();
+  g.fillStyle = '#ffffff';
+  g.beginPath(); g.arc(sx + sw * scrub, sy + 7, 14, 0, Math.PI * 2); g.fill();
+}
+
+// BEAT 4 (10.5 - 14.0s): One-command 4K render -> clean lockup
+function drawBeat4(g, t) {
+  g.fillStyle = '#0b0c10';
+  g.fillRect(0, 0, LW, LH);
+
+  const p = easeOutQuart(t / 0.85);
+  g.fillStyle = '#f6f2ea';
+  g.font = '700 176px "Georgia", serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.globalAlpha = p;
+  g.fillText('kinearc', LW * 0.5, LH * 0.44 + (1 - p) * 40);
+
+  g.fillStyle = '#f5b971';
+  g.font = '600 34px "Consolas", monospace';
+  g.globalAlpha = easeOutQuart((t - 0.45) / 0.6);
+  g.fillText('kinearc render --scale 2   ->   4K · 60 FPS · -14 LUFS', LW * 0.5, LH * 0.62);
+  g.globalAlpha = 1;
+}
+
+function renderAt(t) {
+  ctx.save();
+  ctx.scale(S, S);
+  if (t < 3.5) drawBeat1(ctx, t);
+  else if (t < 7.0) drawBeat2(ctx, t - 3.5);
+  else if (t < 10.5) drawBeat3(ctx, t - 7.0);
+  else drawBeat4(ctx, t - 10.5);
+  ctx.restore();
+}
+
+window.TOTAL = 14.0;
+window.renderAt = renderAt;
+window.ready = Promise.resolve();
+window.kinearc = { totalDuration: 14.0, ready: window.ready, seek: renderAt };
+const initT = parseFloat(q.get('t') || '0');
+renderAt(Number.isFinite(initT) && initT >= 0 ? initT : 0);
+</script>
+</body>
+</html>
