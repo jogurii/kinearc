@@ -559,6 +559,7 @@ async function launchBrowserSession({ browserPath, timeoutMs = DEFAULT_READY_TIM
     "--disable-renderer-backgrounding",
     "--disable-dev-shm-usage",
     "--enable-webgl",
+    "--enable-unsafe-swiftshader",
     "--ignore-gpu-blocklist",
     "--mute-audio",
     "--autoplay-policy=no-user-gesture-required",
