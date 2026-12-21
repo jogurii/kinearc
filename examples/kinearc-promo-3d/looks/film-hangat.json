@@ -1,0 +1,33 @@
+{
+  "name": "Film Hangat",
+  "color": {
+    "temperature": 0.8,
+    "tint": -0.08,
+    "contrast": 1.12,
+    "pivot": 0.4,
+    "saturation": 1.0,
+    "split": {
+      "shadows": [
+        0.15,
+        0.35,
+        0.35
+      ],
+      "highlights": [
+        1.0,
+        0.72,
+        0.45
+      ],
+      "amount": 0.22
+    },
+    "fade": 0.06,
+    "highlight_rolloff": 0.04
+  },
+  "optics": {
+    "halation": 0.45,
+    "halation_threshold": 0.8,
+    "vignette": 0.3,
+    "grain": 0.045,
+    "grain_size": 1.8,
+    "chromatic": 0.0025
+  }
+}

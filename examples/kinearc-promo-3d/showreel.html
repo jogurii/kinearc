@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kinearc — The Timeline Breaks (60fps Speed-Graph Blueprint Zine + 3D)</title>
+<style>
+  @font-face {
+    font-family: 'Antonio';
+    src: url('./fonts/Antonio-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Space Grotesk';
+    src: url('./fonts/SpaceGrotesk-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Space Grotesk';
+    src: url('./fonts/SpaceGrotesk-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: url('./fonts/JetBrainsMono-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #ebe8e0; }
+  #gl { display: none; }
+  #out { display: block; width: 100vw; height: 100vh; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="out"></canvas>
+<script>
+  window.TOTAL = 28.0;
+  window.ready = new Promise((resolve) => { window.__resolveReady = resolve; });
+  window.kinearc = { totalDuration: 28.0, ready: window.ready, seek: () => {} };
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { buildStageEnvMap, createCinemaLensRig } from './scenes/hero-lens.js';
+import { createMonolithArrayRig } from './scenes/hero-monoliths.js';
+
+const q = new URLSearchParams(location.search);
+const rawScale = parseFloat(q.get('scale') || '');
+const S = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1;
+const LW = window.innerWidth || 1920;
+const LH = window.innerHeight || 1080;
+const W = Math.max(2, Math.round(LW * S));
+const H = Math.max(2, Math.round(LH * S));
+const IS_PORTRAIT = LH > LW;
+const U = IS_PORTRAIT ? W : H;
+
+// Strict 3-Ink Architectural Blueprint Palette
+const CARBON = '#090a0d';
+const COBALT = '#1646ff';
+const COBALT_BRIGHT = '#4d7cff';
+const BONE = '#ebe8e0';
+const PAPER_FLASH = '#f5f3ec';
+
+// Exact 112.0 BPM Beat Grid from Stable Audio Open BGM
+const BEAT = 0.5357;
+const T_S2 = 3.63;   // Shot 02: Collage slams
+const T_S3 = 6.85;   // Shot 03: DROP! Vertical slash liberation
+const T_S4 = 8.99;   // Shot 04: SEEK tower + whip-pan settle
+const T_S5A = 13.27; // Shot 05a: Radial tunnel
+const T_S5B = 14.34; // Shot 05b: 60fps 3D Cinema Lens
+const T_S6 = 16.48;  // Shot 06: Torn-paper Blueprint Collage + 36 Monoliths
+const T_S7 = 20.23;  // Shot 07: 4-beat escalation
+const T_S8 = 22.38;  // Shot 08: Quiet outro mic-drop
+const T_LOCK = 25.06;
+
+const glCanvas = document.getElementById('gl');
+const outCanvas = document.getElementById('out');
+glCanvas.width = W; glCanvas.height = H;
+outCanvas.width = W; outCanvas.height = H;
+const outCtx = outCanvas.getContext('2d');
+
+// Sub-frame scratch canvas for genuine 5-sample 180-deg shutter motion blur on fast whips/slams!
+const subCanvas = document.createElement('canvas');
+subCanvas.width = W; subCanvas.height = H;
+const subCtx = subCanvas.getContext('2d');
+
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const easeOutQuint = (t) => 1 - Math.pow(1 - clamp01(t), 5);
+const easeInQuart = (t) => Math.pow(clamp01(t), 4);
+const easeOutExpo = (t) => { const u = clamp01(t); return u >= 1 ? 1 : 1 - Math.pow(2, -10 * u); };
+const easeInOutExpo = (t) => {
+  const u = clamp01(t);
+  if (u === 0 || u === 1) return u;
+  return u < 0.5 ? Math.pow(2, 20 * u - 10) / 2 : (2 - Math.pow(2, -20 * u + 10)) / 2;
+};
+
+// Analytical damped spring for pro overshoot & settle
+function spring(t, { omega = 22.0, zeta = 0.54 } = {}) {
+  if (t <= 0) return 0;
+  if (t > 1.6) return 1;
+  const z = Math.min(0.98, Math.max(0.05, zeta));
+  const sq = Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * omega * t) * (Math.cos(omega * sq * t) + (z / sq) * Math.sin(omega * sq * t));
+}
+
+// Damped camera impact recoil (fires on card slams & slash!)
+function recoil(t, hitTime, amp = 10) {
+  const dt = t - hitTime;
+  if (dt < 0 || dt > 0.35) return 0;
+  return Math.sin(dt * 52.0) * Math.exp(-dt * 14.0) * amp * S;
+}
+
+// Beat pulse synced to 112 BPM grid (0.42 + k * 0.5357)
+function beatPulse(t) {
+  const phase = (((t - 0.42) / BEAT) % 1 + 1) % 1;
+  return Math.exp(-phase * 7.5);
+}
+
+// Deterministic 12fps paper grain tiles (tactile risograph boil WITHOUT lagging 60fps motion!)
+const GRAIN_TILES = Array.from({ length: 8 }, (_, idx) => {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const img = g.createImageData(256, 256);
+  let seed = 9001 + idx * 4999;
+  for (let i = 0; i < img.data.length; i += 4) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const v = (seed >>> 24) & 255;
+    img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+});
+
+function applyPaperGrain(c, t, alpha = 0.044) {
+  const fIdx = Math.abs(Math.floor(t * 12)) % GRAIN_TILES.length;
+  c.save();
+  c.globalCompositeOperation = 'overlay';
+  c.globalAlpha = alpha;
+  c.fillStyle = c.createPattern(GRAIN_TILES[fIdx], 'repeat');
+  c.fillRect(0, 0, W, H);
+  c.restore();
+}
+
+// --- Three.js 60fps 3D Stage (Strictly 3-Ink Cobalt + Bone + Carbon!) ---
+const renderer = new THREE.WebGLRenderer({
+  canvas: glCanvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true,
+});
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x090a0d);
+scene.environment = buildStageEnvMap(renderer);
+scene.environmentIntensity = 1.30;
+
+const keyLight = new THREE.SpotLight(0xf2f0ea, 138.0, 26, Math.PI * 0.44, 0.65, 1.5);
+keyLight.position.set(-2.6, 3.4, 3.4);
+keyLight.target.position.set(0, 0.76, 0);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+scene.add(keyLight, keyLight.target);
+
+const rimLight = new THREE.SpotLight(0x1646ff, 195.0, 26, Math.PI * 0.46, 0.60, 1.4);
+rimLight.position.set(3.0, 2.5, -2.8);
+rimLight.target.position.set(0, 0.76, 0);
+scene.add(rimLight, rimLight.target);
+
+const fillLight = new THREE.PointLight(0x4d7cff, 52.0, 16, 1.5);
+fillLight.position.set(2.6, 1.3, 2.5);
+scene.add(fillLight);
+scene.add(new THREE.HemisphereLight(0x3a52a8, 0x0b0c12, 0.75));
+
+const lensRig = createCinemaLensRig(scene);
+lensRig.mats.copper.color.setHex(0x2458ff);
+lensRig.mats.tally.color.setRGB(0.20, 0.45, 1.0).multiplyScalar(5.5);
+lensRig.mats.coreGlow.color.setRGB(0.88, 0.92, 1.0).multiplyScalar(3.2);
+
+const monolithRig = createMonolithArrayRig(scene);
+const camera = new THREE.PerspectiveCamera(IS_PORTRAIT ? 38 : 28, W / H, 0.15, 42);
+const lookTarget = new THREE.Vector3(0, 0.76, 0);
+
+function render3DWorld(t, mode) {
+  const distMul = IS_PORTRAIT ? 1.28 : 1.0;
+  const bp = beatPulse(t);
+  rimLight.intensity = 195.0 + bp * 65.0;
+
+  if (mode === 'monoliths') {
+    lensRig.rig.visible = false;
+    monolithRig.group.visible = true;
+    camera.fov = IS_PORTRAIT ? 44 : 34;
+    camera.updateProjectionMatrix();
+    const u = clamp01((t - T_S6) / (T_S7 - T_S6));
+    monolithRig.update(t * 0.85, 0.48 + bp * 0.18);
+    const ang = lerp(0.58, -0.08, easeInOutExpo(u * 0.85 + 0.08));
+    const rad = lerp(6.2, 4.7, easeOutQuint(u)) * distMul;
+    camera.position.set(Math.sin(ang) * rad, lerp(3.15, 2.15, u), Math.cos(ang) * rad);
+    lookTarget.set(0, 1.0, -0.2);
+    camera.lookAt(lookTarget);
+    renderer.render(scene, camera);
+    return;
+  }
+
+  lensRig.rig.visible = true;
+  monolithRig.group.visible = false;
+  camera.fov = IS_PORTRAIT ? 38 : 28;
+  camera.updateProjectionMatrix();
+  lensRig.setWireframe(mode === 'wireframe');
+  if (mode === 'wireframe') {
+    const u = clamp01((t - (T_S7 + BEAT)) / BEAT);
+    const ang = lerp(0.85, 0.15, easeOutQuint(u));
+    const rad = lerp(3.2, 3.9, easeOutQuint(u)) * distMul;
+    camera.position.set(Math.sin(ang) * rad, 1.15, Math.cos(ang) * rad);
+    camera.lookAt(0, 0.76, 0);
+    lensRig.focusRing.rotation.z = t * 6.0;
+  } else {
+    const u = clamp01((t - T_S5B) / (T_S6 - T_S5B));
+    const whipOut = easeInQuart(smoothstep(0.84, 1.0, u));
+    const ang = lerp(0.88, -0.22, easeOutQuint(u)) - whipOut * 0.65;
+    const rad = (lerp(5.2, 3.85, easeOutQuint(u)) - whipOut * 1.4) * distMul;
+    camera.position.set(Math.sin(ang) * rad, lerp(1.22, 1.50, u), Math.cos(ang) * rad);
+    camera.lookAt(0, 0.76, 0);
+    lensRig.focusRing.rotation.z = t * 3.8;
+    lensRig.apertureRing.rotation.z = -t * 1.9;
+    lensRig.setIris(0.24 + 0.70 * smoothstep(0.05, 0.85, u));
+  }
+  renderer.render(scene, camera);
+}
+
+// --- Constructivist / Zine Drawing Helpers ---
+function drawTornRectPath(c, x, y, w, h, seed = 1, jag = 10) {
+  let s = seed * 9973;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return ((s >>> 16) / 65536) - 0.5; };
+  const stepsX = Math.max(8, Math.round(w / (28 * S)));
+  const stepsY = Math.max(6, Math.round(h / (28 * S)));
+  const j = jag * S;
+  c.beginPath();
+  c.moveTo(x, y);
+  for (let i = 1; i <= stepsX; i++) c.lineTo(x + (w * i) / stepsX, y + rnd() * j);
+  for (let i = 1; i <= stepsY; i++) c.lineTo(x + w + rnd() * j, y + (h * i) / stepsY);
+  for (let i = stepsX - 1; i >= 0; i--) c.lineTo(x + (w * i) / stepsX, y + h + rnd() * j);
+  for (let i = stepsY - 1; i >= 0; i--) c.lineTo(x + rnd() * j, y + (h * i) / stepsY);
+  c.closePath();
+}
+
+// Per-Character Spring-Staggered Ultra-Condensed Tower Typography (ZERO static pop-in!)
+function drawSpringTowerText(c, text, cx, cy, fontPx, scaleX, color, localT, {
+  stagger = 0.055, omega = 22, zeta = 0.52, fromY = 0.55
+} = {}) {
+  c.save();
+  c.translate(cx, cy);
+  c.scale(scaleX, 1.0);
+  c.font = `700 ${Math.round(fontPx)}px "Antonio"`;
+  c.fillStyle = color;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  const chars = [...text];
+  const ws = chars.map((ch) => c.measureText(ch).width);
+  const totalW = ws.reduce((a, b) => a + b, 0);
+  let x = -totalW * 0.5;
+  for (let i = 0; i < chars.length; i++) {
+    const ct = localT - i * stagger;
+    const sp = spring(ct, { omega, zeta });
+    const a = clamp01(ct / 0.04);
+    if (a > 0.01) {
+      const yOff = (1 - sp) * fontPx * fromY;
+      const vel = Math.abs(1 - sp);
+      c.save();
+      c.globalAlpha = a;
+      c.translate(x + ws[i] * 0.5, yOff);
+      c.scale(1 / (1 + vel * 0.16), 1 + vel * 0.24);
+      c.fillText(chars[i], 0, 0);
+      c.restore();
+    }
+    x += ws[i];
+  }
+  c.restore();
+}
+
+function drawRegistrationMark(c, cx, cy, r, color, rot = 0) {
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(rot);
+  c.strokeStyle = color;
+  c.lineWidth = Math.max(1.5, 1.8 * S);
+  c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+  c.beginPath();
+  c.moveTo(-r * 1.65, 0); c.lineTo(r * 1.65, 0);
+  c.moveTo(0, -r * 1.65); c.lineTo(0, r * 1.65);
+  c.stroke();
+  c.fillStyle = COBALT;
+  c.beginPath(); c.arc(0, 0, r * 0.35, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+// --- Core Scene Drawer (Evaluated at ANY sub-frame time t for silky 60fps + 5x motion blur!) ---
+function drawSceneAt(c, ct) {
+  // Exact 1-Frame Paper Flash Seams (40ms @ 60fps)
+  if (
+    (ct >= T_S3 - 0.045 && ct < T_S3) ||
+    (ct >= T_S4 - 0.040 && ct < T_S4) ||
+    (ct >= T_S5B - 0.045 && ct < T_S5B) ||
+    (ct >= T_S8 - 0.045 && ct < T_S8) ||
+    (ct >= T_LOCK - 0.045 && ct < T_LOCK)
+  ) {
+    c.fillStyle = PAPER_FLASH;
+    c.fillRect(0, 0, W, H);
+    return;
+  }
+
+  // SHOT 01 (0.00 - 3.63s): Staggered Spring Timeline Entrance -> Frozen 99% Stutter -> Whip-Zoom Out!
+  if (ct < T_S2) {
+    const whipOut = easeInQuart(smoothstep(T_S2 - 0.22, T_S2, ct));
+    c.save();
+    c.fillStyle = BONE; c.fillRect(0, 0, W, H);
+    c.translate(W * 0.5, H * 0.5);
+    c.scale(1.0 + whipOut * 0.55, 1.0 + whipOut * 0.55);
+    c.translate(-W * 0.5, -H * 0.5);
+
+    const trackX = W * 0.14, trackW = W * 0.72;
+    const trackY0 = H * 0.30, gap = H * 0.068;
+    const clips = [
+      [0.02, 0.28, 0.34, 0.58, 0.64, 0.92],
+      [0.08, 0.42, 0.48, 0.78],
+      [0.00, 0.19, 0.25, 0.62, 0.68, 0.88],
+      [0.14, 0.50, 0.56, 0.95],
+      [0.05, 0.36, 0.42, 0.74],
+    ];
+
+    // Smooth playhead glides into 70%, then physically bounces/recoils on stuck beats (1.49s, 2.56s)
+    const glide = easeOutQuint(clamp01(ct / 1.15));
+    const stuckRecoil = recoil(ct, 1.49, 0.012 / S) + recoil(ct, 2.56, 0.014 / S);
+    const playU = lerp(0.18, 0.70, glide) + stuckRecoil;
+    const playX = trackX + trackW * playU;
+
+    clips.forEach((row, r) => {
+      const ty = trackY0 + r * gap;
+      const rowSp = spring(ct - r * 0.045, { omega: 18, zeta: 0.65 });
+      c.strokeStyle = 'rgba(9,10,13,0.16)';
+      c.lineWidth = 1.5 * S;
+      c.beginPath(); c.moveTo(trackX, ty + 14 * S); c.lineTo(trackX + trackW * clamp01(rowSp), ty + 14 * S); c.stroke();
+      for (let k = 0; k < row.length; k += 2) {
+        const cx = trackX + row[k] * trackW;
+        const cw = (row[k + 1] - row[k]) * trackW * clamp01(rowSp);
+        const isBlue = (r === 1 && k === 2) || (r === 3 && k === 0);
+        c.fillStyle = isBlue ? COBALT : CARBON;
+        c.fillRect(cx, ty, cw, 28 * S);
+        if (cw > 28 * S) {
+          // Live kinetic waveform ticks inside timeline clips (freezes & jitters on stuck beats!)
+          c.strokeStyle = isBlue ? 'rgba(235,232,224,0.65)' : 'rgba(22,70,255,0.65)';
+          c.lineWidth = 1.4 * S;
+          c.beginPath();
+          const bars = Math.min(28, Math.floor((cw - 32 * S) / (7 * S)));
+          for (let b = 0; b < bars; b++) {
+            const bx = cx + 28 * S + b * 7 * S;
+            const bh = (3 + Math.abs(Math.sin(b * 1.4 + r * 2.1 + (ct < 1.3 ? ct * 4.0 : 5.2))) * 8) * S;
+            c.moveTo(bx, ty + 14 * S - bh); c.lineTo(bx, ty + 14 * S + bh);
+          }
+          c.stroke();
+          c.fillStyle = BONE;
+          c.save(); c.translate(cx + 16 * S, ty + 14 * S); c.rotate(Math.PI / 4);
+          c.fillRect(-3.5 * S, -3.5 * S, 7 * S, 7 * S);
+          c.restore();
+        }
+      }
+    });
+
+    // Stuck cobalt playhead needle
+    c.fillStyle = COBALT;
+    c.fillRect(playX - 1.5 * S, trackY0 - 24 * S, 3 * S, gap * 4.8);
+    c.beginPath();
+    c.moveTo(playX - 9 * S, trackY0 - 24 * S); c.lineTo(playX + 9 * S, trackY0 - 24 * S); c.lineTo(playX, trackY0 - 11 * S);
+    c.closePath(); c.fill();
+
+    const phrase = ct < 1.8 ? 'still rendering at 99.0%.' : (ct < 2.6 ? 'still rendering at 99.1%.' : 'still rendering at 99.0%.');
+    const shown = phrase.slice(0, Math.min(phrase.length, Math.floor(Math.max(0, ct - 0.42) * 18)));
+    c.font = `500 ${Math.round(U * 0.026)}px "JetBrains Mono"`;
+    c.fillStyle = CARBON;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(shown, W * 0.5 + stuckRecoil * W * 0.4, H * 0.78);
+    c.restore();
+    return;
+  }
+
+  // SHOT 02 (3.63 - 6.805s): Velocity Zoom-Settle + Beat-Locked Card Slams with Scale Overshoot & Camera Recoil!
+  if (ct < T_S3 - 0.045) {
+    const lt = ct - T_S2;
+    const enterZoom = lerp(1.32, 1.0, easeOutExpo(lt / 0.28));
+    const whipOut = easeInQuart(smoothstep(T_S3 - 0.26, T_S3 - 0.045, ct));
+    const camScale = enterZoom + (lt / 3.2) * 0.14 + whipOut * 0.65;
+
+    const cards = [
+      { x: 0.07, y: 0.12, w: 0.34, h: 0.22, rot: -0.07, bg: BONE, fg: CARBON, txt: 'ERR_CACHE', t0: 3.63 },
+      { x: 0.57, y: 0.65, w: 0.36, h: 0.22, rot: 0.06, bg: BONE, fg: CARBON, txt: 'RE-RENDER', t0: 4.17 },
+      { x: 0.12, y: 0.56, w: 0.38, h: 0.24, rot: 0.05, bg: COBALT, fg: BONE, txt: '428 LAYERS', t0: 4.70 },
+      { x: 0.46, y: 0.15, w: 0.38, h: 0.24, rot: -0.05, bg: CARBON, fg: BONE, txt: 'TIMELINE LOCKED', t0: 5.24 },
+      { x: 0.27, y: 0.36, w: 0.46, h: 0.26, rot: -0.03, bg: BONE, fg: COBALT, txt: '99.4%', t0: 5.77 },
+    ];
+
+    // Sum physical camera recoil from every card slam!
+    let rx = 0, ry = 0;
+    cards.forEach((cd, i) => {
+      const r = recoil(ct, cd.t0, 12);
+      rx += r * (i % 2 === 0 ? 0.6 : -0.6);
+      ry += r;
+    });
+
+    c.save();
+    c.fillStyle = CARBON; c.fillRect(0, 0, W, H);
+    c.translate(W * 0.5 + rx, H * 0.5 + ry);
+    c.scale(camScale, camScale);
+    c.translate(-W * 0.5, -H * 0.5);
+
+    drawSpringTowerText(c, 'KEYFRAMES', W * 0.54 - easeOutQuint(lt / 3.2) * 45 * S, H * 0.52, U * 0.90, 0.54, COBALT, lt, {
+      stagger: 0.032, omega: 20, zeta: 0.58, fromY: 0.45,
+    });
+
+    cards.forEach((cd, i) => {
+      const dt = ct - cd.t0;
+      if (dt < 0) return;
+      const sp = spring(dt, { omega: 24, zeta: 0.52 });
+      // Explosive slam from Z-height (scale 1.58 -> 0.96 -> 1.0) with dynamic offset ink shadow!
+      const slamScale = lerp(1.58, 1.0, sp);
+      const rot = cd.rot + (1 - sp) * (i % 2 === 0 ? -0.25 : 0.25);
+      const shOff = lerp(34, 10, clamp01(sp)) * S;
+      c.save();
+      c.globalAlpha = clamp01(dt / 0.045);
+      c.translate(W * (cd.x + cd.w * 0.5), H * (cd.y + cd.h * 0.5));
+      c.rotate(rot);
+      c.scale(slamScale, slamScale);
+      // Physical Z-height drop shadow tightening as card slaps down!
+      c.save();
+      c.translate(shOff, shOff * 1.15);
+      drawTornRectPath(c, -W * cd.w * 0.5, -H * cd.h * 0.5, W * cd.w, H * cd.h, i + 11, 8);
+      c.fillStyle = cd.bg === CARBON ? 'rgba(22, 70, 255, 0.55)' : 'rgba(9, 10, 13, 0.65)';
+      c.fill();
+      c.restore();
+
+      drawTornRectPath(c, -W * cd.w * 0.5, -H * cd.h * 0.5, W * cd.w, H * cd.h, i + 11, 8);
+      c.fillStyle = cd.bg; c.fill();
+      c.strokeStyle = cd.bg === CARBON ? BONE : CARBON;
+      c.lineWidth = 2.5 * S; c.stroke();
+      c.font = `700 ${Math.round(U * 0.056)}px "Space Grotesk"`;
+      c.fillStyle = cd.fg;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(cd.txt, 0, 0);
+      c.restore();
+      // Kinetic geometric impact burst ring exploding from every card slam!
+      if (dt < 0.36) {
+        const bp = easeOutExpo(dt / 0.36);
+        c.save();
+        c.strokeStyle = cd.bg === COBALT ? `rgba(235,232,224,${(1 - bp) * 0.75})` : `rgba(22,70,255,${(1 - bp) * 0.85})`;
+        c.lineWidth = (1 - bp) * 6 * S + 1;
+        c.beginPath();
+        c.arc(W * (cd.x + cd.w * 0.5), H * (cd.y + cd.h * 0.5), bp * U * 0.34, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+    });
+    c.restore();
+    return;
+  }
+
+  // SHOT 03 (6.85 - 8.95s): DROP! Vertical Cobalt Slash TEARS & FLINGS Shot 02 Collage Halves Outward -> Stillness!
+  if (ct < T_S4 - 0.040) {
+    const lt = ct - T_S3;
+    const whipRight = easeInQuart(smoothstep(T_S4 - 0.24, T_S4 - 0.040, ct));
+    const recY = recoil(ct, T_S3, 14);
+    c.save();
+    c.fillStyle = CARBON; c.fillRect(0, 0, W, H);
+    c.translate(-whipRight * W * 0.85, recY);
+
+    // Physical carry-through: frozen torn collage halves flung left & right by the vertical slash (first 420ms!)
+    if (lt < 0.46) {
+      const splitP = easeOutExpo(lt / 0.44);
+      const halfAlpha = 1 - smoothstep(0.18, 0.44, lt);
+      const fling = splitP * W * 0.58;
+      c.save();
+      c.globalAlpha = halfAlpha;
+      // Left flung half
+      c.save(); c.translate(-fling, splitP * 24 * S); c.rotate(-splitP * 0.09);
+      drawTornRectPath(c, W * 0.04, H * 0.14, W * 0.44, H * 0.72, 81, 10);
+      c.fillStyle = BONE; c.fill();
+      c.restore();
+      // Right flung half
+      c.save(); c.translate(fling, -splitP * 18 * S); c.rotate(splitP * 0.09);
+      drawTornRectPath(c, W * 0.52, H * 0.14, W * 0.44, H * 0.72, 82, 10);
+      c.fillStyle = COBALT; c.fill();
+      c.restore();
+      c.restore();
+    }
+
+    const slashP = easeOutExpo(lt / 0.18);
+    const lineW = lerp(28 * S, 2.5 * S, easeOutQuint(clamp01((lt - 0.06) / 0.38)));
+    c.fillStyle = COBALT;
+    c.fillRect(W * 0.5 - lineW * 0.5, 0, lineW, H * slashP);
+
+    // Double concentric luminous optical shockwave rings on the 6.85s heavy bass drop!
+    if (lt < 0.85) {
+      const rp = easeOutExpo(lt / 0.78);
+      const rp2 = easeOutExpo(Math.max(0, lt - 0.06) / 0.78);
+      c.save();
+      c.strokeStyle = `rgba(77, 124, 255, ${(1 - rp) * 0.88})`;
+      c.lineWidth = (1 - rp) * 16 * S + 1.5;
+      c.beginPath(); c.arc(W * 0.5, H * 0.5, rp * U * 0.78, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = `rgba(235, 232, 224, ${(1 - rp2) * 0.55})`;
+      c.lineWidth = (1 - rp2) * 6 * S + 1;
+      c.beginPath(); c.arc(W * 0.5, H * 0.5, rp2 * U * 0.52, 0, Math.PI * 2); c.stroke();
+      c.restore();
+    }
+
+    if (lt >= 0.22) {
+      const wt = lt - 0.22;
+      const spread = easeOutQuint(clamp01(wt / 0.55));
+      c.font = `500 ${Math.round(U * 0.030)}px "Space Grotesk"`;
+      c.fillStyle = BONE;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.globalAlpha = clamp01(wt / 0.16);
+      c.fillText('just', W * lerp(0.44, 0.28, spread), H * 0.5);
+      c.fillText('one', W * 0.50, H * 0.5);
+      c.fillText('clock.', W * lerp(0.56, 0.72, spread), H * 0.5);
+    }
+    c.restore();
+    return;
+  }
+
+  // SHOT 04 (8.99 - 13.27s): Catches Whip-Pan Right -> Per-Character Spring "SEEK" + Pendulum Panel -> Zoom Dive!
+  if (ct < T_S5A) {
+    const lt = ct - T_S4;
+    const whipIn = (1 - spring(lt, { omega: 18, zeta: 0.68 })) * W * 0.35;
+    const whipOut = easeInQuart(smoothstep(T_S5A - 0.22, T_S5A, ct));
+    const bp = beatPulse(ct);
+
+    c.save();
+    c.fillStyle = COBALT; c.fillRect(0, 0, W, H);
+    // Subtle parallax horizontal blueprint drafting rules gliding behind SEEK!
+    c.strokeStyle = 'rgba(235, 232, 224, 0.14)';
+    c.lineWidth = 1.2 * S;
+    const ruleShift = (lt * 95 * S) % (U * 0.12);
+    for (let y = -ruleShift; y < H + U * 0.12; y += U * 0.12) {
+      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+    }
+    c.translate(W * 0.5, H * 0.5);
+    c.scale(1.0 + bp * 0.018 + whipOut * 0.7, 1.0 + bp * 0.018 + whipOut * 0.7);
+    c.translate(-W * 0.5 + whipIn, -H * 0.5);
+
+    // Per-character spring-staggered SEEK tower + beat-reactive micro-kick bounce!
+    const driftX = lerp(W * 0.76, W * 0.67, easeOutQuint(lt / 4.2));
+    drawSpringTowerText(c, 'SEEK', driftX, H * 0.52 - bp * 12 * S, U * 0.98, 0.56, CARBON, lt, {
+      stagger: 0.075, omega: 20, zeta: 0.52, fromY: 0.65,
+    });
+
+    // Horizontal Invert-Color Optical Scan Band sweeping across SEEK at 11.13s!
+    if (ct >= 11.13 && ct < 12.60) {
+      const su = easeInOutExpo(clamp01((ct - 11.13) / 1.15));
+      const bandY = lerp(-H * 0.15, H * 1.15, su);
+      const bandH = H * 0.18;
+      c.save();
+      c.beginPath(); c.rect(0, bandY - bandH * 0.5, W, bandH);
+      c.fillStyle = CARBON; c.fill();
+      c.clip();
+      drawSpringTowerText(c, 'SEEK', driftX, H * 0.52 - bp * 12 * S, U * 0.98, 0.56, BONE, lt, {
+        stagger: 0.075, omega: 20, zeta: 0.52, fromY: 0.65,
+      });
+      c.restore();
+    }
+
+    // Left torn-paper panel enters with rotational pendulum spring!
+    const pSp = spring(lt - 0.10, { omega: 16, zeta: 0.56 });
+    const panelW = W * 0.35, panelH = H * 0.36;
+    c.save();
+    c.translate(W * 0.26 - (1 - pSp) * W * 0.25, H * 0.50);
+    c.rotate(-0.025 + (1 - pSp) * 0.22);
+    drawTornRectPath(c, -panelW * 0.5, -panelH * 0.5, panelW, panelH, 44, 7);
+    c.fillStyle = CARBON; c.fill();
+    c.font = `500 ${Math.round(U * 0.052)}px "JetBrains Mono"`;
+    c.fillStyle = BONE;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(`t = ${ct.toFixed(2)}`, 0, -U * 0.035);
+    c.font = `500 ${Math.round(U * 0.022)}px "Space Grotesk"`;
+    c.fillStyle = 'rgba(235,232,224,0.78)';
+    c.fillText('any frame.   any order.', 0, U * 0.055);
+    c.restore();
+
+    drawRegistrationMark(c, W * 0.08, H * 0.14, 9 * S, CARBON, lt * 1.4);
+    c.restore();
+    return;
+  }
+
+  // SHOT 05a (13.27 - 14.30s): Accelerating Radial Blueprint Tunnel into Aperture Dot!
+  if (ct < T_S5B - 0.045) {
+    const lt = ct - T_S5A;
+    const u = clamp01(lt / 1.03);
+    c.fillStyle = CARBON; c.fillRect(0, 0, W, H);
+    c.save();
+    c.translate(W * 0.5, H * 0.5);
+    c.strokeStyle = COBALT;
+    c.lineWidth = Math.max(1.2, 1.6 * S);
+    const rays = 36;
+    const rot = easeInQuart(u) * 1.4 + lt * 0.35;
+    for (let i = 0; i < rays; i++) {
+      const a = (i / rays) * Math.PI * 2 + rot;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * U * 0.06, Math.sin(a) * U * 0.06);
+      c.lineTo(Math.cos(a) * W, Math.sin(a) * W);
+      c.stroke();
+    }
+    const r = lerp(U * 0.02, U * 0.42, easeInQuart(u));
+    c.fillStyle = BONE;
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+    c.restore();
+    return;
+  }
+
+  // SHOT 05b (14.34 - 16.48s): Silky 60fps 3D Cinema Prime Lens + Depth-Sandwich Typography + Cobalt Rim Bloom!
+  if (ct < T_S6) {
+    const lt = ct - T_S5B;
+    const bp5 = beatPulse(ct);
+    const settleScale = lerp(1.20, 1.0, easeOutExpo(lt / 0.30));
+    render3DWorld(ct, 'lens');
+    c.save();
+    c.translate(W * 0.5, H * 0.5);
+    c.scale(settleScale, settleScale);
+    c.translate(-W * 0.5, -H * 0.5);
+    c.drawImage(glCanvas, 0, 0, W, H);
+    // Kinetic blueprint outline typography gliding across the 3D optical plane!
+    c.save();
+    c.globalCompositeOperation = 'screen';
+    c.font = `700 ${Math.round(U * 0.24)}px "Antonio"`;
+    c.strokeStyle = `rgba(77, 124, 255, ${0.22 + bp5 * 0.16})`;
+    c.lineWidth = 2 * S;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const tx = W * 0.5 + lerp(W * 0.18, -W * 0.18, lt / 2.14);
+    c.strokeText('4K 60FPS  ·  DETERMINISTIC', tx, H * 0.50);
+    // Optical cobalt bloom halo pulsing on beat!
+    const bl = c.createRadialGradient(W * 0.52, H * 0.46, 0, W * 0.52, H * 0.46, U * 0.62);
+    bl.addColorStop(0, `rgba(45, 108, 255, ${0.18 + bp5 * 0.18})`);
+    bl.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = bl;
+    c.fillRect(0, 0, W, H);
+    c.restore();
+    c.restore();
+    // Crisp architectural focus-scale hairline sliding smoothly along bottom
+    c.save();
+    c.strokeStyle = 'rgba(235, 232, 224, 0.28)';
+    c.lineWidth = 1.5 * S;
+    const fShift = (lt * 160 * S) % (28 * S);
+    for (let x = W * 0.25; x <= W * 0.75; x += 28 * S) {
+      const tx = x - fShift;
+      const major = Math.abs(((tx - W * 0.5) / (28 * S)) % 4) < 0.5;
+      c.beginPath(); c.moveTo(tx, H * 0.92); c.lineTo(tx, H * 0.92 - (major ? 14 : 7) * S); c.stroke();
+    }
+    c.fillStyle = COBALT_BRIGHT;
+    c.fillRect(W * 0.5 - 1.5 * S, H * 0.92 - 20 * S, 3 * S, 22 * S);
+    c.restore();
+    return;
+  }
+
+  // SHOT 06 (16.48 - 20.23s): Blueprint Collage — Torn-Paper 60fps 36 Monoliths + Beat-Snapping Starburst + Spring "60FPS"!
+  if (ct < T_S7) {
+    const lt = ct - T_S6;
+    const enterSp = spring(lt, { omega: 18, zeta: 0.65 });
+    const whipOut = easeInQuart(smoothstep(T_S7 - 0.20, T_S7, ct));
+
+    c.save();
+    c.fillStyle = BONE; c.fillRect(0, 0, W, H);
+    c.translate(-whipOut * W * 0.65, 0);
+
+    // Architectural drafting arcs rippling gently on every 112 BPM kick!
+    const bp6 = beatPulse(ct);
+    c.strokeStyle = `rgba(22, 70, 255, ${0.20 + bp6 * 0.16})`;
+    c.lineWidth = 1.5 * S;
+    for (let k = 1; k <= 6; k++) {
+      c.beginPath();
+      c.arc(W * 0.12, H * 1.15, U * (0.35 + k * 0.24) + bp6 * 10 * S, -Math.PI, 0);
+      c.stroke();
+    }
+
+    // Zone 1 (Left): Torn-paper window slides up with spring settle + deep architectural offset shadow!
+    render3DWorld(ct, 'monoliths');
+    const winX = W * 0.05, winY = H * 0.09 + (1 - enterSp) * H * 0.25, winW = W * 0.56, winH = H * 0.82;
+    c.save();
+    c.translate(14 * S, 16 * S);
+    drawTornRectPath(c, winX, winY, winW, winH, 77, 11);
+    c.fillStyle = 'rgba(22, 70, 255, 0.22)'; c.fill();
+    c.restore();
+    c.save();
+    drawTornRectPath(c, winX, winY, winW, winH, 77, 11);
+    c.clip();
+    c.drawImage(glCanvas, -W * 0.16, 0, W, H);
+    c.restore();
+    c.save();
+    drawTornRectPath(c, winX, winY, winW, winH, 77, 11);
+    c.strokeStyle = CARBON; c.lineWidth = 2.5 * S; c.stroke();
+    c.restore();
+
+    // Zone 2 (Top-Right): Beat-Snapping Constructivist Starburst (snaps +45 deg with spring on EVERY beat!)
+    const beatNum = Math.floor(lt / BEAT);
+    const beatLocal = lt - beatNum * BEAT;
+    const snapRot = (beatNum + spring(beatLocal, { omega: 24, zeta: 0.48 })) * (Math.PI * 0.25);
+    const starSc = 1.0 + beatPulse(ct) * 0.09;
+    c.save();
+    c.translate(W * 0.81, H * 0.28);
+    c.rotate(snapRot);
+    c.scale(starSc, starSc);
+    c.fillStyle = COBALT;
+    const spikes = 14;
+    c.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const a = (i / (spikes * 2)) * Math.PI * 2;
+      const rad = i % 2 === 0 ? U * 0.155 : U * 0.095;
+      if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    c.closePath(); c.fill();
+    c.fillStyle = BONE; c.beginPath(); c.arc(0, 0, U * 0.055, 0, Math.PI * 2); c.fill();
+    c.fillStyle = CARBON; c.beginPath(); c.arc(0, 0, U * 0.022, 0, Math.PI * 2); c.fill();
+    c.restore();
+
+    // Zone 3 (Bottom-Right): Per-character spring "60FPS" + Diagonal Cobalt Invert Sweep at 18.62s!
+    drawSpringTowerText(c, '60FPS', W * 0.81, H * 0.78, U * 0.48, 0.52, CARBON, lt - 0.08, {
+      stagger: 0.045, omega: 20, zeta: 0.56, fromY: 0.65,
+    });
+    if (ct >= 18.62) {
+      const swP = spring(ct - 18.62, { omega: 20, zeta: 0.60 });
+      const bh = U * 0.14 * swP;
+      c.save();
+      c.translate(W * 0.81, H * 0.78);
+      c.rotate(-0.14);
+      c.beginPath(); c.rect(-W * 0.22, -bh * 0.5, W * 0.44, bh);
+      c.fillStyle = COBALT; c.fill();
+      c.clip();
+      c.rotate(0.14);
+      c.translate(-W * 0.81, -H * 0.78);
+      drawSpringTowerText(c, '60FPS', W * 0.81, H * 0.78, U * 0.48, 0.52, BONE, lt - 0.08, {
+        stagger: 0.045, omega: 20, zeta: 0.56, fromY: 0.65,
+      });
+      c.restore();
+    }
+    c.restore();
+    return;
+  }
+
+  // SHOT 07 (20.23 - 22.335s): 4-Beat Velocity-Zoom Escalation Locked to 112 BPM!
+  if (ct < T_S8 - 0.045) {
+    const lt = ct - T_S7;
+    const beatIdx = Math.min(3, Math.floor(lt / BEAT));
+    const bt = lt - beatIdx * BEAT;
+    if (beatIdx > 0 && bt < 0.038) {
+      c.fillStyle = PAPER_FLASH; c.fillRect(0, 0, W, H); return;
+    }
+    const zSettle = lerp(1.22, 1.0, easeOutExpo(bt / 0.24));
+    c.save();
+    c.translate(W * 0.5, H * 0.5);
+    c.scale(zSettle, zSettle);
+    c.translate(-W * 0.5, -H * 0.5);
+
+    if (beatIdx === 0) {
+      c.fillStyle = CARBON; c.fillRect(0, 0, W, H);
+      if (bt < 0.07) {
+        drawSpringTowerText(c, 'ZERO', W * 0.5 - 9 * S, H * 0.52, U * 0.94, 0.62, 'rgba(255, 40, 80, 0.55)', bt, { stagger: 0.03, omega: 26, zeta: 0.52 });
+        drawSpringTowerText(c, 'ZERO', W * 0.5 + 9 * S, H * 0.52, U * 0.94, 0.62, 'rgba(60, 220, 255, 0.55)', bt, { stagger: 0.03, omega: 26, zeta: 0.52 });
+      }
+      drawSpringTowerText(c, 'ZERO', W * 0.5, H * 0.52, U * 0.94, 0.62, COBALT, bt, { stagger: 0.03, omega: 26, zeta: 0.52 });
+    } else if (beatIdx === 1) {
+      render3DWorld(ct, 'wireframe');
+      c.drawImage(glCanvas, 0, 0, W, H);
+    } else if (beatIdx === 2) {
+      c.fillStyle = BONE; c.fillRect(0, 0, W, H);
+      if (bt < 0.07) {
+        drawSpringTowerText(c, 'EDITORS', W * 0.5 - 9 * S, H * 0.52, U * 0.92, 0.54, 'rgba(22, 70, 255, 0.55)', bt, { stagger: 0.025, omega: 26, zeta: 0.52 });
+      }
+      drawSpringTowerText(c, 'EDITORS', W * 0.5, H * 0.52, U * 0.92, 0.54, CARBON, bt, { stagger: 0.025, omega: 26, zeta: 0.52 });
+    } else {
+      c.fillStyle = COBALT; c.fillRect(0, 0, W, H);
+      const close = easeInOutExpo(clamp01(bt / (BEAT * 0.9)));
+      c.save();
+      c.translate(W * 0.5, H * 0.5);
+      c.fillStyle = BONE;
+      c.beginPath(); c.ellipse(0, 0, U * 0.36, Math.max(2, U * 0.22 * (1 - close * 0.92)), -0.18, 0, Math.PI * 2); c.fill();
+      c.fillStyle = CARBON;
+      c.beginPath(); c.arc(0, 0, U * 0.105 * (1 - close * 0.55), 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    c.restore();
+    return;
+  }
+
+  // SHOT 08 (22.38 - 28.00s): Quiet Stillness Mic-Drop & Registration Mark Lockup
+  const lt = ct - T_S8;
+  c.fillStyle = CARBON; c.fillRect(0, 0, W, H);
+
+  if (ct < T_LOCK - 0.045) {
+    const a1 = easeOutQuint(clamp01((lt - 0.08) / 0.55));
+    const a2 = easeOutQuint(clamp01((lt - 1.15) / 0.55));
+    const sz = U * (IS_PORTRAIT ? 0.044 : 0.040);
+    c.save();
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.globalAlpha = a1;
+    c.font = `500 ${Math.round(sz)}px "Space Grotesk"`;
+    c.fillStyle = BONE;
+    c.fillText('Every frame you just watched', W * 0.5, H * 0.46 + (1 - a1) * 14 * S);
+
+    c.globalAlpha = a2;
+    c.font = `700 ${Math.round(sz * 1.15)}px "Space Grotesk"`;
+    c.fillStyle = COBALT_BRIGHT;
+    c.fillText('was coded frame by frame.', W * 0.5, H * 0.55 + (1 - a2) * 14 * S);
+    c.restore();
+  } else {
+    const et = ct - T_LOCK;
+    const sp = spring(et, { omega: 16, zeta: 0.62 });
+    const fadeOut = 1 - smoothstep(2.25, 2.94, et);
+    c.save();
+    c.globalAlpha = fadeOut;
+    // Crisp radial cobalt shockwave ring on the 25.06s kinetic snap lockup!
+    if (et < 0.70) {
+      const rp = easeOutExpo(et / 0.68);
+      c.save();
+      c.strokeStyle = `rgba(77, 124, 255, ${(1 - rp) * 0.72})`;
+      c.lineWidth = (1 - rp) * 8 * S + 1;
+      c.beginPath(); c.arc(W * 0.5, H * 0.49, rp * U * 0.45, 0, Math.PI * 2); c.stroke();
+      c.restore();
+    }
+    drawRegistrationMark(c, W * 0.5, H * 0.43, 14 * S * sp, BONE, (1 - sp) * Math.PI * 0.5);
+    c.font = `700 ${Math.round(U * 0.068)}px "Space Grotesk"`;
+    c.fillStyle = BONE;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('kinearc', W * 0.5, H * 0.55 + (1 - sp) * 14 * S);
+    c.restore();
+  }
+}
+
+// Fast-motion shutter detector: uses 5-sample 180-deg motion blur on whips, card slams, and transitions!
+function needsMotionBlur(ct) {
+  const windows = [
+    [T_S2 - 0.24, T_S2 + 0.28],
+    [4.15, 4.34], [4.68, 4.88], [5.22, 5.42], [5.75, 5.95],
+    [T_S3 - 0.28, T_S3 + 0.24],
+    [T_S4 - 0.26, T_S4 + 0.30],
+    [T_S5A - 0.24, T_S5A + 0.20],
+    [T_S5B - 0.02, T_S5B + 0.28],
+    [T_S6 - 0.22, T_S6 + 0.28],
+    [T_S7 - 0.22, T_S8],
+  ];
+  for (const [a, b] of windows) {
+    if (ct >= a && ct <= b) return true;
+  }
+  return false;
+}
+
+function renderAt(t) {
+  const ct = Math.max(0, Math.min(28.0, t));
+  if (needsMotionBlur(ct)) {
+    // 5-sample 180-degree shutter accumulation for silky After Effects-grade whip & slam blur!
+    const samples = 5;
+    const shutterDt = (1 / 60) * 0.65;
+    outCtx.clearRect(0, 0, W, H);
+    for (let i = 0; i < samples; i++) {
+      const frac = (i + 0.5) / samples - 0.5;
+      const st = Math.max(0, Math.min(28.0, ct + frac * shutterDt));
+      drawSceneAt(subCtx, st);
+      outCtx.save();
+      outCtx.globalAlpha = 1.0 / (i + 1); // exact progressive unweighted mean!
+      outCtx.drawImage(subCanvas, 0, 0, W, H);
+      outCtx.restore();
+    }
+  } else {
+    drawSceneAt(outCtx, ct);
+  }
+  applyPaperGrain(outCtx, ct, 0.044);
+}
+
+await Promise.all([
+  document.fonts.load('700 120px "Antonio"'),
+  document.fonts.load('700 64px "Space Grotesk"'),
+  document.fonts.load('500 32px "Space Grotesk"'),
+  document.fonts.load('500 32px "JetBrains Mono"'),
+]);
+await document.fonts.ready;
+window.renderAt = renderAt;
+window.kinearc.seek = renderAt;
+const rawT = parseFloat(q.get('t') || '');
+renderAt(Number.isFinite(rawT) && rawT >= 0 ? rawT : 0);
+window.__resolveReady();
+</script>
+</body>
+</html>

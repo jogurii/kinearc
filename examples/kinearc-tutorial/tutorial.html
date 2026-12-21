@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>kinearc — 4-Command Quickstart</title>
+<style>
+  @font-face {
+    font-family: 'Antonio';
+    src: url('./fonts/Antonio-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Space Grotesk';
+    src: url('./fonts/SpaceGrotesk-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Space Grotesk';
+    src: url('./fonts/SpaceGrotesk-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: url('./fonts/JetBrainsMono-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #090a0d;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+<script>
+  window.TOTAL = 18.0;
+  window.ready = new Promise((resolve) => { window.__resolveReady = resolve; });
+</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script>
+(() => {
+  const W = 1920;
+  const H = 1080;
+  const TOTAL = 18.0;
+
+  const INK_CARBON = '#090a0d';
+  const INK_COBALT = '#1646ff';
+  const INK_BONE = '#ebe8e0';
+  const INK_MUTED = '#7a7e8a';
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  function setupCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  setupCanvas();
+
+  // Pre-baked 12fps risograph grain tile (256x256)
+  const grainCanvases = [];
+  for (let k = 0; k < 6; k++) {
+    const gc = document.createElement('canvas');
+    gc.width = 256;
+    gc.height = 256;
+    const gctx = gc.getContext('2d');
+    const img = gctx.createImageData(256, 256);
+    let seed = (k + 1) * 918273;
+    for (let i = 0; i < img.data.length; i += 4) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const v = (seed >>> 24) & 255;
+      img.data[i] = v;
+      img.data[i + 1] = v;
+      img.data[i + 2] = v;
+      img.data[i + 3] = 16;
+    }
+    gctx.putImageData(img, 0, 0);
+    grainCanvases.push(gc);
+  }
+
+  // Deterministic math helpers
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+  const easeOutQuint = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 5);
+  const easeInQuart = (x) => Math.pow(clamp(x, 0, 1), 4);
+  const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(x, 0, 1)));
+  const easeInOutCubic = (x) => {
+    const t = clamp(x, 0, 1);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  // Analytical damped spring (settles to 1.0 with crisp overshoot)
+  function spring(dt, omega = 18.0, zeta = 0.62) {
+    if (dt <= 0) return 0;
+    const wd = omega * Math.sqrt(Math.max(0.01, 1 - zeta * zeta));
+    return 1 - Math.exp(-zeta * omega * dt) * (Math.cos(wd * dt) + (zeta * omega / wd) * Math.sin(wd * dt));
+  }
+
+  // Torn-paper edge path helper (deterministic jagged top/bottom)
+  function drawTornCard(c, x, y, w, h, fill, shadowOffset = 22, seed = 7) {
+    c.save();
+    // Z-height offset solid ink shadow
+    if (shadowOffset > 0) {
+      c.fillStyle = 'rgba(0,0,0,0.34)';
+      c.fillRect(x + shadowOffset, y + shadowOffset, w, h);
+    }
+    c.beginPath();
+    c.moveTo(x, y);
+    const steps = 28;
+    for (let i = 1; i < steps; i++) {
+      const px = x + (w * i) / steps;
+      const jig = Math.sin(i * 3.7 + seed) * 2.6 + Math.cos(i * 7.3 + seed * 2) * 1.4;
+      c.lineTo(px, y + jig);
+    }
+    c.lineTo(x + w, y);
+    c.lineTo(x + w, y + h);
+    for (let i = steps - 1; i >= 1; i--) {
+      const px = x + (w * i) / steps;
+      const jig = Math.sin(i * 4.1 + seed * 3) * 2.6 + Math.cos(i * 6.9 + seed) * 1.4;
+      c.lineTo(px, y + h + jig);
+    }
+    c.lineTo(x, y + h);
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+    c.restore();
+  }
+
+  function drawImpactRing(c, cx, cy, dt, maxR, color, lineW = 6) {
+    if (dt < 0 || dt > 0.45) return;
+    const p = easeOutQuint(dt / 0.45);
+    const r = lerp(24, maxR, p);
+    c.save();
+    c.globalAlpha = (1 - p) * 0.85;
+    c.strokeStyle = color;
+    c.lineWidth = Math.max(1, lineW * (1 - p * 0.7));
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+
+  function drawBlueprintGrid(c, alpha = 0.07, stroke = INK_BONE) {
+    c.save();
+    c.strokeStyle = stroke;
+    c.globalAlpha = alpha;
+    c.lineWidth = 1;
+    const step = 96;
+    for (let x = step; x < W; x += step) {
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+    }
+    for (let y = step; y < H; y += step) {
+      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawGrain(c, t) {
+    const idx = Math.floor(t * 12) % grainCanvases.length;
+    const pat = c.createPattern(grainCanvases[idx], 'repeat');
+    if (!pat) return;
+    c.save();
+    c.fillStyle = pat;
+    c.fillRect(0, 0, W, H);
+    c.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // SHOT 0: INTRO HOOK (0.00 - 1.07s) — Giant "4 COMMANDS" on Carbon
+  // ---------------------------------------------------------------------------
+  function drawIntro(c, t) {
+    c.fillStyle = INK_CARBON;
+    c.fillRect(0, 0, W, H);
+    drawBlueprintGrid(c, 0.06, INK_BONE);
+
+    const p1 = spring(t - 0.04, 20, 0.65);
+    const p2 = spring(t - 0.30, 19, 0.62);
+    const sweep = easeOutQuint(invLerp(0.42, 0.92, t));
+    const exitP = easeInQuart(invLerp(0.92, 1.07, t));
+
+    c.save();
+    c.translate(W / 2, H / 2);
+    c.scale(1 + exitP * 0.22, 1 + exitP * 0.22);
+
+    // Line 1: START IN
+    c.save();
+    c.translate(0, lerp(120, 0, p1) - 108);
+    c.fillStyle = INK_BONE;
+    c.font = '700 180px "Antonio", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('START IN', 0, 0);
+    c.restore();
+
+    // Line 2: 4 COMMANDS
+    c.save();
+    c.translate(0, lerp(160, 0, p2) + 92);
+    c.fillStyle = INK_COBALT;
+    c.font = '700 220px "Antonio", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('4 COMMANDS', 0, 0);
+    c.restore();
+
+    // Cobalt kinetic rule sweep
+    const ruleW = 920 * sweep;
+    c.fillStyle = INK_BONE;
+    c.fillRect(-ruleW / 2, 224, ruleW, 10);
+    c.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // SHOT 1: STEP 01 — kinearc doctor --strict (1.07 - 5.36s)
+  // ---------------------------------------------------------------------------
+  function drawStep1(c, t) {
+    const lt = t - 1.07;
+    c.fillStyle = INK_CARBON;
+    c.fillRect(0, 0, W, H);
+    drawBlueprintGrid(c, 0.06, INK_BONE);
+
+    // Whip-left exit at end of shot
+    const exitP = easeInQuart(invLerp(4.05, 4.29, lt));
+    const whipX = -exitP * 2100;
+
+    c.save();
+    c.translate(whipX, 0);
+
+    // Giant editorial watermark behind card
+    const wmP = easeOutQuint(invLerp(0.0, 0.45, lt));
+    c.save();
+    c.fillStyle = INK_COBALT;
+    c.globalAlpha = 0.22;
+    c.font = '700 440px "Antonio", sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    c.fillText('01', lerp(-140, 72, wmP), 420);
+    c.restore();
+
+    // Step Title top-right
+    const titleP = spring(lt - 0.04, 18, 0.66);
+    c.save();
+    c.translate(lerp(240, 0, titleP), 0);
+    c.fillStyle = INK_BONE;
+    c.font = '700 116px "Antonio", sans-serif';
+    c.textAlign = 'right';
+    c.textBaseline = 'top';
+    c.fillText('CHECK SETUP', W - 120, 96);
+    c.restore();
+
+    // Main torn-paper terminal card slamming in
+    const cardP = spring(lt - 0.08, 17, 0.62);
+    const cardY = lerp(520, 260, cardP);
+    const cardX = 180;
+    const cardW = 1560;
+    const cardH = 620;
+
+    c.save();
+    c.translate(cardX + cardW / 2, cardY + cardH / 2);
+    c.rotate(lerp(-0.04, -0.008, clamp(cardP, 0, 1)));
+    c.translate(-(cardX + cardW / 2), -(cardY + cardH / 2));
+
+    drawTornCard(c, cardX, cardY, cardW, cardH, INK_BONE, 26, 11);
+
+    // Top cobalt header band inside card
+    c.fillStyle = INK_COBALT;
+    c.fillRect(cardX, cardY, cardW, 76);
+    c.fillStyle = INK_BONE;
+    c.font = '700 32px "Space Grotesk", sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    c.fillText('TERMINAL', cardX + 44, cardY + 39);
+
+    // Typing command
+    const cmdFull = '$ kinearc doctor --strict';
+    const typeP = invLerp(0.32, 1.38, lt);
+    const nChars = Math.floor(typeP * cmdFull.length);
+    const cmdText = cmdFull.slice(0, nChars);
+    const cursorOn = lt < 1.7 || Math.floor(lt * 4) % 2 === 0;
+
+    c.fillStyle = INK_CARBON;
+    c.font = '500 54px "JetBrains Mono", monospace';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    c.fillText(cmdText + (cursorOn ? '_' : ''), cardX + 56, cardY + 178);
+
+    // 4 verification rows snapping in on beats
+    const rows = [
+      { t0: 1.62, label: 'PYTHON + OPENCV', status: 'OK' },
+      { t0: 2.04, label: 'NODE 24 + WEBCODECS', status: 'OK' },
+      { t0: 2.46, label: 'FFMPEG + FFPROBE', status: 'OK' },
+      { t0: 2.88, label: 'LOCAL GPU / AUDIO', status: 'READY' },
+    ];
+    rows.forEach((row, idx) => {
+      const rp = spring(lt - row.t0, 22, 0.65);
+      if (lt < row.t0) return;
+      const ry = cardY + 286 + idx * 78;
+      c.save();
+      c.globalAlpha = clamp(rp, 0, 1);
+      c.translate(lerp(-70, 0, rp), 0);
+      // Hairline divider
+      c.fillStyle = 'rgba(9,10,13,0.14)';
+      c.fillRect(cardX + 56, ry - 36, cardW - 112, 2);
+
+      // Cobalt check box
+      c.fillStyle = INK_COBALT;
+      c.fillRect(cardX + 56, ry - 18, 34, 34);
+      c.strokeStyle = INK_BONE;
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(cardX + 64, ry - 1);
+      c.lineTo(cardX + 71, ry + 7);
+      c.lineTo(cardX + 84, ry - 10);
+      c.stroke();
+
+      // Label
+      c.fillStyle = INK_CARBON;
+      c.font = '700 38px "Space Grotesk", sans-serif';
+      c.textAlign = 'left';
+      c.fillText(row.label, cardX + 114, ry + 2);
+
+      // Status stamp
+      c.fillStyle = idx === 3 ? INK_COBALT : INK_CARBON;
+      c.font = '700 36px "JetBrains Mono", monospace';
+      c.textAlign = 'right';
+      c.fillText(row.status, cardX + cardW - 64, ry + 2);
+      c.restore();
+
+      drawImpactRing(c, cardX + 73, ry - 1, lt - row.t0, 74, INK_COBALT, 4);
+    });
+
+    c.restore();
+    c.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // SHOT 2: STEP 02 — kinearc ui (5.36 - 9.64s) — Cobalt Full-Bleed Stage
+  // ---------------------------------------------------------------------------
+  function drawStep2(c, t) {
+    const lt = t - 5.36;
+    c.fillStyle = INK_COBALT;
+    c.fillRect(0, 0, W, H);
+    drawBlueprintGrid(c, 0.11, INK_BONE);
+
+    const exitP = easeInQuart(invLerp(4.04, 4.28, lt));
+
+    c.save();
+    c.translate(W / 2, H / 2);
+    c.scale(1 + exitP * 0.45, 1 + exitP * 0.45);
+    c.translate(-W / 2, -H / 2);
+
+    // Watermark 02
+    const wmP = easeOutQuint(invLerp(0, 0.4, lt));
+    c.save();
+    c.fillStyle = INK_CARBON;
+    c.globalAlpha = 0.24;
+    c.font = '700 440px "Antonio", sans-serif';
+    c.textAlign = 'right';
+    c.textBaseline = 'alphabetic';
+    c.fillText('02', lerp(W + 180, W - 76, wmP), 420);
+    c.restore();
+
+    // Headline top-left
+    const headP = spring(lt - 0.03, 18, 0.65);
+    c.save();
+    c.translate(lerp(-220, 0, headP), 0);
+    c.fillStyle = INK_BONE;
+    c.font = '700 116px "Antonio", sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'top';
+    c.fillText('SCRUB AT 60FPS', 120, 86);
+    c.restore();
+
+    // Command bar
+    const cmdP = spring(lt - 0.16, 20, 0.68);
+    c.save();
+    c.globalAlpha = clamp(cmdP, 0, 1);
+    c.fillStyle = INK_CARBON;
+    c.fillRect(120, 224, 960, 68);
+    c.fillStyle = INK_BONE;
+    c.font = '500 32px "JetBrains Mono", monospace';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    c.fillText('$ kinearc ui --project kinearc.project.json', 148, 259);
+    c.restore();
+
+    // Workbench card sliding in from right
+    const wbP = spring(lt - 0.12, 17, 0.64);
+    const wbX = lerp(960, 160, wbP);
+    const wbY = 330;
+    const wbW = 1600;
+    const wbH = 620;
+
+    drawTornCard(c, wbX, wbY, wbW, wbH, INK_CARBON, 28, 23);
+
+    // Inside Workbench: Live Stage Preview + Scrubber
+    const pad = 44;
+    const stageX = wbX + pad;
+    const stageY = wbY + pad;
+    const stageW = wbW - pad * 2;
+    const stageH = 380;
+
+    // Live stage background
+    c.fillStyle = INK_BONE;
+    c.fillRect(stageX, stageY, stageW, stageH);
+
+    // Deterministic scrubber progress (glides smoothly 0 -> 1)
+    const scrubP = easeInOutCubic(invLerp(0.55, 3.55, lt));
+    const simTime = scrubP * 18.0;
+
+    // Animated kinetic bar inside live stage driven by scrubP
+    c.save();
+    c.beginPath();
+    c.rect(stageX, stageY, stageW, stageH);
+    c.clip();
+
+    // Sweeping giant text inside preview
+    c.fillStyle = INK_CARBON;
+    c.font = '700 184px "Antonio", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const previewOffsetX = lerp(-180, 180, scrubP);
+    c.fillText('60 FPS LIVE', stageX + stageW / 2 + previewOffsetX * 0.25, stageY + stageH / 2 + 8);
+
+    // Invert-color horizontal scan sweep across live preview at lt = 2.05..2.85s
+    const sweepP = easeOutQuint(invLerp(2.05, 2.85, lt));
+    if (sweepP > 0 && sweepP < 1) {
+      const bandW = stageW * 0.36;
+      const bandX = lerp(stageX - bandW, stageX + stageW, sweepP);
+      c.save();
+      c.beginPath();
+      c.rect(bandX, stageY, bandW, stageH);
+      c.clip();
+      c.fillStyle = INK_COBALT;
+      c.fillRect(stageX, stageY, stageW, stageH);
+      c.fillStyle = INK_BONE;
+      c.fillText('60 FPS LIVE', stageX + stageW / 2 + previewOffsetX * 0.25, stageY + stageH / 2 + 8);
+      c.restore();
+    }
+    c.restore();
+
+    // Scrubber Track below stage
+    const trkX = stageX;
+    const trkY = stageY + stageH + 74;
+    const trkW = stageW;
+    const trkH = 14;
+    c.fillStyle = '#252936';
+    c.fillRect(trkX, trkY, trkW, trkH);
+
+    // Active filled track
+    c.fillStyle = INK_COBALT;
+    c.fillRect(trkX, trkY, trkW * scrubP, trkH);
+
+    // Beat markers along track
+    for (let b = 0; b <= 16; b++) {
+      const mx = trkX + (trkW * b) / 16;
+      c.fillStyle = b % 4 === 0 ? INK_BONE : '#4b5166';
+      c.fillRect(mx - 1, trkY - (b % 4 === 0 ? 14 : 8), 2, b % 4 === 0 ? 42 : 30);
+    }
+
+    // Playhead handle
+    const hx = trkX + trkW * scrubP;
+    c.fillStyle = INK_BONE;
+    c.fillRect(hx - 6, trkY - 22, 12, 58);
+
+    // Time readout
+    c.fillStyle = INK_BONE;
+    c.font = '500 34px "JetBrains Mono", monospace';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    c.fillText(`t = ${simTime.toFixed(2)}s`, trkX, trkY + 62);
+
+    c.fillStyle = INK_MUTED;
+    c.textAlign = 'right';
+    c.fillText('ZERO DRIFT · SEEK(T)', trkX + trkW, trkY + 62);
+
+    c.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // SHOT 3: STEP 03 — kinearc stills (9.64 - 13.93s) — Newsprint Bone Stage
+  // ---------------------------------------------------------------------------
+  function drawStep3(c, t) {
+    const lt = t - 9.64;
+    c.fillStyle = INK_BONE;
+    c.fillRect(0, 0, W, H);
+    drawBlueprintGrid(c, 0.08, INK_CARBON);
+
+    const exitP = easeInQuart(invLerp(4.05, 4.29, lt));
+    const whipY = exitP * 1250;
+
+    c.save();
+    c.translate(0, whipY);
+
+    // Giant watermark 03
+    c.save();
+    c.fillStyle = INK_COBALT;
+    c.globalAlpha = 0.14;
+    c.font = '700 440px "Antonio", sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    c.fillText('03', 76, 420);
+    c.restore();
+
+    // Title
+    const headP = spring(lt - 0.03, 18, 0.65);
+    c.save();
+    c.translate(0, lerp(-140, 0, headP));
+    c.fillStyle = INK_CARBON;
+    c.font = '700 112px "Antonio", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'top';
+    c.fillText('INSPECT STILLS FIRST', W / 2, 72);
+
+    // Command bar
+    c.fillStyle = INK_CARBON;
+    c.fillRect(W / 2 - 540, 204, 1080, 62);
+    c.fillStyle = INK_BONE;
+    c.font = '500 30px "JetBrains Mono", monospace';
+    c.textBaseline = 'middle';
+    c.fillText('$ kinearc stills --scene showreel.html --times 1,4,9', W / 2, 236);
+    c.restore();
+
+    // 3 torn-paper keyframe stills fanning out sequentially
+    const cards = [
+      { t0: 0.42, x: 140, rot: -0.055, time: 't = 1.0s', bg: INK_CARBON, fg: INK_BONE, accent: INK_COBALT, label: 'TYPOGRAPHY' },
+      { t0: 0.96, x: 700, rot: 0.01, time: 't = 4.0s', bg: INK_COBALT, fg: INK_BONE, accent: INK_CARBON, label: '3D LENS' },
+      { t0: 1.50, x: 1260, rot: 0.055, time: 't = 9.0s', bg: INK_CARBON, fg: INK_BONE, accent: INK_COBALT, label: 'MONOLITHS' },
+    ];
+    const lockP = easeOutQuint(invLerp(2.58, 3.05, lt));
+
+    cards.forEach((card, idx) => {
+      if (lt < card.t0) return;
+      const p = spring(lt - card.t0, 19, 0.60);
+      const cw = 520;
+      const ch = 460;
+      const cy = lerp(980, 360, p);
+      const rot = lerp(card.rot, 0, lockP);
+
+      c.save();
+      c.translate(card.x + cw / 2, cy + ch / 2);
+      c.rotate(rot);
+      c.scale(lerp(0.86, 1.0, clamp(p, 0, 1)), lerp(0.86, 1.0, clamp(p, 0, 1)));
+      c.translate(-cw / 2, -ch / 2);
+
+      drawTornCard(c, 0, 0, cw, ch, card.bg, 22, 31 + idx * 7);
+
+      // Graphic miniature content per still
+      if (idx === 0) {
+        c.fillStyle = card.fg;
+        c.font = '700 110px "Antonio", sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('100%', cw / 2, 165);
+        c.fillStyle = card.accent;
+        c.fillText('CODE', cw / 2, 265);
+      } else if (idx === 1) {
+        // Stylized optical prime lens rings
+        c.strokeStyle = card.fg;
+        c.lineWidth = 10;
+        c.beginPath(); c.arc(cw / 2, 205, 112, 0, Math.PI * 2); c.stroke();
+        c.lineWidth = 4;
+        c.beginPath(); c.arc(cw / 2, 205, 76, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = card.accent;
+        c.beginPath(); c.arc(cw / 2, 205, 42, 0, Math.PI * 2); c.fill();
+        c.fillStyle = card.fg;
+        c.beginPath(); c.arc(cw / 2 - 14, 191, 10, 0, Math.PI * 2); c.fill();
+      } else {
+        // Isometric monolith bars
+        for (let b = 0; b < 5; b++) {
+          const bh = 90 + ((b * 47) % 130);
+          c.fillStyle = b === 2 ? card.accent : card.fg;
+          c.fillRect(92 + b * 72, 310 - bh, 48, bh);
+        }
+      }
+
+      // Bottom stamp inside card
+      c.fillStyle = card.fg;
+      c.font = '700 28px "JetBrains Mono", monospace';
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillText(card.time, 32, ch - 46);
+
+      c.textAlign = 'right';
+      c.fillText(card.label, cw - 32, ch - 46);
+      c.restore();
+
+      drawImpactRing(c, card.x + cw / 2, cy + ch / 2, lt - card.t0, 220, INK_COBALT, 6);
+    });
+
+    // Gate 2 Passed cobalt stamp at lt = 2.65s
+    if (lt >= 2.65) {
+      const sp = spring(lt - 2.65, 22, 0.58);
+      c.save();
+      c.translate(W / 2, 912);
+      c.scale(lerp(1.4, 1.0, clamp(sp, 0, 1)), lerp(1.4, 1.0, clamp(sp, 0, 1)));
+      c.fillStyle = INK_COBALT;
+      c.fillRect(-260, -40, 520, 80);
+      c.fillStyle = INK_BONE;
+      c.font = '700 44px "Antonio", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('STYLE FRAMES VERIFIED', 0, 2);
+      c.restore();
+    }
+
+    c.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // SHOT 4: STEP 04 — kinearc render 4K & LOCKUP (13.93 - 18.00s)
+  // ---------------------------------------------------------------------------
+  function drawStep4(c, t) {
+    const lt = t - 13.93;
+    c.fillStyle = INK_CARBON;
+    c.fillRect(0, 0, W, H);
+    drawBlueprintGrid(c, 0.06, INK_BONE);
+
+    // Phase A (0.00 - 2.45s): Render command + 4K progress bar -> 100%
+    if (lt < 2.65) {
+      const fadeOut = 1 - easeInQuart(invLerp(2.25, 2.62, lt));
+      c.save();
+      c.globalAlpha = fadeOut;
+
+      // Watermark 04
+      c.save();
+      c.fillStyle = INK_COBALT;
+      c.globalAlpha = 0.22 * fadeOut;
+      c.font = '700 440px "Antonio", sans-serif';
+      c.textAlign = 'left';
+      c.fillText('04', 76, 420);
+      c.restore();
+
+      const headP = spring(lt - 0.04, 19, 0.64);
+      c.fillStyle = INK_BONE;
+      c.font = '700 124px "Antonio", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'top';
+      c.fillText('RENDER 4K 60FPS', W / 2, lerp(-120, 170, headP));
+
+      // Command line
+      c.fillStyle = '#151822';
+      c.fillRect(W / 2 - 640, 340, 1280, 78);
+      c.strokeStyle = INK_COBALT;
+      c.lineWidth = 3;
+      c.strokeRect(W / 2 - 640, 340, 1280, 78);
+      c.fillStyle = INK_BONE;
+      c.font = '500 32px "JetBrains Mono", monospace';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('$ kinearc render --project kinearc.project.json --scale 2', W / 2, 379);
+
+      // Progress rail
+      const prog = easeOutExpo(invLerp(0.45, 1.72, lt));
+      const pct = Math.min(100, Math.round(prog * 100));
+      const rx = 260;
+      const ry = 520;
+      const rw = 1400;
+      const rh = 44;
+
+      c.fillStyle = '#1c202e';
+      c.fillRect(rx, ry, rw, rh);
+      c.fillStyle = INK_COBALT;
+      c.fillRect(rx, ry, rw * prog, rh);
+
+      // Percentage readout
+      c.fillStyle = INK_BONE;
+      c.font = '700 148px "Antonio", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(`${pct}%`, W / 2, 690);
+
+      // 4K 60FPS RGB chromatic split punch when hitting 100% (lt >= 1.72)
+      if (lt >= 1.72) {
+        const hitDt = lt - 1.72;
+        const shake = Math.exp(-hitDt * 12) * 14;
+        c.font = '700 62px "Space Grotesk", sans-serif';
+        c.fillStyle = '#ff2a55';
+        c.fillText('4K 60FPS · ZERO DRIFT · READY', W / 2 - shake, 824);
+        c.fillStyle = INK_COBALT;
+        c.fillText('4K 60FPS · ZERO DRIFT · READY', W / 2 + shake, 824);
+        c.fillStyle = INK_BONE;
+        c.fillText('4K 60FPS · ZERO DRIFT · READY', W / 2, 824);
+        drawImpactRing(c, W / 2, 690, hitDt, 420, INK_COBALT, 8);
+      }
+      c.restore();
+    }
+
+    // Expanding radial Cobalt shockwave into final lockup (lt >= 2.48s)
+    if (lt >= 2.48) {
+      const waveP = easeOutQuint(invLerp(2.48, 3.05, lt));
+      const maxR = Math.hypot(W, H) * 0.65;
+      c.save();
+      c.fillStyle = INK_COBALT;
+      c.beginPath();
+      c.arc(W / 2, H / 2, waveP * maxR, 0, Math.PI * 2);
+      c.fill();
+
+      // Final lockup text
+      const lp = spring(lt - 2.66, 17, 0.64);
+      c.globalAlpha = clamp(lp, 0, 1);
+      c.translate(W / 2, H / 2);
+      c.scale(lerp(1.18, 1.0, clamp(lp, 0, 1)), lerp(1.18, 1.0, clamp(lp, 0, 1)));
+
+      c.fillStyle = INK_BONE;
+      c.font = '700 220px "Antonio", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('kinearc', 0, -28);
+
+      c.fillStyle = INK_BONE;
+      c.fillRect(-210, 92, 420 * clamp(lp, 0, 1), 6);
+
+      c.font = '500 34px "JetBrains Mono", monospace';
+      c.fillText('4 COMMANDS · 100% CODE · 4K 60FPS', 0, 148);
+      c.restore();
+    }
+  }
+
+  // Render a single instant t (without shutter blur)
+  function renderInstant(c, t) {
+    if (t < 1.07) {
+      drawIntro(c, t);
+    } else if (t < 5.36) {
+      drawStep1(c, t);
+    } else if (t < 9.64) {
+      drawStep2(c, t);
+    } else if (t < 13.93) {
+      drawStep3(c, t);
+    } else {
+      drawStep4(c, t);
+    }
+  }
+
+  // Check if t is inside a high-velocity whip/slam window for 5-sample 180-deg shutter motion blur
+  function needsShutterBlur(t) {
+    const windows = [
+      [0.92, 1.07],
+      [5.12, 5.36],
+      [9.40, 9.64],
+      [13.69, 13.93],
+    ];
+    for (const [a, b] of windows) {
+      if (t >= a && t <= b) return true;
+    }
+    return false;
+  }
+
+  // 1-frame paper flash cuts right on transitions
+  function drawCutFlash(c, t) {
+    const cuts = [1.07, 5.36, 9.64, 13.93];
+    for (const ct of cuts) {
+      if (Math.abs(t - ct) < 0.022) {
+        c.save();
+        c.fillStyle = INK_BONE;
+        c.globalAlpha = 0.72;
+        c.fillRect(0, 0, W, H);
+        c.restore();
+        break;
+      }
+    }
+  }
+
+  function renderAt(t) {
+    const clampedT = clamp(t, 0, TOTAL);
+    if (needsShutterBlur(clampedT)) {
+      const samples = 5;
+      const shutter = 1 / 120; // 180-degree shutter at 60fps
+      for (let i = 0; i < samples; i++) {
+        const dt = ((i / (samples - 1)) - 0.5) * shutter;
+        ctx.save();
+        ctx.globalAlpha = i === 0 ? 1.0 : 1.0 / (i + 1);
+        renderInstant(ctx, clamp(clampedT + dt, 0, TOTAL));
+        ctx.restore();
+      }
+    } else {
+      renderInstant(ctx, clampedT);
+    }
+    drawCutFlash(ctx, clampedT);
+    drawGrain(ctx, clampedT);
+  }
+
+  window.kinearc = {
+    totalDuration: TOTAL,
+    seek(t) {
+      renderAt(t);
+    },
+  };
+
+  Promise.all([
+    document.fonts.load('700 180px "Antonio"'),
+    document.fonts.load('700 44px "Space Grotesk"'),
+    document.fonts.load('500 36px "Space Grotesk"'),
+    document.fonts.load('500 54px "JetBrains Mono"'),
+  ])
+    .then(() => document.fonts.ready)
+    .then(() => {
+      renderAt(0);
+      if (window.__resolveReady) window.__resolveReady();
+    });
+})();
+</script>
+</body>
+</html>
