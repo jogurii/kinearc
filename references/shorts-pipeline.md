@@ -103,4 +103,4 @@ python scripts/kinearc_cli.py cover --video out/short_en.mp4 --timeline dub_en/t
   ```
 - **Workbench Social HUD:** In `kinearc ui`, switch Safe Zone dropdown to **`HUD: TikTok`**, **`HUD: Reels`**, or **`HUD: Shorts`** to preview exact platform buttons + 3:4 profile grid crop before rendering.
 
-See `examples/shorts-showcase-abc/` for reference short-form scenes, `references/design-system.md` for the unified anti-slop workflow & 3 creative gates, and `references/styles/` to pick the single matching visual style profile (`editorial-ui-data`, `illustrated-explainer`, `clipper-talking-head`, `hybrid-face-coded`, `3d-breakdown-and-map`).
+See `examples/shorts-showcase-abc/` for reference short-form scenes, `references/design-system.md` for the unified anti-slop workflow & 4 creative gates, and `references/styles/` to pick the single matching visual style profile (`editorial-ui-data`, `illustrated-explainer`, `clipper-talking-head`, `hybrid-face-coded`, `3d-breakdown-and-map`).

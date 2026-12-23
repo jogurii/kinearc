@@ -15,7 +15,7 @@ python scripts/kinearc_cli.py trend scan --geos ID,US --limit 10 --out .kinearc_
 
 **How to turn a raw trend into a viral `storyboard.json`:**
 1. Pick a high-`visual_score` topic (`>= 7`) or combine a trending news hook with an evergreen *How It Works* mechanism (e.g., trending flight incident → *"Why Airplane Windows Have a Tiny Hole"*).
-2. Pick one visual style profile from `references/styles/` and follow the 3-Gate workflow in `references/design-system.md`.
+2. Pick one visual style profile from `references/styles/` and follow the 4-gate workflow in `references/design-system.md`.
 3. Never copy a news headline verbatim as the hook—reframe it into a **visual paradox or physical mechanism** you can show in 3D within 2 seconds.
 
 ---

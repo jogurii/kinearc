@@ -4,7 +4,7 @@ This is the single design authority for every video, explainer, promo, or motion
 
 ---
 
-## 1. The Owner Picks Every Creative Choice (4 Mandatory Gates)
+## 1. The Owner Picks Every Creative Choice (4 Gates)
 
 Never generate a full rendered video blindly in one shot. `kinearc` generates **options**; the owner chooses:
 
@@ -23,6 +23,20 @@ Never generate a full rendered video blindly in one shot. `kinearc` generates **
 
 4. **Gate 4 — Final Review Board (Before Calling It Done):**
    Show the owner one page with, per scene: the approved style frame next to the matching frame of the final render (same timestamp), every difference named with its reason, a checks table (`audit` result, `ffprobe` streams, LUFS / true peak, safe-zone check) and a short "not done or not verified" list (e.g. not watched on a phone, captions not checked by a native speaker). Look at every frame on the page yourself before sending it.
+
+### Match the gates to the job
+Gates protect choices the owner has not made yet. Run the ones the job needs:
+
+| Job | Gates |
+| :--- | :--- |
+| New video, or a new look for an existing one | All four |
+| New version of an approved video (translation, recut, other aspect ratio) | Reuse the locked picks. Reopen only the gate whose layer changes (new voice: Gate 3), then Gate 4 |
+| Fix or small revision the owner described | None. Make the change, render the affected moments before and after, and report |
+| Test shot, engine check or experiment | None. Say in one line what you will build, then show the result and mark it as a test |
+
+- If the owner says to choose for them, take the recommended option, record it as your ruling in `progress.md`, and keep going to the next gate they still want.
+- Between gates, finish the work without stopping for reversible details. Mention those in the report.
+- Always ask before spending money, publishing, cloning someone's voice, or overwriting an approved master.
 
 ### How the gates run smoothly
 - **Recommend on every question.** Each option set marks one "Recommended" with a one-line why that includes how it fits the picks already made. The owner still chooses.
@@ -59,11 +73,22 @@ Go down this ladder and stop at the first rung that yields an authentic, cohesiv
 
 ## 3. Editorial Typography, Whitespace & Pacing
 
-- **Typography Hierarchy:** Pair an editorial serif or geometric display face (`Instrument Serif` / `Plus Jakarta Sans`) with a technical monospace (`JetBrains Mono`) for data labels. Keep **35–40% clean whitespace** around hero visuals.
+- **Typography Hierarchy:** Pair an editorial serif or geometric display face (`Instrument Serif` / `Plus Jakarta Sans`) with a technical monospace (`JetBrains Mono`) for data labels.
 - **Safe Zones (`9:16` 1080×1920):** Keep all essential text, callouts, and captions strictly inside `x: [72..930]`, `y: [220..1560]`. Preview platform overlays (`HUD: TikTok / Reels / Shorts`) in `kinearc ui`.
+- **Frame Fill by Beat Type:** Decide what each beat is for, then use its row. This table is the only source for fill and open-space numbers:
+
+  | Beat type | Fill | Interface elements |
+  | :--- | :--- | :--- |
+  | Kinetic type (promo, showreel, punch line) | 1-3 words across 70-85% of the frame width | None |
+  | Product or object hero | One subject, 60-75% of the frame open | None, or one short callout |
+  | Explainer, UI or data | One idea, 35-40% of the frame open around it | Windows, cards and charts that carry the explanation |
+  | Minimalist concept | One small motif, 85-95% open | None |
+  | Full-bleed footage or 3D | Edge to edge, with a calm area behind any text | Captions only |
+
+  Alternate beat types across a video so the scale changes. Decorative chrome (fake timecodes, corner tags, status pills, footer notes) stays out of every row. If the viewer learns nothing from an element, remove it.
 - **Human Pacing (Default for Explainers):**
   - Calm conversational speech: Edge `rate: "-1%"` or F5-TTS `speed: 0.92–0.95` with `beat_gap: 0.34–0.42s`.
-  - Give each visual scene **5.5–9.0 seconds** to breathe with silky **`0.55–0.65s`** transitions (`sceneProgress`).
+  - Give each scene **5.5–9.0 seconds** and build it from 1–3 shots. Shot lengths and the limits the audit checks are in the pacing table in `references/director-shot-sheet.md`. Cut hard between shots of one scene, and use **`0.55–0.65s`** transitions (`sceneProgress`) between scenes that change place or topic.
   - Run mode-aware QA: `kinearc audit --timeline timeline.json --profile human-explainer` (or `--profile fast-shorts` / `cinematic`).
 
 ---

@@ -14,7 +14,7 @@ description: Deterministic programmatic 4K 60fps video production, anti-AI-slop 
 
 ## Core Discipline: The Owner Picks Every Creative Choice
 
-Never rush from a prompt straight into a finished full-length render. `kinearc` produces **options**; the owner picks every creative decision across **4 mandatory gates** (details in `references/design-system.md`):
+Never rush from a prompt straight into a finished full-length render. `kinearc` produces **options**; the owner picks every creative decision across **4 gates**. A new video uses all four. A small revision, a test shot, or a new version of an approved video uses only the gates listed under "Match the gates to the job" in `references/design-system.md`:
 
 - **Gate 1 — Brief, Storyboard, Style & Manifest Lock:** Write `BRIEF.md`, `STYLE.md`, `STORYBOARD.md`, and initialize `design-manifest.json` (`kinearc manifest init <dir> --style <profile> --title "..."`). Load **exactly ONE** style profile from `references/styles/`. Follow **Consistency First**: lock one palette, font family, camera/lighting rig, and material family in `design-manifest.json` before coding scenes.
 - **Gate 2 — Style Frames & Interactive Mix Board (Not a Full Video):** Render 2–3 single-frame hero stills (`kinearc stills`) with 2–3 LUT options and present them on an interactive mix board (`kinearc board build <spec.json> --out out/gate2-board.html`) with live "Your Mix" and Copy Picks. Lock approved picks into `design-manifest.json` (`kinearc manifest lock`).
@@ -61,7 +61,7 @@ Stop at the first rung that produces an authentic, cohesive asset:
   1. Mix a fast audio-only preview track in ~3 seconds (`python scripts/kinearc_cli.py audio mix --voice vo.wav --bgm bgm.wav --sfx cues.json --duration <T> --loudnorm --out preview_audio.mp3`).
   2. Build an interactive live preview player (`python scripts/kinearc_cli.py preview --scene scene.html --duration <T> --audio preview_audio.mp3 --shots shots.json --out preview_live.html`) and serve over `http`. Review motion, staging, transitions, audio sync, and **360px Phone Check** legibility in real time before committing to a full MP4 render.
   3. Render 1 still per scene plus transition strips (`kinearc stills`, 4-6 frames across every cut/whip/slam) and inspect every frame directly for overlap, contrast, motion-blur continuity, and platform HUD clearance.
-  4. Run `python scripts/kinearc_cli.py audit --timeline timeline.json --profile human-explainer` (or `fast-shorts` / `cinematic`).
+  4. Run `python scripts/kinearc_cli.py audit --timeline timeline.json --profile human-explainer` (or `fast-shorts` / `cinematic`). Shots of one scene share a `scene_id`; limits are in the pacing table in `references/director-shot-sheet.md`.
 - **Grade:** Three.js scenes grade in the browser through `assets/craft/kinearc-grade.js` before encode. DOM scenes, footage and Blender plates grade after render with `python scripts/kinearc_cli.py grade apply <look.json> in.mp4 out.mp4`. Both read the same `.cube`.
 - **Final Render & Packaging:**
   - `python scripts/kinearc_cli.py render --project kinearc.project.json --out out/final.mp4 [--scale 2] --json-progress` (WebCodecs/CDP 1080p/4K 60fps + automatic voice-first `audio_mix.py` muxing with `--voice-polish --sfx-duck --loudnorm`).
@@ -76,8 +76,8 @@ Load **only** the guide that owns your current step:
 
 | Domain / Step | Read |
 | :--- | :--- |
-| Unified Anti-Slop Rules, 3 Gates, Asset Ladder & Audio Craft | `references/design-system.md` + `references/anti-ai-slop.md` |
-| Director Shot Sheet (12-Field Storyboard, Shot Variety & Animation Laws) | `references/director-shot-sheet.md` |
+| Unified Anti-Slop Rules, 4 Gates, Frame Fill, Asset Ladder & Audio Craft | `references/design-system.md` + `references/anti-ai-slop.md` |
+| Director Shot Sheet (Pacing Table, 12-Field Storyboard, Shot Variety & Animation Laws) | `references/director-shot-sheet.md` |
 | Motion Craft Taxonomy, 60fps Speed-Graph & Transition Grammar | `references/motion-craft-taxonomy.md` |
 | GPU/VRAM Hardware Tiers, Model Selection & 3-Tier Audio Policy | `references/hardware-tiers.md` |
 | Modular Visual Style Profiles (load 1 per project) | `references/styles/*.md` |

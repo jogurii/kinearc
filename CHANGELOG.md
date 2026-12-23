@@ -25,6 +25,13 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+### One source for pacing, frame fill and gates
+- `kinearc audit` now separates scenes from shots. Beats that share a `scene_id` count as one scene for `RUSHED_PACING`, and storyboards with camera data get a longest-shot limit per profile (3, 6 or 10 seconds). A storyboard that follows the Director Shot Sheet no longer fails its own audit.
+- Fixed the safe-zone check, which only looked at the last beat of videos over 35 seconds. It now checks every beat, on vertical videos only.
+- Pacing numbers live in `references/director-shot-sheet.md` and frame-fill numbers in `references/design-system.md`. Other guides point there.
+- Small revisions, test shots and new versions of an approved video no longer go through all four gates.
+- `tests/test_guidance_consistency.py` fails if the pacing table and the audit disagree, or if a guide brings back an old gate count or frame-fill number.
+
 ### Color grading with shared LUT looks
 - `assets/craft/kinearc-grade.js` is a finishing pass for Three.js scenes. It takes the linear HDR frame after motion-blur accumulation and applies chromatic aberration, halation, ACES tone mapping, a 3D LUT (`.cube`), vignette, per-frame grain and dither. Three.js comes from the scene's import map and is not bundled.
 - New `grade` subcommand (`scripts/grade_forge.py`): `build` bakes a look JSON into a 33³ `.cube`, `apply` grades any MP4 or PNG with FFmpeg `lut3d`, `match` builds a LUT that moves a render toward a reference video's CIELAB mean and spread, `stats` reports those numbers, `selftest` checks the math.

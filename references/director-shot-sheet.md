@@ -6,18 +6,29 @@ Use this specification at **Gate 1** whenever planning a narrative short, explai
 
 ## 1. The No-Repeat Scene & Shot Variety Law
 
-Viewers drop off when a video camps on the same static room and camera angle for 15 seconds while the narrator talks. Enforce these four structural rules in every storyboard:
+Viewers drop off when a video camps on the same static room and camera angle for 15 seconds while the narrator talks. Enforce these structural rules in every storyboard.
 
-1. **High Visual Variety (No Camped Angles):** Never hold the same static camera framing + room for more than `4.5-6.0s`. Every new story beat must bring a visible change: a new camera angle, a new room/location, a visual metaphor cutaway, or a zoomed primary-source evidence insert.
+A **scene** is one idea in one place. A **shot** is one camera framing inside it. A scene usually holds 1-3 shots, so a calm scene length and frequent visual change work together. This table sets the pacing for every profile, and `kinearc audit --profile <name>` checks the last two columns:
+
+| Profile | Target scene | Target shot | Audit: min average scene | Audit: longest shot |
+| :--- | :--- | :--- | :--- | :--- |
+| `fast-shorts` | 2-6 s | 1.2-3.0 s | 1.2 s (guide only) | 3.0 s |
+| `human-explainer` | 5.5-9.0 s | 2.5-4.5 s, up to 6.0 s on a key beat | 4.0 s | 6.0 s |
+| `cinematic` | 6-12 s | 4-10 s | 4.5 s | 10.0 s |
+
+When a scene has several shots, give their `beats[]` the same `scene_id` so the audit measures the scene as a whole. The longest-shot check runs when beats carry `camera_preset` or `framing`; a keyword event inside a shot counts as a visible change and restarts the clock. A style profile may narrow a range for its own look. Real speaker footage follows the speaker's cadence.
+
+1. **High Visual Variety (No Camped Angles):** Never hold one static framing in one room past the longest-shot limit above. Every new story beat brings a visible change: a new camera angle, a new room/location, a visual metaphor cutaway, or a zoomed primary-source evidence insert.
 2. **Target Shot Density:**
-   - `45-60s` short: **12-18 distinct shots** (`~3.0-4.5s` average per shot).
-   - `60-95s` story short: **16-26 distinct shots** (faster `2.0-3.5s` during hook/escalation/climax; `4.5-6.0s` only on key emotional or proof beats).
+   - `45-60s` explainer: **12-18 distinct shots** in about 6-9 scenes.
+   - `60-95s` story short (`human-explainer`): **16-26 distinct shots**, quicker during hook/escalation/climax and longest on key emotional or proof beats.
+   - `fast-shorts`: divide the runtime by the target shot length (a `30s` short needs at least 10 shots).
 3. **30-Degree / Scale-Jump Rule (Zero Identical Back-to-Back Cuts):** Never cut from `Medium Front` to `Medium Front` in the same room. Every consecutive cut must change at least ONE of:
    - **Shot scale** (`Wide Establishing` -> `Medium Two-Shot` -> `Over-the-Shoulder` -> `Tight Close-Up` -> `POV Insert`),
    - **Camera angle** (`>= 30 deg` shift, e.g. front-left -> side profile -> low-angle -> high-angle), or
    - **Set / Medium** (main room -> cutaway metaphor -> zoomed real-world proof screenshot -> new location).
 4. **Show Abstract Concepts via Cutaways:** Whenever narration mentions a process, loop, rejection, comparison, or distant event, **cut away to visualize it** instead of leaving the narrator seated in the same chair.
-5. **Hard Cuts Inside Acts, Signature Transitions Across Acts:** Do not spam slow fancy transitions (`0.65s` iris/page-turn) on every 2-second cut. Use **crisp hard cuts on the voiceover beat** for rapid shot-to-shot escalation (`1.5-3.0s`), and reserve signature dual-frame transitions (`keyhole_iris`, `journal_page_turn`, `camera_match_cut`) strictly for **Act / Location Shifts** so both pacing and transitions stay punchy.
+5. **Hard Cuts Inside Acts, Signature Transitions Across Acts:** Do not spam slow fancy transitions (`0.65s` iris/page-turn) on every 2-second cut. Use **crisp hard cuts on the voiceover beat** for rapid shot-to-shot escalation, and reserve signature dual-frame transitions (`keyhole_iris`, `journal_page_turn`, `camera_match_cut`) strictly for **Act / Location Shifts** so both pacing and transitions stay punchy.
 6. **Full-Screen In-World Artifact Inserts & Escalating Montages:** Break up 3D camera shots with crisp full-screen in-world artifacts (phone screens, official forms, support tickets, error modals, real evidence quotes) and rapid escalating counter montages (e.g. Day 1 -> Day 10 -> Day 41 shifting from neutral to urgent accent) to reset visual attention and heighten stakes.
 7. **Seamless Loop-Back Outro (Optional for Shorts/Reels):** When fitting the story, frame the final shot or camera tilt so it visually connects back to Shot 1 for an effortless rewatch loop.
 
@@ -25,11 +36,11 @@ Viewers drop off when a video camps on the same static room and camera angle for
 
 ## 2. Mandatory 12-Field Director Shot Sheet (Gate 1 Template)
 
-Every shot in `STORYBOARD.md` (and `beats[]` in `storyboard.json`) MUST define all 12 fields before Gate 1 approval. Never write vague entries like `"character explains"` or `"camera moves"`.
+Every shot in `STORYBOARD.md` (and `beats[]` in `storyboard.json`) defines all 12 fields before Gate 1 approval. Write `n/a` where a field does not apply, such as `portrait_and_lipsync` in a chart shot. Be specific: `"character explains"` and `"camera moves"` do not tell anyone what to build.
 
 | # | Field | Exact Requirement |
 | :--- | :--- | :--- |
-| 1 | `shot_id` & `time_est` | Sequential ID (`S01`, `S02`, ...) + estimated window (`00:00.0-00:03.2`). |
+| 1 | `shot_id`, `scene_id` & `time_est` | Sequential shot ID (`S01`, `S02`, ...), the scene it belongs to (`scene_01`) and an estimated window (`00:00.0-00:03.2`). |
 | 2 | `beat_purpose` | Narrative role: `Hook` / `Setup` / `Escalation` / `Proof` / `Cutaway` / `Twist` / `Payoff` / `CTA`. |
 | 3 | `narration` | Clean, human-edited spoken line (already polished via `humanizer` / `anti-ai-writer`) with `*emphasis*` words marked. |
 | 4 | `voice_style` | Natural delivery note & optional subtle expression cue (e.g. `calm conversational`, `slight dry disbelief`, `quiet beat before reveal`). Never force exaggerated cartoon acting. |

@@ -9,5 +9,5 @@
 - **Lighting & Finish:** Grounded three-point key/rim lighting (`AgX - Medium High Contrast` in Blender), matte/brushed materials, zero plastic neon glow.
 
 ## Pacing & Audio
-- **Pacing Profile:** `human-explainer` or `cinematic` (`6–10s` slow deliberate orbital camera reveals, damped spring easing).
+- **Pacing Profile:** `cinematic` (`6–10s` slow deliberate orbital camera reveals, damped spring easing).
 - **Audio:** Subtle documentary/cinematic ACE-Step score (`85–102 BPM`, 2–3 instruments, looped via `kinearc media sfx-loop`) + precision mechanical clicks, air whooshes, and low damped thuds (`sfx_duck: true`, `0.18–0.26`).

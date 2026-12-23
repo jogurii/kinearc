@@ -15,6 +15,8 @@ AI-generated motion graphics fail when every beat moves at constant frantic spee
 
 **Rule:** Never chain 10+ consecutive fast cuts at uniform 0.5–1.0 s intervals. Every high-energy sequence MUST be anchored by deliberate hold/settle frames (~40% of total runtime) and at least one 3–5 s breathing shot so the viewer's eye can register craft before the next impact.
 
+These shot lengths are measurements of showreels and concept films. Audit those with `--profile cinematic` and give a run of punctuation cuts one `scene_id`. Explainers and shorts use the pacing table in `references/director-shot-sheet.md`.
+
 ---
 
 ## 2. Frame-by-Frame Transition Recipes (Zero Generic Fades)

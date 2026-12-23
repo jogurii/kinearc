@@ -69,7 +69,7 @@ python scripts/kinearc_cli.py render --project examples/kinearc-promo-3d/kinearc
 
 ```text
 kinearc/
-├── SKILL.md                          # Agent orchestrator & 3-Gate workflow (v5.0)
+├── SKILL.md                          # Agent orchestrator & 4-Gate workflow
 ├── install.py                        # Zero-dep cross-platform installer (--agent, --link, --dry-run)
 ├── engine/                           # Zero-npm Node 24+ Headless Chromium WebCodecs/CDP 4K renderer
 │   ├── package.json                  # ES module manifest (zero external npm dependencies)
@@ -189,8 +189,8 @@ See [references/kinearc-engine.md](references/kinearc-engine.md) for the full `k
 
 | Topic | Document |
 | :--- | :--- |
-| Main Agent Orchestrator & 3-Gate Workflow (`v5.0`) | [SKILL.md](SKILL.md) |
-| Unified Anti-Slop Design System, 3 Gates & Asset Sourcing Ladder | [references/design-system.md](references/design-system.md) |
+| Main Agent Orchestrator & 4-Gate Workflow | [SKILL.md](SKILL.md) |
+| Unified Anti-Slop Design System, 4 Gates & Asset Sourcing Ladder | [references/design-system.md](references/design-system.md) |
 | Modular Style Profiles (load 1 per project) | [editorial-ui-data](references/styles/editorial-ui-data.md) · [illustrated-explainer](references/styles/illustrated-explainer.md) · [clipper-talking-head](references/styles/clipper-talking-head.md) · [hybrid-face-coded](references/styles/hybrid-face-coded.md) · [3d-breakdown-and-map](references/styles/3d-breakdown-and-map.md) |
 | WebGL2 Promo Archetypes & Declarative `@cue` Tactile Audio | [references/anti-ai-slop.md](references/anti-ai-slop.md) |
 | Native WebCodecs/CDP 4K Engine & `kinearc.project.json` Contract | [references/kinearc-engine.md](references/kinearc-engine.md) |

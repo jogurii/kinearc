@@ -25,26 +25,48 @@ from typing import Any
 SAFE_X0, SAFE_X1 = 72, 930
 SAFE_Y0, SAFE_Y1 = 220, 1560
 
+# The pacing table in references/director-shot-sheet.md mirrors these limits; a test keeps them equal.
 AUDIT_PROFILES: dict[str, dict[str, float]] = {
     "fast-shorts": {
         "max_hook_sec": 2.6,
         "max_stagnant_sec": 3.0,
         "max_silence_sec": 0.70,
-        "min_avg_beat_sec": 1.2,
+        "min_avg_scene_sec": 1.2,
+        "max_shot_sec": 3.0,
     },
     "human-explainer": {
         "max_hook_sec": 6.8,
         "max_stagnant_sec": 11.0,
         "max_silence_sec": 1.15,
-        "min_avg_beat_sec": 4.0,
+        "min_avg_scene_sec": 4.0,
+        "max_shot_sec": 6.0,
     },
     "cinematic": {
         "max_hook_sec": 8.5,
         "max_stagnant_sec": 14.0,
         "max_silence_sec": 1.60,
-        "min_avg_beat_sec": 4.5,
+        "min_avg_scene_sec": 4.5,
+        "max_shot_sec": 10.0,
     },
 }
+
+
+def _beat_span(b: dict[str, Any]) -> float:
+    return float(b.get("duration") or (float(b.get("end", 0)) - float(b.get("start", 0))))
+
+
+def _scene_spans(beats: list[dict[str, Any]]) -> list[float]:
+    """Sum consecutive beats that share a `scene_id`; a beat without one is its own scene."""
+    spans: list[float] = []
+    prev = ""
+    for b in beats:
+        sid = str(b.get("scene_id") or "").strip()
+        if sid and sid == prev:
+            spans[-1] += _beat_span(b)
+        else:
+            spans.append(_beat_span(b))
+        prev = sid
+    return spans
 
 
 def audit_timeline(
@@ -61,7 +83,7 @@ def audit_timeline(
     hook_lim = float(prof["max_hook_sec"] if max_hook_sec is None else max_hook_sec)
     stag_lim = float(prof["max_stagnant_sec"] if max_stagnant_sec is None else max_stagnant_sec)
     sil_lim = float(prof["max_silence_sec"] if max_silence_sec is None else max_silence_sec)
-    min_avg_beat = float(prof["min_avg_beat_sec"])
+    min_avg_scene = float(prof["min_avg_scene_sec"])
 
     tl_p = Path(timeline_path).resolve()
     if not tl_p.is_file():
@@ -92,7 +114,7 @@ def audit_timeline(
         _add("error", "NO_BEATS", "Timeline has zero beats.", 40)
     else:
         first_beat = beats[0]
-        hook_dur = float(first_beat.get("duration") or (float(first_beat.get("end", 0)) - float(first_beat.get("start", 0))))
+        hook_dur = _beat_span(first_beat)
         if hook_dur > hook_lim:
             _add(
                 "warn",
@@ -103,17 +125,21 @@ def audit_timeline(
                 beat=str(first_beat.get("id")),
             )
         if profile in ("human-explainer", "cinematic") and len(beats) >= 2:
-            avg_beat = sum(float(b.get("duration") or (float(b.get("end", 0)) - float(b.get("start", 0)))) for b in beats) / len(beats)
-            if avg_beat < min_avg_beat:
+            scene_spans = _scene_spans(beats)
+            avg_scene = sum(scene_spans) / len(scene_spans)
+            if avg_scene < min_avg_scene:
                 _add(
                     "warn",
                     "RUSHED_PACING",
-                    f"Average beat duration is {avg_beat:.2f}s (< {min_avg_beat:.1f}s for '{profile}' — feels rushed/frantic).",
+                    f"Average scene duration is {avg_scene:.2f}s (< {min_avg_scene:.1f}s for '{profile}'). "
+                    "If several beats are shots of one scene, give them the same `scene_id`.",
                     14,
                     t=0.0,
                 )
 
-    # 2. Visual event cadence / stagnancy check
+    # 2. Visual event cadence / stagnancy check (storyboards with camera data use the tighter shot limit)
+    if max_stagnant_sec is None and any(b.get("camera_preset") or b.get("framing") for b in beats):
+        stag_lim = min(stag_lim, float(prof["max_shot_sec"]))
     visual_events = sorted(
         {
             0.0,
@@ -166,7 +192,8 @@ def audit_timeline(
                 t=float(words[i].get("end", 0.0)),
             )
 
-    # 5. Clutter & safe-zone check per beat
+    # 5. Clutter & safe-zone check per beat (the safe zone is defined for 9:16 only)
+    vertical = float(tl.get("height") or 1920) > float(tl.get("width") or 1080)
     for b in beats:
         bid = str(b.get("id") or "beat")
         ovs = b.get("overlays") or []
@@ -179,6 +206,31 @@ def audit_timeline(
                 t=float(b.get("start", 0.0)),
                 beat=bid,
             )
+        for ov in ovs if vertical else ():
+            for xk in ("x", "label_x"):
+                if xk in ov and ov[xk] is not None:
+                    xv = float(ov[xk])
+                    if xv < SAFE_X0 or xv > SAFE_X1:
+                        _add(
+                            "warn",
+                            "SAFE_ZONE_X",
+                            f"Beat '{bid}' overlay '{ov.get('type')}' {xk}={xv:.0f} sits outside 9:16 safe X [{SAFE_X0}..{SAFE_X1}].",
+                            6,
+                            t=float(b.get("start", 0.0)),
+                            beat=bid,
+                        )
+            for yk in ("y", "label_y"):
+                if yk in ov and ov[yk] is not None:
+                    yv = float(ov[yk])
+                    if yv < SAFE_Y0 or yv > SAFE_Y1:
+                        _add(
+                            "warn",
+                            "SAFE_ZONE_Y",
+                            f"Beat '{bid}' overlay '{ov.get('type')}' {yk}={yv:.0f} sits outside 9:16 safe Y [{SAFE_Y0}..{SAFE_Y1}].",
+                            6,
+                            t=float(b.get("start", 0.0)),
+                            beat=bid,
+                        )
 
     # 6. Shot variety & anti-repetition check (30-degree / scale-jump rule)
     shot_sigs: list[tuple[str, str, str, float]] = []
@@ -210,31 +262,6 @@ def audit_timeline(
                 10,
                 t=0.0,
             )
-        for ov in ovs:
-            for xk in ("x", "label_x"):
-                if xk in ov and ov[xk] is not None:
-                    xv = float(ov[xk])
-                    if xv < SAFE_X0 or xv > SAFE_X1:
-                        _add(
-                            "warn",
-                            "SAFE_ZONE_X",
-                            f"Beat '{bid}' overlay '{ov.get('type')}' {xk}={xv:.0f} sits outside 9:16 safe X [{SAFE_X0}..{SAFE_X1}].",
-                            6,
-                            t=float(b.get("start", 0.0)),
-                            beat=bid,
-                        )
-            for yk in ("y", "label_y"):
-                if yk in ov and ov[yk] is not None:
-                    yv = float(ov[yk])
-                    if yv < SAFE_Y0 or yv > SAFE_Y1:
-                        _add(
-                            "warn",
-                            "SAFE_ZONE_Y",
-                            f"Beat '{bid}' overlay '{ov.get('type')}' {yk}={yv:.0f} sits outside 9:16 safe Y [{SAFE_Y0}..{SAFE_Y1}].",
-                            6,
-                            t=float(b.get("start", 0.0)),
-                            beat=bid,
-                        )
 
     # 7. Anti-AI-slop: consecutive repeated layout check
     prev_layout = None
