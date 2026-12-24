@@ -65,6 +65,7 @@ Stop at the first rung that produces an authentic, cohesive asset:
 - **Grade:** Three.js scenes grade in the browser through `assets/craft/kinearc-grade.js` before encode. DOM scenes, footage and Blender plates grade after render with `python scripts/kinearc_cli.py grade apply <look.json> in.mp4 out.mp4`. Both read the same `.cube`.
 - **Final Render & Packaging:**
   - `python scripts/kinearc_cli.py render --project kinearc.project.json --out out/final.mp4 [--scale 2] --json-progress` (WebCodecs/CDP 1080p/4K 60fps + automatic voice-first `audio_mix.py` muxing with `--voice-polish --sfx-duck --loudnorm`).
+  - Prove the narration survived the mix: `python scripts/kinearc_cli.py speech-check --video out/final.mp4 --script script.txt --lang <id|en>`.
   - Verify final streams & loudness (`ffprobe` + `ebur128`, target `-14 LUFS`, True Peak `<= -1.0 dBFS`), generate grid-safe cover (`kinearc cover`) and multi-platform copy (`kinearc publish`).
   - **External NLE / After Effects Captions:** If the owner wants unburned captions to edit in After Effects instead of `kinearc`'s baked `editorial-clean` captions, hand `words.json` to the `captions` skill to render separate `captions_green.mp4` / `captions_alpha.mov` clips with Shorts safe-zone ink checks.
 

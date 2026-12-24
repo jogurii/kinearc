@@ -52,6 +52,7 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "trend": ("trend_radar.py", "trend_radar", "Live trend scanner (ID + Global) and viral reference video DNA analyzer"),
     "grade": ("grade_forge.py", "grade_forge", "Colour grading: look JSON -> .cube LUT, FFmpeg apply, reference colour match"),
     "asset3d": ("asset3d_forge.py", "asset3d_forge", "Auto 3D .glb prop generator (TripoSR/Hunyuan3D + procedural clay) & WebGL2 orbit scenes"),
+    "speech-check": ("speech_check.py", "speech_check", "Transcribe the finished video and fail when narration is missing or masked by music/SFX"),
     "audit": ("retention_audit.py", "retention_audit", "Pre-render retention critic & anti-AI-slop QA gate (0-100 score + fix list)"),
     "publish": ("publish_pack.py", "publish_pack", "Auto-generate TikTok, Instagram Reels & YouTube Shorts titles, captions, hashtags & pinned comment bait"),
     "face": ("face_hybrid_forge.py", "face_hybrid_forge", "Talking-head Clipper (@raymondchins/@theresalearns) & Hybrid Face+Coded Animation (@kemal.hibatullah) pipeline"),

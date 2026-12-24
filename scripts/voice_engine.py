@@ -678,10 +678,15 @@ def _synthesize_gemini_tts(
     resolved_voice = voice_name if voice_name in GEMINI_TTS_VOICES else (
         voice_name if (voice_name and voice_name[0].isupper() and "-" not in voice_name) else "Puck"
     )
-    prompt_text = f"{style.strip()}:\n{text}" if (style and style.strip()) else text
+    if style and style.strip():
+        # A style written into the prompt text gets read aloud, so it travels as speech metadata instead.
+        audio_bytes = _gemini_styled_speech(text, style.strip(), resolved_voice, model, key)
+        out_wav.parent.mkdir(parents=True, exist_ok=True)
+        _write_gemini_audio(audio_bytes, out_wav, 24000)
+        return
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
     body = {
-        "contents": [{"parts": [{"text": prompt_text}]}],
+        "contents": [{"parts": [{"text": text}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {
@@ -718,12 +723,41 @@ def _synthesize_gemini_tts(
     audio_bytes = base64.b64decode(inline["data"])
     mime = str(inline.get("mimeType") or "audio/L16;codec=pcm;rate=24000").lower()
     out_wav.parent.mkdir(parents=True, exist_ok=True)
-    if "wav" in mime and audio_bytes[:4] == b"RIFF":
+    sr_match = re.search(r"rate=(\d+)", mime)
+    _write_gemini_audio(audio_bytes, out_wav, int(sr_match.group(1)) if sr_match else 24000)
+
+
+def _gemini_styled_speech(text: str, style: str, voice: str, model: str, key: str) -> bytes:
+    """Request speech with the delivery style sent apart from the spoken text."""
+    body = {
+        "model": model,
+        "input": [{"type": "user_input", "content": [
+            {"type": "text", "text": text, "annotations": [{"type": "speech_metadata", "style": style}]}
+        ]}],
+        "response_format": {"type": "audio"},
+        "generation_config": {"speech_config": [{"voice": voice}]},
+    }
+    req = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/v1beta/interactions",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=110) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"Gemini TTS HTTP {exc.code}: {exc.read().decode('utf-8', errors='replace')[:400]}") from exc
+    clips = [c["data"] for step in payload.get("steps") or [] for c in step.get("content") or [] if c.get("type") == "audio" and c.get("data")]
+    if len(clips) != 1:
+        raise RuntimeError(f"Gemini TTS returned {len(clips)} audio clips, expected 1.")
+    return base64.b64decode(clips[0])
+
+
+def _write_gemini_audio(audio_bytes: bytes, out_wav: Path, sample_rate: int) -> None:
+    if audio_bytes[:4] == b"RIFF":
         out_wav.write_bytes(audio_bytes)
         return
-
-    sr_match = re.search(r"rate=(\d+)", mime)
-    sample_rate = int(sr_match.group(1)) if sr_match else 24000
     with wave.open(str(out_wav), "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)

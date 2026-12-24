@@ -256,12 +256,11 @@ def test_voice_engine_gemini_tts_rest_mock(tmp_path: Path) -> None:
             "Hello world from kinearc.",
             "Puck",
             out_wav,
-            style="Calm conversational storytelling",
             api_key="test-dummy-key",
         )
     assert out_wav.is_file()
     assert captured["body"]["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Puck"
-    assert "Calm conversational storytelling" in captured["body"]["contents"][0]["parts"][0]["text"]
+    assert captured["body"]["contents"][0]["parts"][0]["text"] == "Hello world from kinearc."
     with wave.open(str(out_wav), "rb") as wf:
         assert wf.getframerate() == 24000
         assert wf.getnchannels() == 1

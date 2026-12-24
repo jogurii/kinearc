@@ -25,6 +25,13 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+### Lessons from a finished narrated short
+- New `speech-check` command (`scripts/speech_check.py`) transcribes the finished video and fails when scripted words are missing or covered by music and effects.
+- Fixed `voice speak --engine gemini --style`: the style now travels as speech metadata. Before, it was part of the prompt and could be read aloud.
+- `references/audio-and-footage.md` covers balancing effects against narration, phone speakers, shared reverb, beat-aligned cuts and music licenses.
+- `references/shorts-pipeline.md` covers the first 20 seconds, the upload package and when to read results.
+- `references/styles/pixel-retro-animated.md` covers talking sprites inside the scene and sprite sheets from image models.
+
 ### One source for pacing, frame fill and gates
 - `kinearc audit` now separates scenes from shots. Beats that share a `scene_id` count as one scene for `RUSHED_PACING`, and storyboards with camera data get a longest-shot limit per profile (3, 6 or 10 seconds). A storyboard that follows the Director Shot Sheet no longer fails its own audit.
 - Fixed the safe-zone check, which only looked at the last beat of videos over 35 seconds. It now checks every beat, on vertical videos only.

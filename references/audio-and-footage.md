@@ -71,6 +71,29 @@ python "<skill_dir>/scripts/audio_mix.py" mix \
 - **Local Audio AI Strengths vs Limits:** `Stable Audio Open 1.0` excels at dry tactile foley (keyboard typing, stamps, camera shutters, switches, paper wipes, footsteps) but struggles with natural human vocalizations (laughs, sighs) and shrill high-pitched chimes. Skip forced AI vocal reactions rather than shipping uncanny clips.
 - **Outro Tail & Clean Fade:** Pad the video timeline `+1.5s to +1.8s` past the last spoken word with `--fade_out 1.5` so narration and BGM resolve cleanly instead of cutting off abruptly.
 
+### Lessons for Narrated Shorts
+Learned on a finished two-language short. The numbers are starting points; the listening check decides.
+
+- **Pictures follow the voice.** Record the narration in one piece and never cut or stretch it to fit a shot. Move shot boundaries to the word times instead.
+- **Few sounds, each with a job.** One version with about 100 cues felt overdone; the approved one had 46 for the same pictures. Keep the big hits, one sound per visible action, and let evidence shots stay almost silent.
+- **Balance by the speech band.** Compare voice and background between 300 and 4000 Hz in 0.4 s windows while someone speaks. Treat less than 3.5 dB of difference as a failure and give key words more room. Loud hits can keep their weight below 200 Hz, where they do not cover words.
+- **Phone speakers drop bass.** A boom that lives below 150 Hz disappears on a phone. Add quiet harmonics between 200 and 2000 Hz.
+- **Soften small sharp sounds.** Clicks, rope and ticks tire the ear when most of their energy sits above 2 kHz. Filter those and leave glass and debris bright.
+- **One room, one reverb.** Send every effect in a location to the same short reverb so sounds from different sources belong together.
+- **Line up the peak.** Many clips start 40 to 150 ms before their loudest point. Place that peak on the hit frame, not the start of the file.
+- **One piece of music.** A single track that runs through the story worked better than changing music at each act. Duck it under speech, drop it for one beat before the main reveal, and end on the track's own ending.
+- **Cut to the beat grid.** Measure the track's BPM and phase, then nudge cuts and hits to the nearest beat fraction. Take camera shake and sound times from the same list of hits.
+- **Stable Audio Open needs length.** Requests under 2 s tend to return a click. Ask for 3 to 4 s, trim, and save the prompt and seed. Do not run it beside a GPU render on an 8 GB card.
+- **Licensed music.** There is no safe number of seconds for copyrighted songs. Use tracks with a clear license, put the required credit in every platform's caption, and upload privately first so a claim shows up before release.
+
+Check the finished file, not the stems:
+
+```bash
+python scripts/kinearc_cli.py speech-check --video out/final.mp4 --script script.txt --lang en
+```
+
+It transcribes the final mix and exits with an error when a run of scripted words is missing, whether the narration was cut or covered by effects.
+
 ---
 
 ## 2. Dead-Air & Pause Cutting (`scripts/audio_mix.py cut-pauses`)

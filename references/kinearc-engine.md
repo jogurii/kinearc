@@ -85,6 +85,7 @@ Every HTML/Canvas/WebGL scene must be **100% time-driven** (never driven by `req
    * **Fix:** Declare `window.ready = new Promise(r => { window.__resolveReady = r; });` synchronously in a plain `<script>` BEFORE `<script type="module">`, attach `window.kinearc = { totalDuration, ready: window.ready, seek: renderAt }`, and call `window.__resolveReady()` only after all fonts, textures, and sprites finish loading.
 5. **Single-Canvas Direct Capture Fast Path (~10x Faster 60fps Renders):**
    * When a scene mixes WebGL (Three.js) with 2D HUD overlays/captions, keep the WebGL `<canvas id="gl" style="display:none">` offscreen and composite `gl` + HUD onto one visible 2D `<canvas id="out">`. `engine/render.mjs` automatically uses its direct-canvas WebCodecs fast path instead of slow full-page CDP PNG screenshots.
+   * A scene that loads shared files through `../../` needs the server root above it. Put its `kinearc.project.json` at that common root and give the scene path from there; `stills` on the scene file alone will time out.
 6. **True Dual-Frame Compositing Transitions (Zero Black Void):**
    * Avoid hard cuts through flat black or static 2D overlays. Render outgoing (`bufA`) and incoming (`bufB`) shots simultaneously onto offscreen 2D canvases during the transition window (`0.55-0.75s`) and composite them with quartic/exponential curves (expanding portal mask with subtle depth dim and rim highlight, or diagonal page turn with soft cast shadow).
 

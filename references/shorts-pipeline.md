@@ -26,6 +26,7 @@ Supports **Indonesian (`id`)** and **English (`en`)** narration with `*emphasis*
 | `kokoro` (Tier 1 offline) | EN | CPU / low VRAM | Apache-2.0 `kokoro-onnx` 82M local narrator. |
 | `f5` (Tier 2 clone — ID) | ID (+ EN) | 6-8 GB GPU | Zero-shot 5–8s voice cloning via `Eempostor/F5-TTS-INDO-FINETUNE-V2` (`nfe_step=48`, `cfg_strength=2.2`, `speed=0.94`). **Recommended default for Indonesian (`id`).** |
 | `chatterbox` (Tier 2 clone — EN) | EN + 22 langs | 6-8 GB GPU | Chatterbox Multilingual (`cfg_weight=0.46`, `exaggeration=0.42`). **Recommended default for English (`en`)**; avoid for Indonesian because it maps `id -> ms` (Malay accent). |
+| `gemini` (cloud) | ID + EN, mixed terms | 0 VRAM, free tier 10 requests per day | Voices such as `Puck` or `Kore`. `--style` is sent apart from the text; a style written into the text gets read aloud. |
 | `align` (`faster-whisper`) | ID + EN | CUDA or CPU int8 | Forced word timestamps for any local TTS or human microphone recording. |
 
 ```bash
@@ -69,6 +70,15 @@ python scripts/kinearc_cli.py storyboard dub --spec storyboard_en.json --plate o
 # Auto-Cover grid-safe thumbnail from climax frame
 python scripts/kinearc_cli.py cover --video out/short_en.mp4 --timeline dub_en/timeline.json --title "WHY LIFTS NEVER FALL" --badge "ENGINEERING" --out out/cover_en.png
 ```
+
+## 5b. Hook, Publishing & Learning From Results
+
+- **Stay on the problem after the hook.** Dates and background can wait. Change the picture every 2 to 3 seconds for the first 20 seconds. Example: one short fell from 106% to 51% of viewers between seconds 5 and 17, where the script went back to the origin story over a single still for 12 seconds. That is one video, so treat it as a warning, not a rule.
+- **End with a question** the viewer can answer in a comment. A wave goodbye gives them nothing to do.
+- **Recheck fast-moving facts** at the primary source right before the final render, and save the page you quoted.
+- **Prepare the upload as one package:** title, description with credits, captions per platform, cover, schedule and the comment to pin. YouTube only accepts the pinned comment once the video is public.
+- **Pick the time from live data**, such as recent uploads in the niche and the channel's own numbers. Ignore slots with few samples and take the nearest good one.
+- **Read results at the same age.** Compare videos at about 24 hours and again at 7 days, per platform. YouTube watch time and shares lag 2 to 3 days. With a handful of views there is nothing to conclude about the video yet.
 
 ## 6. Personal Voice Profiles & Additional Production Tools (v5.0)
 

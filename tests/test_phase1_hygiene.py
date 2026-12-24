@@ -52,6 +52,7 @@ EXPECTED_SCRIPTS = {
     "retention_audit.py",
     "review_viewer.py",
     "sfx_suite.py",
+    "speech_check.py",
     "sprite_prep.py",
     "storyboard_compiler.py",
     "track_objects.py",

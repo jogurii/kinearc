@@ -20,6 +20,10 @@ python scripts/kinearc_cli.py trend scan --geos ID,US --limit 10 --out .kinearc_
 
 ---
 
+**Facts come from the source itself.** When the owner wants live information, take it from the official page, database, repository or API and note the time you read it. News articles can point to a source but do not replace it.
+
+---
+
 ## 2. Viral Reference DNA Deconstructor (`kinearc trend analyze`)
 
 Clone the **pacing, cut rhythm, speaking speed (WPM), and SFX density** of any viral Short onto your own original topic (never copy copyrighted visuals/scripts):

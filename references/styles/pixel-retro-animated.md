@@ -16,7 +16,12 @@ Use this profile for 9:16 or 16:9 tech explainers, dev stories, or real-world to
 - **2D-in-3D Staging Physics:**
   - Never call `lookAt(camera)` on seated 2D sprites placed between 3D furniture meshes (rotating the sprite plane clips it into sofas/tables). Lock `rotation.y` parallel to the furniture plane and offset slightly toward the camera side of the seat edge (`x_char < x_seat_edge`) so depth-buffer never slices furniture over legs.
   - Gate walk-cycle frames strictly on horizontal velocity (`speed > 0`); switch immediately to standing idle when stopped.
-  - When generating seated sprite sheets with AI image tools, explicitly prompt `"invisible seat, NO chair, NO stool, NO bench"` on a solid flat chroma background (`#00FF00`) rather than trying to paint out baked-in furniture later.
+  - When generating seated sprite sheets with AI image tools, explicitly prompt `"invisible seat, NO chair, NO stool, NO bench"` on a solid flat chroma background (`#FF00FF`, or `#00FF00` when the outfit contains pink or purple) rather than trying to paint out baked-in furniture later.
+- **Talking Inside the Scene:** The full-body character can speak without a portrait box. Lock the body and hair to one frame and swap only the eye and mouth areas, driven by the voice envelope. Separate AI-drawn frames shift by a few pixels, so align them before copying those areas.
+- **Sprite Sheets From an Image Model:** Attach one reference per request and repeat outfit, height and direction in the prompt. Leave props out of the hands so poses stay reusable. After cutting, compare head size across sheets and look for swapped hands or a mirrored hairstyle.
+- **Do Not Rig a Finished Sprite:** Cutting a flat sprite into limbs distorts the body. Draw more poses instead. Rebuilding a pixel character in 3D is a project of its own; test the side and three-quarter views before planning an episode around it.
+- **Keep Sprite Colors:** Full scene lighting makes a sprite darker than its world. Show it in its own colors with a light tint of the room.
+- **Captions and Logo:** Words can sit in the scene without a box if contrast and size hold at 360 px, and the text must match the narration exactly. Print the logo on props such as a carton or notebook instead of a fixed corner.
 - **Dual-Cadence Motion:** Animate pixel sprites and character idle loops at authentic stepped cadence (`8-12 fps` stepped frame index) while keeping camera pans, parallax layers, and match-cut wipes smooth at `60 fps`.
 - **Typography & Safe Zones:** Bundle local OFL display + readable body fonts (never system `Segoe UI` or raw `monospace`) and keep dialogue legible (`~38-40px` on `1080w`, verified at `360x640` mobile scale) inside `9:16` safe zone `x: [72..930]`, `y: [220..1560]`.
 
