@@ -958,6 +958,19 @@ def make_handler(state: UiState):
     """Build HTTP request handler class bound to a UiState instance."""
 
     class Handler(http.server.BaseHTTPRequestHandler):
+        def parse_request(self) -> bool:
+            """Refuse requests that a website sends to this local server through the user's browser."""
+            if not super().parse_request():
+                return False
+            port = self.server.server_address[1]
+            hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+            origin = self.headers.get("Origin")
+            if self.headers.get("Host") in hosts and (origin is None or origin in {f"http://{h}" for h in hosts}):
+                return True
+            self.close_connection = True
+            self.send_json(403, {"error": "Open the workbench at its own http://127.0.0.1 address"})
+            return False
+
         def log_message(self, format, *args):
             pass
 

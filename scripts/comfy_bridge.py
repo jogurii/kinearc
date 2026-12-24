@@ -18,8 +18,15 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_bridge  # noqa: E402
+
 DEFAULT_URL = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188")
-DEFAULT_WORKFLOW_DIR = Path(os.environ.get("KINEARC_COMFY_WORKFLOWS", r"D:\ComfyUI\workflows\kinearc"))
+DEFAULT_WORKFLOW_DIR = Path(
+    os.environ.get("KINEARC_COMFY_WORKFLOWS")
+    or ai_bridge._read_dotenv_value(Path.home() / ".kinearc" / ".env", ("KINEARC_COMFY_WORKFLOWS",))
+    or Path.home() / ".kinearc" / "workflows"
+).expanduser()
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 

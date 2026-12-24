@@ -10,4 +10,4 @@
 
 ## Pacing & Audio
 - **Pacing Profile:** `human-explainer` — switch between face and coded cutaway every `6–10s` on topic transitions so both feel purposeful.
-- **Audio:** Speaker microphone hero (`voice_polish: true`), subtle lo-fi/electronic ACE-Step bed (`bgm_vol: 0.14`), crisp dry UI/switch clicks synced to window entries (`sfx_duck: true`, `0.16–0.22`).
+- **Audio:** Speaker microphone hero (`voice_polish: true`), subtle lo-fi/electronic AI music bed (`bgm_vol: 0.14`), crisp dry UI/switch clicks synced to window entries (`sfx_duck: true`, `0.16–0.22`).

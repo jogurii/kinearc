@@ -22,37 +22,19 @@ import time
 from pathlib import Path
 from typing import Any, Iterator
 
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+import local_ai_forge  # noqa: E402
+
 REPO_SPECS: dict[str, dict[str, Any]] = {
     "triposr": {
         "dir": "TripoSR",
         "vram_gb": 6,
         "purpose": "Fast Image-to-3D mesh -> .glb (~6 GB VRAM, 1-2s per mesh)",
     },
-    "hunyuan3d": {
-        "dir": "Hunyuan3D-2",
-        "vram_gb": 8,
-        "purpose": "High-detail Image-to-3D + PBR textures -> .glb (~6-8 GB low-VRAM)",
-    },
-    "unirig": {
-        "dir": "UniRig",
-        "vram_gb": 8,
-        "purpose": "Universal AI Auto-Rigging + skin weights (8 GB VRAM)",
-    },
-    "momask": {
-        "dir": "momask-codes",
-        "vram_gb": 6,
-        "purpose": "Text-to-3D Human Motion BVH -> .glb (<8 GB VRAM)",
-    },
-    "stable_audio": {
-        "dir": "stable-audio-open",
-        "hf_model": "stabilityai/stable-audio-open-1.0",
-        "vram_gb": 6,
-        "purpose": "Local AI Text-to-SFX (Stable Audio Open 1.0 via diffusers, 44.1 kHz stereo)",
-    },
 }
-
-STABLE_AUDIO_MODEL = REPO_SPECS["stable_audio"]["hf_model"]
-STABLE_AUDIO_NEGATIVE = "low quality, muffled, noisy, distorted, room reverb, speech, music"
 
 
 def _read_dotenv_value(env_file: Path, keys: tuple[str, ...]) -> str | None:
@@ -133,7 +115,7 @@ def find_ai_python(base_dir: Path | None = None) -> Path | None:
 
 
 def find_tts_python(base_dir: Path | None = None) -> Path | None:
-    """Locate optional isolated `.venv_tts` Python (keeps Chatterbox/F5-TTS deps separate from `.venv_ai`)."""
+    """Locate optional isolated `.venv_tts` Python (keeps Chatterbox deps separate from `.venv_ai`)."""
     venv = get_ai_paths(base_dir)["venv_tts"]
     for cand in (venv / "Scripts" / "python.exe", venv / "bin" / "python"):
         if cand.is_file():
@@ -325,7 +307,6 @@ def check_ai_status(base_dir: Path | None = None) -> dict[str, Any]:
             "edge_tts",
             "faster_whisper",
             "kokoro_onnx",
-            "f5_tts",
             "chatterbox",
         ],
         base_dir=base_dir,
@@ -335,33 +316,20 @@ def check_ai_status(base_dir: Path | None = None) -> dict[str, Any]:
     backends: dict[str, dict[str, Any]] = {}
     for key, spec in REPO_SPECS.items():
         repo_path = paths["repos"] / spec["dir"]
-        if key == "stable_audio":
-            hf_slug = "models--" + spec["hf_model"].replace("/", "--")
-            cached = (paths["hf_home"] / "hub" / hf_slug).is_dir()
-            ready = bool(ai_py and venv_mods.get("diffusers") and venv_mods.get("transformers") and cached)
-            backends[key] = {
-                "ready": ready,
-                "weights_cached": cached,
-                "vram_gb_required": spec["vram_gb"],
-                "purpose": spec["purpose"],
-            }
-        else:
-            cloned = repo_path.is_dir()
-            backends[key] = {
-                "ready": bool(ai_py and cloned),
-                "repo_path": str(repo_path),
-                "vram_gb_required": spec["vram_gb"],
-                "purpose": spec["purpose"],
-            }
+        backends[key] = {
+            "ready": bool(ai_py and repo_path.is_dir()),
+            "repo_path": str(repo_path),
+            "vram_gb_required": spec["vram_gb"],
+            "purpose": spec["purpose"],
+        }
 
     tts_py = find_tts_python(base_dir)
-    tts_mods = probe_venv_modules(["kokoro_onnx", "f5_tts", "chatterbox"], base_dir=base_dir, python_exe=tts_py) if tts_py else {}
+    tts_mods = probe_venv_modules(["kokoro_onnx", "chatterbox"], base_dir=base_dir, python_exe=tts_py) if tts_py else {}
 
     voice_backends = {
         "edge_tts": bool(venv_mods.get("edge_tts")),
         "faster_whisper": bool(venv_mods.get("faster_whisper")),
         "kokoro_onnx": bool(venv_mods.get("kokoro_onnx") or tts_mods.get("kokoro_onnx")),
-        "f5_tts": bool(venv_mods.get("f5_tts") or tts_mods.get("f5_tts")),
         "chatterbox": bool(venv_mods.get("chatterbox") or tts_mods.get("chatterbox")),
     }
 
@@ -375,73 +343,19 @@ def check_ai_status(base_dir: Path | None = None) -> dict[str, Any]:
         "blender": blender,
         "modules": venv_mods,
         "backends": backends,
+        "audio_blockers": {kind: local_ai_forge.blockers(kind) for kind in ("sfx", "music")},
         "voice_backends": voice_backends,
     }
 
 
-def generate_sfx_tier2(
-    prompt: str,
-    out_path: str | Path,
-    *,
-    duration: float = 3.0,
-    seed: int = 42,
-    negative_prompt: str = STABLE_AUDIO_NEGATIVE,
-    steps: int = 40,
-) -> dict[str, Any]:
-    """Generate a 44.1 kHz stereo SFX WAV using cached Stable Audio Open 1.0 inside `.venv_ai`."""
-    ai_py = find_ai_python()
-    if not ai_py:
-        raise RuntimeError("Local AI venv not found. Set KINEARC_AI_DIR or install .venv_ai.")
-
+def generate_sfx(prompt: str, out_path: str | Path, *, duration: float = 3.0, seed: int = 42, where: str = "pc") -> dict[str, Any]:
+    """Generate one SFX WAV with the local-ai-forge skill, on this PC or on Colab."""
     out = Path(out_path).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    dur_clamped = max(0.5, min(45.0, float(duration)))
-
-    worker = f"""
-import sys, torch, soundfile as sf
-from diffusers import StableAudioPipeline
-
-out_wav = sys.argv[1]
-prompt = sys.argv[2]
-neg = sys.argv[3]
-dur = float(sys.argv[4])
-seed = int(sys.argv[5])
-steps = int(sys.argv[6])
-
-device = "cuda" if torch.cuda.is_available() else "cpu"
-dtype = torch.float16 if device == "cuda" else torch.float32
-pipe = StableAudioPipeline.from_pretrained({STABLE_AUDIO_MODEL!r}, torch_dtype=dtype, local_files_only=True)
-pipe = pipe.to(device)
-gen = torch.Generator(device=device).manual_seed(seed)
-audio = pipe(
-    prompt,
-    negative_prompt=neg,
-    num_inference_steps=steps,
-    audio_end_in_s=dur,
-    num_waveforms_per_prompt=1,
-    generator=gen,
-).audios
-wav = audio[0].T.float().cpu().numpy()
-peak = float(abs(wav).max()) if wav.size else 1.0
-if peak > 1e-6:
-    wav = wav * (0.89 / peak)
-sf.write(out_wav, wav, pipe.vae.sampling_rate)
-print("SAVED:" + out_wav)
-"""
-    with tempfile.NamedTemporaryFile("w", suffix="_kinearc_sfx.py", delete=False, encoding="utf-8") as tf:
-        tf.write(worker)
-        script_path = Path(tf.name)
-    try:
-        res = run_isolated_gpu_job(
-            [str(ai_py), str(script_path), str(out), prompt, negative_prompt, str(dur_clamped), str(seed), str(steps)],
-            min_free_vram_mb=4200,
-            timeout_sec=240.0,
-        )
-        if res.returncode != 0 or not out.is_file():
-            raise RuntimeError(f"Stable Audio Open failed (rc={res.returncode}): {res.stderr[-400:]}")
-        return {"ok": True, "out": str(out), "duration": dur_clamped, "seed": seed, "model": STABLE_AUDIO_MODEL}
-    finally:
-        script_path.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix="kinearc_sfx_") as tmp:
+        res = local_ai_forge.run([{"name": "take", "kind": "sfx", "prompt": prompt, "duration": duration, "seed": seed}], tmp, where, get_ai_paths()["lock"])
+        shutil.move(Path(tmp) / "take_1.wav", out)
+    return {"ok": True, "out": str(out), "duration": duration, "seed": seed, "model": res["models"][0], "licence": res["licence"]}
 
 
 def image_to_glb(
@@ -450,7 +364,7 @@ def image_to_glb(
     *,
     backend: str = "auto",
 ) -> dict[str, Any]:
-    """Convert a 2D concept image into a `.glb` 3D mesh via TripoSR (local GPU) or ZeroGPU fallback."""
+    """Convert a 2D concept image into a `.glb` 3D mesh with an optional local TripoSR install."""
     img = Path(image_path).resolve()
     if not img.is_file():
         raise FileNotFoundError(f"Input image not found: {img}")
@@ -478,8 +392,9 @@ def image_to_glb(
                 raise RuntimeError(f"TripoSR failed (rc={res.returncode}): {res.stderr[-400:]}")
 
     raise RuntimeError(
-        "No ready local Image-to-3D backend found for `.glb` export. "
-        f"Expected TripoSR at {triposr_dir} with `.venv_ai`."
+        "Image-to-3D needs the optional TripoSR install "
+        f"(expected at {triposr_dir}, with `.venv_ai`). "
+        "Without it, use `asset3d procedural`, a CC0 .glb, or a .glb made in another tool; every scene accepts any .glb."
     )
 
 
@@ -493,12 +408,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_st = sub.add_parser("status", help="Inspect shared local AI venv, GPU VRAM, bpy OPTIX, and backends.")
     p_st.add_argument("--json", action="store_true", help="Print JSON diagnostics")
 
-    p_sfx = sub.add_parser("sfx-ai", help="Generate a 44.1 kHz stereo SFX WAV via Stable Audio Open 1.0.")
+    p_sfx = sub.add_parser("sfx-ai", help="Generate one SFX WAV through the local-ai-forge skill.")
     p_sfx.add_argument("--prompt", required=True, help="Text description of sound effect")
     p_sfx.add_argument("--out", required=True, help="Output WAV path")
-    p_sfx.add_argument("--duration", type=float, default=3.0, help="Duration in seconds (0.5..45)")
+    p_sfx.add_argument("--duration", type=float, default=3.0, help="Duration in seconds")
     p_sfx.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed")
-    p_sfx.add_argument("--steps", type=int, default=40, help="Diffusion steps (default 40)")
+    p_sfx.add_argument("--where", choices=("pc", "colab"), default="pc")
 
     p_3d = sub.add_parser("image-to-3d", help="Convert a 2D image into a .glb mesh via local TripoSR.")
     p_3d.add_argument("--image", required=True, help="Input PNG/JPG concept image")
@@ -525,9 +440,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  Voice  : {json.dumps(report['voice_backends'])}")
             ready_3d = [k for k, v in report["backends"].items() if v.get("ready")]
             print(f"  Tier 2 : {', '.join(ready_3d) if ready_3d else 'none'}")
+            for kind, why in report["audio_blockers"].items():
+                print(f"  AI {kind:<5}: {'; '.join(why) or 'ready on this PC'}")
         return 0
     if args.command == "sfx-ai":
-        res = generate_sfx_tier2(args.prompt, args.out, duration=args.duration, seed=args.seed, steps=args.steps)
+        res = generate_sfx(args.prompt, args.out, duration=args.duration, seed=args.seed, where=args.where)
         print(json.dumps(res, indent=2))
         return 0
     if args.command == "image-to-3d":

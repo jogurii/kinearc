@@ -361,7 +361,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_c.add_argument("--mode", choices=("clipper", "hybrid"), default="hybrid")
     p_c.add_argument("--words", help="Optional words.json path")
     p_c.add_argument("--voice-wav", help="Optional voice.wav path")
-    p_c.add_argument("--bgm", help="Optional BGM WAV path (e.g. from ACE-Step-1.5)")
+    p_c.add_argument("--bgm", help="Optional BGM WAV path (e.g. from `kinearc bgm`)")
     p_c.add_argument("--hook", default="", help="Optional opening 2.8s hook title")
     p_c.add_argument("--cards", help="Optional JSON array of floating/fullscreen coded UI cards")
     return parser

@@ -283,7 +283,7 @@ def find_music_loop(
 ) -> dict[str, float]:
     """
     Search for the cleanest musical bar-boundary loop near `bars` at `bpm`.
-    Handles slight AI-music tempo drift (e.g. ACE-Step 108 -> 107.2 BPM) by scoring
+    Handles slight AI-music tempo drift (e.g. 108 -> 107.2 BPM) by scoring
     bar-level spectral self-similarity across the wrap seam + downbeat onset strength.
     """
     feat, onset, hop = _stft_log_bands_numpy(stereo.mean(axis=1))

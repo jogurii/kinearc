@@ -2,7 +2,7 @@
 """
 asset3d_forge.py — Auto 3D Prop Generator & Turntable/Orbit Scene Builder for kinearc.
 
-Wraps the shared local AI 3D pipeline (`TripoSR` / `Hunyuan3D-2` via `ai_bridge.py`) AND
+Wraps the shared local AI 3D pipeline (optional `TripoSR` via `ai_bridge.py`) AND
 provides a fast zero-GPU procedural `.glb` builder (`mannequin`, `monolith`, `sphere`, `torus`)
 with automatic origin centering + unit-extent normalization + ready-to-render WebGL2 or Blender
 orbit scene presets.
@@ -326,10 +326,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="asset3d_forge.py", description="Generate normalized 3D .glb props & WebGL2 orbit scenes for kinearc.")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_ai = sub.add_parser("from-image", help="Generate a 3D .glb prop from a reference image via local TripoSR / Hunyuan3D-2.")
+    p_ai = sub.add_parser("from-image", help="Generate a 3D .glb prop from a reference image with an optional local TripoSR install.")
     p_ai.add_argument("--image", required=True, help="Reference PNG/JPG image")
     p_ai.add_argument("--out", required=True, help="Output .glb path")
-    p_ai.add_argument("--backend", choices=("triposr", "hunyuan"), default="triposr")
+    p_ai.add_argument("--backend", choices=("triposr",), default="triposr")
     p_ai.add_argument("--scene-out", help="Optional WebGL2 turntable scene HTML to generate alongside .glb")
     p_ai.add_argument("--preset", choices=("orbit", "zoom"), default="orbit")
 

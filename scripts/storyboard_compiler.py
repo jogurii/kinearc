@@ -350,7 +350,6 @@ def dub_on_existing_plate(
     voice_override: str | None = None,
     engine: str = "edge",
     ref_audio: str | None = None,
-    ref_text: str | None = None,
     render_out: str | Path | None = None,
     crf: int = 17,
 ) -> dict[str, Any]:
@@ -421,7 +420,6 @@ window.TOTAL = 15; window.ready = ready; window.renderAt = seek; window.kinearc 
         gap_sec=float(spec.get("beat_gap", 0.10)),
         tail_pad_sec=float(spec.get("tail_pad", 0.35)),
         ref_audio=ref_audio,
-        ref_text=ref_text,
     )
     dub_dur = float(json.loads(w_path.read_text(encoding="utf-8"))["duration"])
 
@@ -513,7 +511,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--words", help="Existing words.json (skips TTS synthesis)")
     p.add_argument("--voice-wav", help="Existing voice.wav path")
     p.add_argument("--voice", help="Override voice preset/ID")
-    p.add_argument("--engine", choices=("edge", "kokoro", "f5", "chatterbox"), default="edge")
+    p.add_argument("--engine", choices=("edge", "gemini", "kokoro", "chatterbox"), default="edge")
     p.add_argument("--no-synth", action="store_true", help="Error instead of synthesizing if words.json is missing")
 
     p_d = sub.add_parser("dub", help="1-click auto-dub a translated storyboard onto an existing 3D plate (0 Blender re-render).")
@@ -521,9 +519,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_d.add_argument("--plate", required=True, help="Existing rendered 3D background plate MP4")
     p_d.add_argument("--out-dir", required=True, help="Output directory for dubbed timeline & project")
     p_d.add_argument("--voice", help="Voice preset or ID (e.g. en-male, id-male)")
-    p_d.add_argument("--engine", choices=("edge", "kokoro", "f5", "chatterbox"), default="edge")
-    p_d.add_argument("--ref-audio", help="Optional reference WAV for F5/Chatterbox voice cloning")
-    p_d.add_argument("--ref-text", help="Optional transcript of reference WAV for F5 voice cloning")
+    p_d.add_argument("--engine", choices=("edge", "gemini", "kokoro", "chatterbox"), default="edge")
+    p_d.add_argument("--ref-audio", help="Optional reference WAV for Chatterbox voice cloning")
     p_d.add_argument("--render-out", help="Optional MP4 path to render the final dubbed Hybrid video immediately")
     p_d.add_argument("--crf", type=int, default=17)
     return parser
@@ -551,7 +548,6 @@ def main(argv: list[str] | None = None) -> int:
             voice_override=args.voice,
             engine=args.engine,
             ref_audio=args.ref_audio,
-            ref_text=args.ref_text,
             render_out=args.render_out,
             crf=args.crf,
         )

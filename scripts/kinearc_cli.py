@@ -46,12 +46,12 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "voice": ("voice_engine.py", "voice_engine", "Free ElevenLabs-alternative TTS & word-level alignment (ID + EN)"),
     "storyboard": ("storyboard_compiler.py", "storyboard_compiler", "Compile voice-first shorts storyboard into timeline, captions & cues"),
     "blender": ("blender_scene_render.py", "blender_scene_render", "Render deterministic Blender 4.2 OPTIX 3D scenes driven by timeline.json"),
-    "sfx": ("sfx_suite.py", "sfx_suite", "Full SFX creation suite: Stable Audio Open AI batch, layering, sound boards, libraries & auditioning"),
-    "bgm": ("bgm_forge.py", "bgm_forge", "Copyright-free procedural mood BGM loops & local AI music bridge (Stable Audio / ACE-Step)"),
+    "sfx": ("sfx_suite.py", "sfx_suite", "Full SFX creation suite: local AI batch, layering, sound boards, libraries & auditioning"),
+    "bgm": ("bgm_forge.py", "bgm_forge", "Copyright-free procedural mood BGM loops & AI music through local-ai-forge"),
     "cover": ("cover_forge.py", "cover_forge", "Auto-generate bold grid-safe TikTok/Shorts/Reels cover thumbnails from rendered MP4s"),
     "trend": ("trend_radar.py", "trend_radar", "Live trend scanner (ID + Global) and viral reference video DNA analyzer"),
     "grade": ("grade_forge.py", "grade_forge", "Colour grading: look JSON -> .cube LUT, FFmpeg apply, reference colour match"),
-    "asset3d": ("asset3d_forge.py", "asset3d_forge", "Auto 3D .glb prop generator (TripoSR/Hunyuan3D + procedural clay) & WebGL2 orbit scenes"),
+    "asset3d": ("asset3d_forge.py", "asset3d_forge", "Auto 3D .glb prop generator (procedural clay, or optional TripoSR) & WebGL2 orbit scenes"),
     "speech-check": ("speech_check.py", "speech_check", "Transcribe the finished video and fail when narration is missing or masked by music/SFX"),
     "audit": ("retention_audit.py", "retention_audit", "Pre-render retention critic & anti-AI-slop QA gate (0-100 score + fix list)"),
     "publish": ("publish_pack.py", "publish_pack", "Auto-generate TikTok, Instagram Reels & YouTube Shorts titles, captions, hashtags & pinned comment bait"),
@@ -399,8 +399,8 @@ def classify_hardware_tier(vram_gb: float | None) -> dict[str, Any]:
             "recommendations": {
                 "visual_2d_vfx": "Flux.1-Dev / Qwen-Image BF16, Wan 2.1 14B / HunyuanVideo B-roll & VFX, Blender Cycles OPTIX",
                 "assets_3d": "Hunyuan3D-2 high-poly + baked PBR + auto-rig",
-                "voice_tts": "Multi-speaker local F5-TTS / Chatterbox full precision, or cloud neural TTS",
-                "bgm_sfx": "Sonniss GDC real foley + ACE-Step-1.5 / YuE full stems + Stable Audio Open 1.0 (physical-model synth optional)",
+                "voice_tts": "Cloud neural TTS (Gemini Flash TTS / Edge TTS), or optional local Chatterbox voice cloning",
+                "bgm_sfx": "Sonniss GDC real foley + AI music and foley through the optional local-ai-forge skill (PC or Colab) (physical-model synth optional)",
             },
         }
     if gb >= 11.0:
@@ -410,8 +410,8 @@ def classify_hardware_tier(vram_gb: float | None) -> dict[str, Any]:
             "recommendations": {
                 "visual_2d_vfx": "Flux.1-Dev FP8 + IP-Adapter/ControlNet, Wan 2.1 / LTX-Video VFX loops, Three.js HD-2D",
                 "assets_3d": "Hunyuan3D-2mv multi-view + PBR mesh-paint",
-                "voice_tts": "F5-TTS / Chatterbox full quality, or cloud neural TTS",
-                "bgm_sfx": "Sonniss GDC real foley + ACE-Step-1.5 multi-take + Stable Audio Open 1.0 + physical-model synth",
+                "voice_tts": "Cloud neural TTS (Gemini Flash TTS / Edge TTS), or optional local Chatterbox voice cloning",
+                "bgm_sfx": "Sonniss GDC real foley + AI music and foley through the optional local-ai-forge skill (PC or Colab) + physical-model synth",
             },
         }
     if gb >= 5.5:
@@ -420,9 +420,9 @@ def classify_hardware_tier(vram_gb: float | None) -> dict[str, Any]:
             "label": "Mid-Range GPU (6-8GB VRAM)",
             "recommendations": {
                 "visual_2d_vfx": "ComfyUI sequential unload (SDXL-Lightning / Flux Schnell-Dev Q4/FP8), Three.js HD-2D full-res",
-                "assets_3d": "TripoSR / Hunyuan3D-2mini + mesh-clean, procedural/brick .glb, sprite-stacking",
-                "voice_tts": "F5-TTS / Kokoro-82M, or cloud neural TTS (e.g. Gemini Flash TTS / Edge TTS)",
-                "bgm_sfx": "Sonniss GDC real foley + ACE-Step-1.5 (BGM) + Stable Audio Open 1.0 (dry foley) + physical-model synth (UI/retro)",
+                "assets_3d": "CC0 / procedural .glb, sprite-stacking, or optional TripoSR",
+                "voice_tts": "Cloud neural TTS (Gemini Flash TTS / Edge TTS), or optional local Kokoro-82M / Chatterbox",
+                "bgm_sfx": "Sonniss GDC real foley + AI music and foley through the optional local-ai-forge skill (PC or Colab) + physical-model synth (UI/retro)",
             },
         }
     return {

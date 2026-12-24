@@ -9,4 +9,4 @@
 
 ## Pacing & Audio
 - **Pacing Profile:** `human-explainer` (`5.5–8.5s` per scene, `0.60s` cubic slide/crossfade, `rate: "-1%"`, `beat_gap: 0.36s`).
-- **Sound Palette:** Minimal marimba/rhodes ACE-Step bed (`95–108 BPM`, 2–3 instruments, `bgm_vol: 0.17`) + dry tactile paper turns, vintage analog UI clicks, and crisp mechanical latches (`sfx_duck: true`, cue vol `0.16–0.24`).
+- **Sound Palette:** Minimal marimba/rhodes AI music bed (`95–108 BPM`, 2–3 instruments, `bgm_vol: 0.17`) + dry tactile paper turns, vintage analog UI clicks, and crisp mechanical latches (`sfx_duck: true`, cue vol `0.16–0.24`).

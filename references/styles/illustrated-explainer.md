@@ -9,5 +9,5 @@
 
 ## Pacing & Audio
 - **Pacing Profile:** `human-explainer` (`45–90s` runtime, `6–9s` per scene, smooth `0.60s` zoom-dive or glide transitions).
-- **Voice:** Personal F5-TTS multi-mood clone (`profile:<name>:<mood>` with `speed: 0.93`) or calm conversational Edge (`rate: "-1%"`).
-- **Sound Palette:** Warm acoustic/kalimba/synth ACE-Step score (`90–108 BPM`, 2–3 instruments) + physically realistic scene foley from Sonniss GDC (`sfx_duck: true`, `0.18–0.25`).
+- **Voice:** Calm conversational Edge (`rate: "-1%"`) or Gemini, or an optional cloned voice (`profile:<name>:<mood>`).
+- **Sound Palette:** Warm acoustic/kalimba/synth AI score (`90–108 BPM`, 2–3 instruments) + physically realistic scene foley from Sonniss GDC (`sfx_duck: true`, `0.18–0.25`).

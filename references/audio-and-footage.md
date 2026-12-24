@@ -68,7 +68,7 @@ python "<skill_dir>/scripts/audio_mix.py" mix \
 ### Mixing & Sound-Design Guardrails
 - **"See it -> Hear it" Motivation Rule:** Every SFX cue in `cues.json` must correspond to a visible action, camera cut, or UI event. Never sprinkle random unmotivated ticks or whooshes over still frames.
 - **Whisper-Quiet Room Ambience:** Keep continuous room-tone or ambience beds at `volume: 0.04-0.05` (roughly `-30 dB` under narration) so viewers feel space without fatigue.
-- **Local Audio AI Strengths vs Limits:** `Stable Audio Open 1.0` excels at dry tactile foley (keyboard typing, stamps, camera shutters, switches, paper wipes, footsteps) but struggles with natural human vocalizations (laughs, sighs) and shrill high-pitched chimes. Skip forced AI vocal reactions rather than shipping uncanny clips.
+- **Local Audio AI Strengths vs Limits:** Local sound models are good at dry tactile foley (keyboard typing, stamps, camera shutters, switches, paper wipes, footsteps) but struggle with natural human vocalizations (laughs, sighs) and shrill high-pitched chimes. Skip forced AI vocal reactions rather than shipping uncanny clips.
 - **Outro Tail & Clean Fade:** Pad the video timeline `+1.5s to +1.8s` past the last spoken word with `--fade_out 1.5` so narration and BGM resolve cleanly instead of cutting off abruptly.
 
 ### Lessons for Narrated Shorts
@@ -83,7 +83,7 @@ Learned on a finished two-language short. The numbers are starting points; the l
 - **Line up the peak.** Many clips start 40 to 150 ms before their loudest point. Place that peak on the hit frame, not the start of the file.
 - **One piece of music.** A single track that runs through the story worked better than changing music at each act. Duck it under speech, drop it for one beat before the main reveal, and end on the track's own ending.
 - **Cut to the beat grid.** Measure the track's BPM and phase, then nudge cuts and hits to the nearest beat fraction. Take camera shake and sound times from the same list of hits.
-- **Stable Audio Open needs length.** Requests under 2 s tend to return a click. Ask for 3 to 4 s, trim, and save the prompt and seed. Do not run it beside a GPU render on an 8 GB card.
+- **Local sound models need length.** Requests under 2 s tend to return a click. Ask for 3 to 4 s, trim, and save the prompt and seed. Do not run it beside a GPU render on an 8 GB card.
 - **Licensed music.** There is no safe number of seconds for copyrighted songs. Use tracks with a clear license, put the required credit in every platform's caption, and upload privately first so a claim shows up before release.
 
 Check the finished file, not the stems:

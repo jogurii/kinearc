@@ -87,7 +87,7 @@ Go down this ladder and stop at the first rung that yields an authentic, cohesiv
 
   Alternate beat types across a video so the scale changes. Decorative chrome (fake timecodes, corner tags, status pills, footer notes) stays out of every row. If the viewer learns nothing from an element, remove it.
 - **Human Pacing (Default for Explainers):**
-  - Calm conversational speech: Edge `rate: "-1%"` or F5-TTS `speed: 0.92–0.95` with `beat_gap: 0.34–0.42s`.
+  - Calm conversational speech: Edge `rate: "-1%"` with `beat_gap: 0.34–0.42s`.
   - Give each scene **5.5–9.0 seconds** and build it from 1–3 shots. Shot lengths and the limits the audit checks are in the pacing table in `references/director-shot-sheet.md`. Cut hard between shots of one scene, and use **`0.55–0.65s`** transitions (`sceneProgress`) between scenes that change place or topic.
   - Run mode-aware QA: `kinearc audit --timeline timeline.json --profile human-explainer` (or `--profile fast-shorts` / `cinematic`).
 
@@ -96,8 +96,8 @@ Go down this ladder and stop at the first rung that yields an authentic, cohesiv
 ## 4. Voice-First Audio Craft & Coherent Sound Palette
 
 - **One Family, One Key:** Define the sonic palette before picking sounds (e.g. warm acoustic/marimba + tactile paper/UI clicks, all sitting in one musical key). Log source & licence per file in `audio/credits.json`.
-- **Voice is Hero (`-14 LUFS`):** `voice_vol: 1.08–1.15`, `voice_polish: true`, `loudnorm: true`. Support multi-mood personal F5-TTS cloning (`kinearc voice profile save` + `add-mood` → `profile:<name>:<mood>` per beat).
-- **ACE-Step 1.5 — The 2–3 Instrument Rule:** Never cram 5–7 instruments into a BGM prompt. Specify **2–3 instruments with clear roles** (1 melody + 1 steady bed + optional soft pulse), match BPM strictly to edit pace (`85–110 BPM` for calm explainers), and explicitly exclude unwanted clutter. Loop seamlessly on true musical bars with:
+- **Voice is Hero (`-14 LUFS`):** `voice_vol: 1.08–1.15`, `voice_polish: true`, `loudnorm: true`. Support optional multi-mood voice cloning (`kinearc voice profile save` + `add-mood` → `profile:<name>:<mood>` per beat).
+- **AI music: the 2–3 instrument rule.** Never cram 5–7 instruments into a BGM prompt. Specify **2–3 instruments with clear roles** (1 melody + 1 steady bed + optional soft pulse), match BPM strictly to edit pace (`85–110 BPM` for calm explainers), and explicitly exclude unwanted clutter. Loop seamlessly on true musical bars with:
   ```bash
   python scripts/kinearc_cli.py media sfx-loop raw_bgm.wav bgm_loop.wav --bpm 108 --bars 16 --preview
   ```

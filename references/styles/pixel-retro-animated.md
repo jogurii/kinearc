@@ -26,5 +26,5 @@ Use this profile for 9:16 or 16:9 tech explainers, dev stories, or real-world to
 - **Typography & Safe Zones:** Bundle local OFL display + readable body fonts (never system `Segoe UI` or raw `monospace`) and keep dialogue legible (`~38-40px` on `1080w`, verified at `360x640` mobile scale) inside `9:16` safe zone `x: [72..930]`, `y: [220..1560]`.
 
 ## Audio Rule (No Cheap Beep Slop)
-- **BGM:** Generate bespoke chiptune-hybrid or lo-fi retro tracks with `kinearc bgm acestep` (`ACE-Step-1.5`), never crude Python sine-wave loops.
-- **SFX:** Use real recorded tactile foley from `sonniss-gdc-2026` (mechanical keyboard switches, cartridge clicks, cassette latches, analog dials) or `Stable Audio Open 1.0`, synced directly from scene `EVENTS` / `@cue` timestamps.
+- **BGM:** Generate bespoke chiptune-hybrid or lo-fi retro tracks with `kinearc bgm ai`, never crude Python sine-wave loops.
+- **SFX:** Use real recorded tactile foley from `sonniss-gdc-2026` (mechanical keyboard switches, cartridge clicks, cassette latches, analog dials) or local AI foley (`kinearc sfx batch`), synced directly from scene `EVENTS` / `@cue` timestamps.

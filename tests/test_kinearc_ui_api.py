@@ -745,3 +745,27 @@ def test_hardening_notes_validation_geometry_cross_drive_and_muxed_video_audio(
     assert fake_timers[0].canceled is True
     assert fake_server.shut_down is True
     assert fake_server.closed is True
+
+
+@pytest.mark.parametrize("headers, status", [
+    ({}, 200),
+    ({"Origin": "http://127.0.0.1:{port}"}, 200),
+    ({"Origin": "https://example.com"}, 403),
+    ({"Origin": "null"}, 403),
+    ({"Host": "example.com:{port}"}, 403),
+])
+def test_other_websites_cannot_use_the_local_server(tmp_path: Path, headers: dict, status: int) -> None:
+    import kinearc_ui
+
+    scene = tmp_path / "scene.html"
+    scene.write_text("<html></html>", encoding="utf-8")
+    state = kinearc_ui.UiState(scene_path=str(scene), out_dir=str(tmp_path / ".kinearc_analysis"))
+    with _running_server(state) as (_, port):
+        sent = {k: v.format(port=port) for k, v in headers.items()}
+        for method, path, body in (("GET", "/api/notes", None), ("POST", "/api/notes", b'{"frame": 0, "text": "x"}')):
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            conn.request(method, path, body, sent)
+            answer = conn.getresponse()
+            assert (answer.status == 403) == (status == 403), (method, answer.status, answer.read())
+            conn.close()
+        assert len(state.read_notes()) == (0 if status == 403 else 1)

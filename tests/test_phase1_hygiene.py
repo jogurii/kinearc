@@ -45,6 +45,7 @@ EXPECTED_SCRIPTS = {
     "kinearc_cli.py",
     "kinearc_ui.py",
     "live_preview.py",
+    "local_ai_forge.py",
     "manifest_forge.py",
     "measure_shapes_colors.py",
     "media_forge.py",

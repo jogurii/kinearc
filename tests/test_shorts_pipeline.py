@@ -317,7 +317,10 @@ def test_v42_profiles_envelope_asset3d_camera_audit_publish_and_craft_js(tmp_pat
     saved = voice_engine.save_voice_profile("host_id", engine="auto", lang="id", ref_audio=ref_wav, ref_text="Halo dunia")
     assert saved["ok"] is True
     loaded = voice_engine.load_voice_profile("host_id")
-    assert loaded["engine"] == "f5" and Path(loaded["ref_audio_path"]).is_file()
+    assert loaded["engine"] == "chatterbox" and Path(loaded["ref_audio_path"]).is_file()
+    voice_engine.save_voice_profile("no_clip", engine="auto", lang="id")
+    assert voice_engine.load_voice_profile("no_clip")["engine"] == "edge"
+    voice_engine.delete_voice_profile("no_clip")
     saved_en = voice_engine.save_voice_profile("host_en", engine="auto", lang="en", ref_audio=ref_wav, ref_text="Hello world")
     assert saved_en["ok"] is True and voice_engine.load_voice_profile("host_en")["engine"] == "chatterbox"
     assert len(voice_engine.list_voice_profiles()) == 2
@@ -416,7 +419,7 @@ def test_v43_multimood_voice_sfx_duck_and_face_hybrid(tmp_path: Path, monkeypatc
     voice_engine._write_wav_48k_stereo(ref_base, sig_base)
     voice_engine._write_wav_48k_stereo(ref_exc, sig_exc)
 
-    voice_engine.save_voice_profile("creator", engine="f5", lang="id", ref_audio=ref_base, ref_text="Halo santai")
+    voice_engine.save_voice_profile("creator", engine="chatterbox", lang="id", ref_audio=ref_base, ref_text="Halo santai")
     mres = voice_engine.save_voice_mood("creator", "excited", ref_audio=ref_exc, ref_text="Wah keren banget!")
     assert mres["ok"] is True and mres["mood"] == "excited"
     prof_exc = voice_engine.load_voice_profile("creator", mood="excited")

@@ -6,8 +6,8 @@ Provides two tiers:
   - `synth` (Tier 1, 0 VRAM, instant, 100% MIT original):
       Generates bar-locked, seamlessly looping 48 kHz stereo BGM tracks tailored for short-form
       explainers across 5 moods: `tension`, `mystery`, `science`, `cinema`, `upbeat`.
-  - `ai` (Tier 2, local GPU in configured `KINEARC_AI_DIR` under `gpu_slot.lock`):
-      Supports cached `Stable Audio Open 1.0` (auto bar-looped) or optional `ACE-Step-1.5` (MIT, 6-8 GB VRAM).
+  - `ai` (Tier 2, the optional `local-ai-forge` skill):
+      ACE Music on this PC (8 GB VRAM) or on a Google Colab GPU, looped on bar boundaries.
 """
 
 from __future__ import annotations
@@ -15,7 +15,9 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import shutil
 import sys
+import tempfile
 import wave
 from pathlib import Path
 from typing import Any
@@ -27,6 +29,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import ai_bridge  # noqa: E402
+import local_ai_forge  # noqa: E402
 import media_forge  # noqa: E402
 
 SR = 48000
@@ -216,150 +219,31 @@ def synthesize_mood_bgm(
     }
 
 
-ACESTEP_RUNNER = r"""
-import json, os, sys, shutil
-spec = json.load(open(sys.argv[1], encoding="utf-8"))
-root = spec["repo"]
-sys.path.insert(0, root)
-os.chdir(root)
-from acestep.handler import AceStepHandler
-from acestep.inference import GenerationParams, GenerationConfig, generate_music
-
-h = AceStepHandler()
-msg, ok = h.initialize_service(
-    project_root=root,
-    config_path=spec.get("model", "acestep-v15-turbo"),
-    device="auto",
-    offload_to_cpu=spec.get("offload", True),
-)
-if not ok:
-    print("@@ERROR@@" + str(msg))
-    sys.exit(2)
-
-tmp = spec["tmp_dir"]
-os.makedirs(tmp, exist_ok=True)
-p = GenerationParams(
-    task_type="text2music",
-    caption=spec["prompt"],
-    lyrics="[Instrumental]",
-    instrumental=True,
-    bpm=int(round(float(spec["bpm"]))) if spec.get("bpm") else None,
-    keyscale=spec.get("key", ""),
-    timesignature="4",
-    duration=float(spec["duration"]),
-    inference_steps=int(spec.get("steps", 8)),
-    seed=int(spec.get("seed", 42)),
-    thinking=False,
-    use_cot_metas=False,
-    use_cot_caption=False,
-    use_cot_language=False,
-)
-c = GenerationConfig(batch_size=1, use_random_seed=False, seeds=[int(spec.get("seed", 42))], audio_format="wav")
-r = generate_music(h, None, p, c, save_dir=tmp)
-if not r.success or not r.audios:
-    print("@@ERROR@@" + str(getattr(r, "error", "empty audio")))
-    sys.exit(3)
-src = r.audios[0].get("path") or r.audios[0].get("audio_path")
-shutil.move(src, spec["out_wav"])
-shutil.rmtree(tmp, ignore_errors=True)
-print("@@OK@@" + spec["out_wav"])
-"""
-
-
-def find_acestep() -> dict[str, Any]:
-    paths = ai_bridge.get_ai_paths()
-    repo = paths["repos"] / "ACE-Step-1.5"
-    py = repo / ".venv" / "Scripts" / "python.exe"
-    if not py.is_file():
-        py = repo / ".venv" / "bin" / "python"
-    return {"repo": repo, "python": py, "ready": repo.is_dir() and py.is_file()}
-
-
 def generate_ai_bgm(
     prompt: str,
     out_path: str | Path,
     *,
-    backend: str = "auto",
+    where: str = "pc",
     bpm: float = 116.0,
     bars: int = 8,
     key: str = "",
-    steps: int = 8,
     seed: int = 42,
     loop: bool = True,
 ) -> dict[str, Any]:
-    """Generate a local AI instrumental track via installed ACE-Step-1.5 (preferred) or cached Stable Audio Open 1.0."""
-    acestep = find_acestep()
+    """Generate an instrumental track with the local-ai-forge skill, on this PC or on Colab."""
     out_p = Path(out_path).resolve()
     out_p.parent.mkdir(parents=True, exist_ok=True)
     target_dur = max(12.0, min(90.0, (60.0 / bpm) * 4.0 * bars + 2.5))
-
-    use_acestep = backend == "acestep" or (backend == "auto" and acestep["ready"])
-    if use_acestep:
-        if not acestep["ready"]:
-            return {
-                "ok": False,
-                "backend": "acestep",
-                "installed": False,
-                "install_guide": [
-                    f"git clone https://github.com/ACE-Step/ACE-Step-1.5.git \"{acestep['repo']}\"",
-                    f"cd \"{acestep['repo']}\" && uv sync",
-                ],
-            }
-        raw_wav = out_p.with_name(out_p.stem + "_raw.wav") if loop else out_p
-        tmp_dir = out_p.parent / f"_acestep_tmp_{out_p.stem}"
-        spec_p = out_p.parent / f"_acestep_spec_{out_p.stem}.json"
-        runner_p = out_p.parent / f"_acestep_runner_{out_p.stem}.py"
-        spec_p.write_text(
-            json.dumps(
-                {
-                    "repo": str(acestep["repo"]),
-                    "prompt": prompt,
-                    "bpm": bpm,
-                    "key": key,
-                    "duration": round(target_dur, 2),
-                    "steps": int(steps),
-                    "seed": int(seed),
-                    "tmp_dir": str(tmp_dir),
-                    "out_wav": str(raw_wav),
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        runner_p.write_text(ACESTEP_RUNNER, encoding="utf-8")
-        try:
-            proc = ai_bridge.run_isolated_gpu_job(
-                [str(acestep["python"]), str(runner_p), str(spec_p)],
-                min_free_vram_mb=3500,
-                cwd=acestep["repo"],
-                timeout_sec=600.0,
-            )
-            if proc.returncode != 0 or not raw_wav.is_file():
-                errs = [ln for ln in proc.stdout.splitlines() if ln.startswith("@@ERROR@@")]
-                raise RuntimeError(f"ACE-Step-1.5 failed: {errs[-1] if errs else proc.stderr[-600:]}")
-        finally:
-            spec_p.unlink(missing_ok=True)
-            runner_p.unlink(missing_ok=True)
+    text = ", ".join(["Instrumental, no vocals. " + prompt, f"{bpm:g} BPM", *([key] if key else [])])
+    job = {"name": "bgm", "kind": "music", "prompt": text, "duration": round(target_dur, 2), "seed": seed}
+    with tempfile.TemporaryDirectory(prefix="kinearc_bgm_") as tmp:
+        res = local_ai_forge.run([job], tmp, where, ai_bridge.get_ai_paths()["lock"])
+        raw = Path(tmp) / "bgm_1.wav"
+        info = {"ok": True, "backend": res["models"][0], "licence": res["licence"], "bpm": bpm, "bars": bars}
         if loop:
-            loop_res = media_forge.make_seamless_loop(raw_wav, out_p, bpm=bpm, bars=bars, xfade_sec=0.8)
-            raw_wav.unlink(missing_ok=True)
-            return {"ok": True, "backend": "acestep_1.5", "bpm": bpm, "bars": bars, **loop_res}
-        return {"ok": True, "backend": "acestep_1.5", "bpm": bpm, "bars": bars, "out": str(out_p)}
-
-    # Fallback: Cached Stable Audio Open 1.0 + bar-snapped seamless loop
-    raw_wav = out_p.with_name(out_p.stem + "_raw.wav")
-    sa_dur = min(44.0, target_dur)
-    ai_bridge.generate_sfx_tier2(
-        f"instrumental background music, {prompt}, {int(bpm)} BPM, clean production, no vocals, no speech",
-        raw_wav,
-        duration=sa_dur,
-        seed=seed,
-        negative_prompt="vocals, singing, speech, talking, low quality, distorted, harsh noise",
-        steps=45,
-    )
-    loop_res = media_forge.make_seamless_loop(raw_wav, out_p, bpm=bpm, bars=bars, xfade_sec=0.8)
-    raw_wav.unlink(missing_ok=True)
-    return {"ok": True, "backend": "stable_audio_loop", "bpm": bpm, "bars": bars, **loop_res}
+            return {**info, **media_forge.make_seamless_loop(raw, out_p, bpm=bpm, bars=bars, xfade_sec=0.8)}
+        shutil.move(raw, out_p)
+        return {**info, "out": str(out_p)}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -373,14 +257,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_s.add_argument("--bpm", type=float, default=None)
     p_s.add_argument("--seed", type=int, default=42)
 
-    p_a = sub.add_parser("ai", help="Generate a bar-looped instrumental track via installed ACE-Step-1.5 or Stable Audio Open.")
+    p_a = sub.add_parser("ai", help="Generate a bar-looped instrumental track with ACE Music through the local-ai-forge skill.")
     p_a.add_argument("--prompt", required=True)
     p_a.add_argument("--out", required=True)
-    p_a.add_argument("--backend", choices=("auto", "stable_audio", "acestep"), default="auto")
+    p_a.add_argument("--where", choices=("pc", "colab"), default="pc")
     p_a.add_argument("--bpm", type=float, default=116.0)
     p_a.add_argument("--bars", type=int, default=8)
-    p_a.add_argument("--key", default="", help="Optional musical key (e.g. 'D Minor', 'C Major') for ACE-Step-1.5")
-    p_a.add_argument("--steps", type=int, default=8, help="ACE-Step-1.5 turbo inference steps (default 8)")
+    p_a.add_argument("--key", default="", help="Optional musical key (e.g. 'D Minor', 'C Major')")
     p_a.add_argument("--no-loop", action="store_true", help="Keep full raw AI track without bar-snapped crossfade loop")
     p_a.add_argument("--seed", type=int, default=42)
 
@@ -399,11 +282,10 @@ def main(argv: list[str] | None = None) -> int:
         res = generate_ai_bgm(
             args.prompt,
             args.out,
-            backend=args.backend,
+            where=args.where,
             bpm=args.bpm,
             bars=args.bars,
             key=args.key,
-            steps=args.steps,
             seed=args.seed,
             loop=not args.no_loop,
         )

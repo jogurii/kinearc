@@ -31,7 +31,7 @@ Every scene in `kinearc` is deterministic, time-driven code (`window.kinearc.see
 * **Owner-Approved 4-Gate Anti-Slop Workflow (`SKILL.md` + `references/design-system.md` + `references/anti-ai-slop.md`):** Never dumps a blind one-shot video. Locks `BRIEF.md` / `STYLE.md` / `STORYBOARD.md` + `design-manifest.json` (Gate 1), previews hero stills & LUT grades on an interactive mix board (`kinearc board`, Gate 2), auditions Voice/BGM/SFX (Gate 3), verifies live timing & `360px` mobile legibility (`kinearc preview`), and compares Approved vs Final side-by-side (Gate 4).
 * **Hardware-Aware Model & 3-Tier Audio Policy (`kinearc doctor` + `references/hardware-tiers.md`):** Automatically detects GPU & VRAM (`Tier 0` CPU/<=4GB through `Tier 3` 24GB+) and adapts model recommendations + 3-Tier audio sourcing (Real Foley -> Local AI -> Physical-Model Synth `kinearc sfx-pack`).
 * **Zero-Dependency Native 4K WebCodecs Renderer (`engine/render.mjs`, `v3.0` engine) & Craft Runtimes (`assets/craft/`):** Discovers Chrome/Edge/Chromium automatically and encodes `<canvas>`/WebGL2 scenes via `VideoEncoder` (AVC Level 5.2 / VP9) piped directly to FFmpeg, paired with `kinearc-stage-dom.js`, `kinearc-camera.js` (cinematic Three.js presets + anti-flicker floor/shadow/z-fighting guards), `kinearc-puppet.js` (60fps voice-envelope 4-state lip-sync & blinks), and `kinearc-grade.js` (shared `.cube` 3D LUTs).
-* **Voice-First Narration, Clean Captions & Broadcast Mastering (`voice_engine.py`, `align_captions.py`, `audio_mix.py`, `sprite_prep.py`, `catalog_forge.py`):** Supports Edge TTS, **Gemini 3.8 Flash TTS (`--engine gemini`, `Puck` + optional `--style`)**, offline Kokoro, and optional GPU voice cloning (`f5` / `chatterbox`) stored outside Git in `~/.kinearc/voices/`; maps clean human-edited scripts onto ASR timestamps (`kinearc captions`), normalizes multi-frame sprites by head-centroid X & foot-baseline Y (`kinearc sprite-prep`), indexes reusable assets (`kinearc catalog scan`), and enforces `-14 LUFS` with brickwall True Peak `<= -1.0 dBFS`.
+* **Voice-First Narration, Clean Captions & Broadcast Mastering (`voice_engine.py`, `align_captions.py`, `audio_mix.py`, `sprite_prep.py`, `catalog_forge.py`):** Supports Edge TTS, **Gemini 3.8 Flash TTS (`--engine gemini`, `Puck` + optional `--style`)**, offline Kokoro, and optional GPU voice cloning (`chatterbox`) stored outside Git in `~/.kinearc/voices/`; maps clean human-edited scripts onto ASR timestamps (`kinearc captions`), normalizes multi-frame sprites by head-centroid X & foot-baseline Y (`kinearc sprite-prep`), indexes reusable assets (`kinearc catalog scan`), and enforces `-14 LUFS` with brickwall True Peak `<= -1.0 dBFS`.
 * **Full-FPS Computer Vision Cloning (`scripts/`):** Extracts 100% of reference frames (`extract_full_motion.py`), detects hard scene cuts (`scene_cuts.json` + `cuts/`), computes `source_loop_mae` seams, tracks dense Optical Flow & circular motion (`track_objects.py` -> `motionTracks.ts`), measures radii/colors (`measure_shapes_colors.py`), and ranks `worst_frames` MAE errors (`verify_motion_diff.py --check-loop`).
 * **Interactive 60 FPS Dual Workbench UI (`scripts/kinearc_ui.py` + `scripts/ui/`):** Inspect live HTML scenes alongside MP4 renders in **6 viewport modes** (`Live`, `Clone`, `Side-by-Side`, `Split`, `Onion`, and `4× MAE Diff`) accelerated by an in-memory multi-phase `ImageBitmap` cache, optical `2×` Pixel Loupe, platform Safe Zones (`9:16`, `16:9`, `1:1`, `Thirds`, `HUD: TikTok / Reels / Shorts`), real audio waveforms, point/box/range annotations, and one-click `/api/render` exports.
 * **Multi-Engine Creative Support:** Built-in guides route seamlessly across Native HTML/CSS/SVG & Three.js WebGL (`kinearc_cli.py`), **Remotion + `@remotion/three`**, **Motion Canvas**, **Manim**, **Blender Headless Python (EEVEE / Cycles OPTIX)**, and **GSAP ScrollTrigger / WAAPI**.
@@ -78,9 +78,10 @@ kinearc/
 ├── scripts/                          # Unified CLI, CV capture, voice/SFX/media tools & Workbench server
 │   ├── kinearc_cli.py                # Unified entrypoint (doctor, stills, render, voice, media, sfx, audit...)
 │   ├── kinearc_ui.py                 # 60 FPS Workbench server (/api/frame, /api/render, /api/render/load)
-│   ├── voice_engine.py               # Edge TTS / Kokoro / F5-TTS / Chatterbox cloning (~/.kinearc/voices/) + align
+│   ├── voice_engine.py               # Edge TTS / Gemini / Kokoro / optional Chatterbox cloning (~/.kinearc/voices/) + align
 │   ├── storyboard_compiler.py        # Voice-first storyboard -> timeline, captions, cues, voice_envelope, manifest
 │   ├── media_forge.py                # CIE Lab edge-despill cutout, auto-BPM bar-seam sfx-loop & audition boards
+│   ├── local_ai_forge.py             # Link to the optional local-ai-forge skill (AI music and foley, PC or Colab)
 │   ├── sfx_suite.py                  # Multi-take SFX batch/layering, library search & Keep/Maybe/No boards
 │   ├── retention_audit.py            # Mode-aware pacing & safe-zone QA critic (human-explainer/fast-shorts/cinematic)
 │   ├── audio_mix.py                  # Spatial BGM/SFX compositor, --voice-polish, --sfx-duck, -14 LUFS & cut-pauses
@@ -106,10 +107,11 @@ kinearc/
 ## Install
 
 ### Prerequisites
-* **Python `3.9+`** with `opencv-python` and `numpy` (`pip install -r requirements.txt`)
+* **Python `3.9+`** with `opencv-python`, `numpy` and `edge-tts` (`pip install -r requirements.txt`)
 * **Node.js `24+`** and **Google Chrome / Microsoft Edge / Chromium** (verified automatically by `doctor`)
 * **FFmpeg & FFprobe** on system `PATH`
 * **Optional:** Remotion, Motion Canvas, Manim, or Blender for specialized pipelines
+* **Optional:** [local-ai-forge](https://github.com/jogurii/local-ai-forge) in a folder next to `kinearc`, for AI music (`kinearc bgm ai`) and foley (`kinearc sfx batch`) on your GPU or on Google Colab
 
 ### One-Command Installer
 
@@ -255,6 +257,7 @@ kinearc's code, its WebGL runtime (`assets/craft/kinearc-gl3d.js`), the demo ren
 * [FFmpeg](https://ffmpeg.org) (LGPL/GPL) and [Google Chrome / Chromium](https://www.chromium.org) through the DevTools Protocol and WebCodecs (Chromium: BSD)
 * [OpenCV](https://opencv.org) (Apache-2.0) and [NumPy](https://numpy.org) (BSD-3)
 * Optional pipelines: [Remotion](https://www.remotion.dev) (Remotion License: free for individuals and small teams, companies above a small size need a paid company license, see [remotion.dev/license](https://www.remotion.dev/license)), [Motion Canvas](https://motioncanvas.io) (MIT), [Manim Community](https://www.manim.community) (MIT), [Blender](https://www.blender.org) (GPL)
+* AI music and foley: [local-ai-forge](https://github.com/jogurii/local-ai-forge) (MIT). Its models have their own licences, listed in its README
 * Fonts are referenced by name only (Inter: SIL Open Font License; system UI fonts). Install them yourself.
 
 Techniques: Savitzky-Golay smoothing (Savitzky & Golay, 1964) and Karplus-Strong string synthesis (Karplus & Strong, 1983).

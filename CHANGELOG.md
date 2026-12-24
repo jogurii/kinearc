@@ -25,6 +25,22 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+### Voice and 3D without local AI
+- Removed the `f5` voice engine. Both F5-TTS checkpoints it used are CC BY-NC, so their output cannot go in monetized videos. Saved profiles that name `f5` need `"engine": "chatterbox"` in their `profile.json`, or a new `voice profile save`.
+- `voice profile save --engine auto` picks `chatterbox` when a reference clip is given and `edge` otherwise. `--ref-text` is gone from `voice speak` and `storyboard dub`, since no engine reads it.
+- `storyboard compile` and `dub` accept `--engine gemini`.
+- Security: the workbench refuses requests from other websites. Before, any open web page could start a render or edit notes while the workbench ran.
+- Security: the Gemini key is sent in a request header, no longer in the web address, so it cannot end up in an error message or a log.
+- `voice speak --engine gemini` reports the Gemini voice it used. Before, it named an Edge voice.
+- `edge-tts` is now in `requirements.txt`. The default voice needed it, so narration failed on a fresh install. A dropped Edge connection is now retried twice.
+- `comfy` looks for workflows in `~/.kinearc/workflows`, or in `KINEARC_COMFY_WORKFLOWS` (environment or `~/.kinearc/.env`).
+- `asset3d from-image` no longer lists a Hunyuan3D backend that was never wired up, and says what to use when TripoSR is not installed.
+
+### AI music and sound effects moved to local-ai-forge
+- `kinearc bgm ai`, `kinearc sfx batch` and `kinearc ai sfx-ai` now call the optional local-ai-forge skill through `scripts/local_ai_forge.py`. Stable Audio Open and ACE-Step code is gone.
+- New: `bgm ai --where pc|colab` and `sfx batch --mode colab`. Removed: `bgm ai --backend`, `--steps`.
+- A failed AI run stops with the reason. It no longer switches to another model.
+
 ### Lessons from a finished narrated short
 - New `speech-check` command (`scripts/speech_check.py`) transcribes the finished video and fails when scripted words are missing or covered by music and effects.
 - Fixed `voice speak --engine gemini --style`: the style now travels as speech metadata. Before, it was part of the prompt and could be read aloud.

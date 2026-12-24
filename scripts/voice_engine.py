@@ -5,7 +5,7 @@ voice_engine.py — Free ElevenLabs-Alternative TTS & Word-Level Alignment Engin
 Supports Indonesian (`id`) and English (`en`) narration with millisecond word timestamps (`words.json`):
   - Tier 0 (`edge`, default): `edge-tts` neural voices (0 VRAM, instant, native WordBoundary)
   - Tier 1 (`kokoro`, offline EN): `kokoro-onnx` 82M Apache-2.0 local narrator
-  - Tier 2 (`f5` / `chatterbox`, offline GPU voice clone): local cloning in shared `.venv_ai` under `gpu_slot.lock`
+  - Tier 2 (`chatterbox`, optional offline GPU voice clone): local cloning in shared `.venv_ai` under `gpu_slot.lock`
   - Universal Aligner (`align`): `faster-whisper` forced word timestamps for any TTS or human recording
 """
 
@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 import wave
@@ -66,7 +67,7 @@ def save_voice_profile(
 ) -> dict[str, Any]:
     """Save a reusable named voice profile outside Git under ~/.kinearc/voices/<name>/ (or KINEARC_VOICES_DIR)."""
     slug = _safe_profile_name(name)
-    resolved_engine = ("f5" if lang == "id" else "chatterbox") if engine == "auto" else engine
+    resolved_engine = ("chatterbox" if ref_audio else "edge") if engine == "auto" else engine
     prof_dir = voices_root() / slug
     prof_dir.mkdir(parents=True, exist_ok=True)
 
@@ -353,9 +354,8 @@ def _find_python_with(module_name: str) -> Path:
 
     if importlib.util.find_spec(module_name) is not None:
         return Path(sys.executable)
-    raise RuntimeError(
-        f"Python module `{module_name}` not installed in shared `.venv_tts`, `.venv_ai`, or active Python."
-    )
+    package = {"edge_tts": "edge-tts", "kokoro_onnx": "kokoro-onnx", "chatterbox": "chatterbox-tts", "faster_whisper": "faster-whisper"}.get(module_name, module_name)
+    raise RuntimeError(f"This needs the `{package}` package. Install it with: pip install {package}")
 
 
 def _synth_edge_single(
@@ -392,17 +392,22 @@ async def run():
 
 asyncio.run(run())
 """
-    res = subprocess.run(
-        [str(py), "-c", worker, text, voice_id, rate, pitch, str(out_mp3)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=90,
-        env=ai_bridge.ai_subprocess_env(),
-    )
-    if res.returncode != 0 or not out_mp3.is_file():
-        raise RuntimeError(f"edge-tts failed (rc={res.returncode}): {res.stderr[-400:]}")
+    # The Edge service drops connections now and then; one drop must not lose a whole narration.
+    for wait in (2, 5, None):
+        res = subprocess.run(
+            [str(py), "-c", worker, text, voice_id, rate, pitch, str(out_mp3)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=90,
+            env=ai_bridge.ai_subprocess_env(),
+        )
+        if res.returncode == 0 and out_mp3.is_file():
+            break
+        if wait is None:
+            raise RuntimeError(f"edge-tts failed 3 times (rc={res.returncode}): {res.stderr[-400:]}")
+        time.sleep(wait)
     lines = [ln.strip() for ln in res.stdout.splitlines() if ln.strip()]
     if not lines:
         return []
@@ -527,11 +532,10 @@ def _synthesize_local_tier(
     out_wav: Path,
     *,
     ref_audio: str | None = None,
-    ref_text: str | None = None,
     lang: str = "en",
-    speed: float = 0.94,
+    speed: float = 1.0,
 ) -> None:
-    """Invoke optional offline Tier 1 (`kokoro`) or Tier 2 (`f5` / `chatterbox`) inside `.venv_ai`."""
+    """Invoke optional offline Tier 1 (`kokoro`) or Tier 2 (`chatterbox`) inside `.venv_ai`."""
     if engine == "kokoro":
         py = _find_python_with("kokoro_onnx")
         worker = r"""
@@ -551,50 +555,6 @@ sf.write(out_wav, samples, sr)
         )
         if res.returncode != 0:
             raise RuntimeError(f"kokoro-onnx failed: {res.stderr[-400:]}")
-        return
-
-    if engine == "f5":
-        py = _find_python_with("f5_tts")
-        if not ref_audio:
-            raise ValueError("`--engine f5` requires `--ref-audio <sample.wav>` (3-10s reference clip).")
-        worker = r"""
-import os, sys
-os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-from f5_tts.api import F5TTS
-
-text, ref_wav, ref_txt, lang, speed_s, out_wav = sys.argv[1:7]
-speed = max(0.75, min(1.25, float(speed_s)))
-ckpt_file = ""
-vocab_file = ""
-if lang == "id":
-    from huggingface_hub import hf_hub_download, list_repo_files
-    repo = "Eempostor/F5-TTS-INDO-FINETUNE-V2"
-    files = list_repo_files(repo)
-    pt_files = [f for f in files if f.endswith(".pt") or f.endswith(".safetensors")]
-    if pt_files:
-        ckpt_file = hf_hub_download(repo_id=repo, filename=pt_files[0])
-    if "vocab.txt" in files:
-        vocab_file = hf_hub_download(repo_id=repo, filename="vocab.txt")
-tts = F5TTS(model="F5TTS_v1_Base", ckpt_file=ckpt_file, vocab_file=vocab_file) if ckpt_file else F5TTS()
-tts.infer(
-    ref_file=ref_wav,
-    ref_text=ref_txt,
-    gen_text=text,
-    file_wave=out_wav,
-    speed=speed,
-    nfe_step=48,
-    cfg_strength=2.2,
-    cross_fade_duration=0.15,
-    remove_silence=False,
-)
-"""
-        res = ai_bridge.run_isolated_gpu_job(
-            [str(py), "-c", worker, text, str(Path(ref_audio).resolve()), ref_text or "", lang, f"{float(speed):.3f}", str(out_wav)],
-            min_free_vram_mb=3800,
-            timeout_sec=360.0,
-        )
-        if res.returncode != 0:
-            raise RuntimeError(f"f5-tts failed: {res.stderr[-600:]}")
         return
 
     if engine == "chatterbox":
@@ -632,7 +592,7 @@ ta.save(out_wav, wav.cpu(), model.sr)
             tmp_sp.replace(out_wav)
         return
 
-    raise ValueError(f"Unsupported TTS engine: {engine!r}")
+    raise ValueError(f"Unsupported TTS engine: {engine!r}. Use edge, gemini, kokoro or chatterbox.")
 
 
 GEMINI_TTS_DEFAULT_MODEL = "gemini-3.8-flash-tts"
@@ -659,6 +619,11 @@ def _resolve_gemini_api_key() -> str | None:
     return None
 
 
+def _gemini_voice(name: str | None) -> str:
+    """A Gemini voice name stays as it is. Presets such as id-male become Puck."""
+    return name if name and (name in GEMINI_TTS_VOICES or (name[0].isupper() and "-" not in name)) else "Puck"
+
+
 def _synthesize_gemini_tts(
     text: str,
     voice_name: str,
@@ -674,17 +639,14 @@ def _synthesize_gemini_tts(
         raise RuntimeError(
             "GEMINI_API_KEY not found. Set GEMINI_API_KEY in environment or ~/.kinearc/.env to use `--engine gemini`."
         )
-    # Map generic presets like id-male/en-male cleanly to Puck unless caller gave a Gemini voice name
-    resolved_voice = voice_name if voice_name in GEMINI_TTS_VOICES else (
-        voice_name if (voice_name and voice_name[0].isupper() and "-" not in voice_name) else "Puck"
-    )
+    resolved_voice = _gemini_voice(voice_name)
     if style and style.strip():
         # A style written into the prompt text gets read aloud, so it travels as speech metadata instead.
         audio_bytes = _gemini_styled_speech(text, style.strip(), resolved_voice, model, key)
         out_wav.parent.mkdir(parents=True, exist_ok=True)
         _write_gemini_audio(audio_bytes, out_wav, 24000)
         return
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = {
         "contents": [{"parts": [{"text": text}]}],
         "generationConfig": {
@@ -699,7 +661,7 @@ def _synthesize_gemini_tts(
     req = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
         method="POST",
     )
     try:
@@ -779,7 +741,6 @@ def synthesize_beats(
     force_whisper_align: bool = False,
     whisper_model: str = "small",
     ref_audio: str | None = None,
-    ref_text: str | None = None,
     speed: float | None = None,
     style: str | None = None,
     gemini_model: str = GEMINI_TTS_DEFAULT_MODEL,
@@ -799,7 +760,6 @@ def synthesize_beats(
         engine = str(prof.get("engine") or engine)
         voice = str(prof.get("voice") or ("id-male" if prof.get("lang") == "id" else "en-male"))
         ref_audio = ref_audio or prof.get("ref_audio_path")
-        ref_text = ref_text or prof.get("ref_text")
         rate = str(prof.get("rate") or rate)
         pitch = str(prof.get("pitch") or pitch)
     voice_id, lang = resolve_voice_name(voice, engine=engine)
@@ -825,16 +785,13 @@ def synthesize_beats(
             raw_file = tmp_dir / f"{idx:02d}_{beat_id}.{'mp3' if engine == 'edge' else 'wav'}"
 
             beat_ref_audio = ref_audio
-            beat_ref_text = ref_text
             if active_profile_name and beat.get("voice_mood"):
                 mprof = load_voice_profile(active_profile_name, mood=str(beat["voice_mood"]))
                 beat_ref_audio = mprof.get("ref_audio_path") or beat_ref_audio
-                beat_ref_text = mprof.get("ref_text") or beat_ref_text
 
             beat_rate = str(beat.get("rate") or rate)
             beat_pitch = str(beat.get("pitch") or pitch)
-            default_speed = 0.94 if engine == "f5" else 1.0
-            beat_speed = float(beat["speed"]) if beat.get("speed") is not None else (float(speed) if speed is not None else default_speed)
+            beat_speed = float(beat["speed"]) if beat.get("speed") is not None else (float(speed) if speed is not None else 1.0)
 
             beat_words: list[dict[str, Any]] = []
             if engine == "edge":
@@ -855,7 +812,6 @@ def synthesize_beats(
                     voice_id,
                     raw_file,
                     ref_audio=beat_ref_audio,
-                    ref_text=beat_ref_text,
                     lang=lang,
                     speed=beat_speed,
                 )
@@ -927,10 +883,11 @@ def synthesize_beats(
         beat_records[-1]["end"] = round(total_dur, 4)
         beat_records[-1]["duration"] = round(total_dur - beat_records[-1]["start"], 4)
 
+    used_voice = _gemini_voice(voice) if engine == "gemini" else voice_id
     payload = {
         "language": lang,
         "engine": engine,
-        "voice": voice_id,
+        "voice": used_voice,
         "duration": round(total_dur, 4),
         "beats": beat_records,
         "words": all_words,
@@ -943,7 +900,7 @@ def synthesize_beats(
         "duration": round(total_dur, 4),
         "language": lang,
         "engine": engine,
-        "voice": voice_id,
+        "voice": used_voice,
         "beat_count": len(beat_records),
         "word_count": len(all_words),
     }
@@ -963,7 +920,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_sp.add_argument("--out", required=True, help="Output 48 kHz stereo WAV path")
     p_sp.add_argument("--words-out", help="Output words.json path (defaults to <out_stem>_words.json)")
     p_sp.add_argument("--voice", default="id-male", help="Preset (id-male, id-female, en-male, en-female, en-uk-male), Gemini voice (Puck, Kore, ...), or raw voice ID")
-    p_sp.add_argument("--engine", choices=("edge", "gemini", "kokoro", "f5", "chatterbox"), default="edge")
+    p_sp.add_argument("--engine", choices=("edge", "gemini", "kokoro", "chatterbox"), default="edge")
     p_sp.add_argument("--style", default=None, help="Optional delivery/expression guidance for `--engine gemini` (e.g. 'Calm conversational tone')")
     p_sp.add_argument("--gemini-model", default=GEMINI_TTS_DEFAULT_MODEL, help=f"Gemini TTS model ID (default: {GEMINI_TTS_DEFAULT_MODEL})")
     p_sp.add_argument("--rate", default="+6%", help="Edge-TTS speech rate adjustment (e.g. +6%%, +0%%)")
@@ -972,9 +929,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_sp.add_argument("--tail-pad", type=float, default=0.25, help="Trailing pad seconds at end")
     p_sp.add_argument("--whisper-align", action="store_true", help="Force faster-whisper word alignment")
     p_sp.add_argument("--whisper-model", default="small", help="faster-whisper model size (tiny/base/small/medium)")
-    p_sp.add_argument("--ref-audio", help="Reference WAV clip (5-8s raw, un-denoised) for Tier-2 voice cloning (f5/chatterbox)")
-    p_sp.add_argument("--ref-text", help="Transcript of reference WAV clip (for f5-tts)")
-    p_sp.add_argument("--speed", type=float, default=None, help="Speaking speed (default: 0.94 for f5, 1.0 for chatterbox)")
+    p_sp.add_argument("--ref-audio", help="Reference WAV clip (5-8s raw, un-denoised) for optional voice cloning (chatterbox)")
+    p_sp.add_argument("--speed", type=float, default=None, help="Speaking speed (chatterbox only, default 1.0)")
 
     p_al = sub.add_parser("align", help="Align any WAV/MP3 voiceover to millisecond words.json via faster-whisper.")
     p_al.add_argument("--audio", required=True, help="Input audio path")
@@ -989,11 +945,11 @@ def build_parser() -> argparse.ArgumentParser:
     psub = p_prof.add_subparsers(dest="profile_cmd", required=True)
     p_ps = psub.add_parser("save", help="Save a named voice profile outside Git under ~/.kinearc/voices/<name>/.")
     p_ps.add_argument("--name", required=True, help="Profile slug (e.g. host_id, narrator_en)")
-    p_ps.add_argument("--engine", choices=("auto", "edge", "gemini", "kokoro", "f5", "chatterbox"), default="auto", help="Engine (auto -> f5 for id, chatterbox for en)")
+    p_ps.add_argument("--engine", choices=("auto", "edge", "gemini", "kokoro", "chatterbox"), default="auto", help="Engine (auto -> chatterbox with --ref-audio, otherwise edge)")
     p_ps.add_argument("--lang", choices=("id", "en"), default="id")
     p_ps.add_argument("--voice", help="Preset or voice ID fallback")
     p_ps.add_argument("--ref-audio", help="5-8s raw (un-denoised) reference WAV/MP3 clip for voice cloning")
-    p_ps.add_argument("--ref-text", help="Exact reference transcript for F5-TTS")
+    p_ps.add_argument("--ref-text", help="Transcript stored with the reference clip")
     p_ps.add_argument("--rate", default="-1%")
     p_ps.add_argument("--pitch", default="+0Hz")
     p_ps.add_argument("--notes", default="")
@@ -1004,7 +960,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pm.add_argument("--name", required=True, help="Existing profile name")
     p_pm.add_argument("--mood", required=True, help="Mood slug (e.g. hook, calm, serious, excited)")
     p_pm.add_argument("--ref-audio", required=True, help="6-10s WAV/MP3 clip spoken in that mood")
-    p_pm.add_argument("--ref-text", required=True, help="Exact transcript of that mood clip")
+    p_pm.add_argument("--ref-text", help="Transcript stored with that mood clip")
 
     p_env = sub.add_parser("envelope", help="Extract 60fps lip-sync amplitude & viseme JSON from voice WAV.")
     p_env.add_argument("--audio", required=True, help="Input voice WAV/MP3 path")
@@ -1076,7 +1032,6 @@ def main(argv: list[str] | None = None) -> int:
             force_whisper_align=args.whisper_align,
             whisper_model=args.whisper_model,
             ref_audio=args.ref_audio,
-            ref_text=args.ref_text,
             speed=args.speed,
             style=args.style,
             gemini_model=args.gemini_model,

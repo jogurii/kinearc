@@ -3,8 +3,8 @@
 sfx_suite.py — Complete Sound Design, Local AI Batch Generation, Layering, Library & Audition Suite for kinearc.
 
 Ported cleanly from the tiered audio pipeline with zero external game-engine dependencies:
-  - `batch`:     Generates multi-take SFX via Tier-2 Stable Audio Open 1.0 (1 model load in shared `.venv_ai`
-                 under `gpu_slot.lock`) or Tier-1 procedural synth, auto-cleans & flags silent/clipped takes,
+  - `batch`:     Generates multi-take SFX via Tier-2 local AI (the optional `local-ai-forge` skill, on this PC or
+                 on Colab) or Tier-1 procedural synth, auto-cleans & flags silent/clipped takes,
                  writes `batch_report.json` + interactive Keep/Maybe/No `index.html`.
   - `layer`:     Stacks file layers (gain, offset, pitch, trim, reverse, HP/LP) + synth `thump` & `click`
                  transients + `drive` saturation -> loudness-matched 44.1 kHz WAV.
@@ -38,6 +38,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import ai_bridge  # noqa: E402
+import local_ai_forge  # noqa: E402
 
 SR = 44100
 LOUD_TARGET_DB = -9.0
@@ -371,93 +372,31 @@ def run_sfx_batch(
     takes: int = 3,
     seed: int = 1234,
     mode: str = "auto",
-    steps: int = 36,
 ) -> dict[str, Any]:
-    """Generate multi-take SFX for a job list (1 Stable Audio Open model load in tier2, or fast Tier-1 synth)."""
+    """Generate multi-take SFX for a job list (AI model on this PC in tier2 or on Colab, or fast Tier-1 synth)."""
     jobs = json.loads(jobs_json.read_text(encoding="utf-8-sig"))
     out_dir.mkdir(parents=True, exist_ok=True)
-    status = ai_bridge.check_ai_status()
-    sa_ready = bool(status["backends"]["stable_audio"]["ready"])
-    use_tier2 = mode == "tier2" or (mode == "auto" and sa_ready and any(j.get("prompt") for j in jobs))
+    use_ai = mode in ("tier2", "colab") or (mode == "auto" and any(j.get("prompt") for j in jobs) and not local_ai_forge.blockers("sfx"))
 
     report_items: list[dict[str, Any]] = []
     notes: dict[str, str] = {}
 
-    if use_tier2 and sa_ready:
-        ai_py = ai_bridge.find_ai_python()
-        assert ai_py is not None
-        spec_file = out_dir / ".batch_spec.json"
-        spec_file.write_text(
-            json.dumps(
-                {
-                    "jobs": jobs,
-                    "out_dir": str(out_dir.resolve()),
-                    "takes": int(takes),
-                    "seed": int(seed),
-                    "steps": int(steps),
-                    "negative": ai_bridge.STABLE_AUDIO_NEGATIVE,
-                }
-            ),
-            encoding="utf-8",
-        )
-        worker = f"""
-import json, sys, wave, numpy as np, torch
-from pathlib import Path
-from diffusers import StableAudioPipeline
-
-spec = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-out = Path(spec["out_dir"])
-pipe = StableAudioPipeline.from_pretrained({ai_bridge.STABLE_AUDIO_MODEL!r}, torch_dtype=torch.float16, local_files_only=True).to("cuda")
-sr = int(pipe.vae.sampling_rate)
-results = []
-for j_idx, job in enumerate(spec["jobs"]):
-    prompt = job.get("prompt") or job.get("name", "tactile mechanical impact")
-    dur = float(job.get("duration") or 2.0)
-    gen = torch.Generator("cuda").manual_seed(int(spec["seed"]) + j_idx * 13)
-    audios = pipe(
-        prompt,
-        negative_prompt=job.get("negative_prompt", spec["negative"]),
-        num_inference_steps=int(job.get("steps", spec["steps"])),
-        audio_end_in_s=dur,
-        num_waveforms_per_prompt=int(spec["takes"]),
-        generator=gen,
-    ).audios
-    files = []
-    for k in range(audios.shape[0]):
-        arr = audios[k].float().cpu().numpy().T
-        peak = float(np.abs(arr).max()) or 1.0
-        arr = (arr / peak) * 0.89
-        f = out / f"{{job['name']}}_take{{k + 1}}.wav"
-        with wave.open(str(f), "wb") as wf:
-            wf.setnchannels(arr.shape[1]); wf.setsampwidth(2); wf.setframerate(sr)
-            wf.writeframes((np.clip(arr, -1.0, 1.0) * 32767.0).astype("<i2").tobytes())
-        files.append(str(f))
-    results.append({{"name": job["name"], "files": files}})
-print("@@BATCH@@" + json.dumps(results))
-"""
-        try:
-            res = ai_bridge.run_isolated_gpu_job(
-                [str(ai_py), "-c", worker, str(spec_file)],
-                min_free_vram_mb=4800,
-                timeout_sec=420.0,
-            )
-            if res.returncode != 0:
-                raise RuntimeError(f"Stable Audio batch failed: {res.stderr[-500:]}")
-            lines = [ln for ln in res.stdout.splitlines() if ln.startswith("@@BATCH@@")]
-            raw_res = json.loads(lines[-1][len("@@BATCH@@") :])
-        finally:
-            spec_file.unlink(missing_ok=True)
-
-        for job, r_item in zip(jobs, raw_res):
+    if use_ai:
+        ai_jobs = [
+            {"name": j["name"], "kind": "sfx", "prompt": j.get("prompt") or j["name"], "duration": j.get("duration") or 2.0, "takes": int(takes), "seed": int(seed)}
+            for j in jobs
+        ]
+        model = local_ai_forge.run(ai_jobs, out_dir, "colab" if mode == "colab" else "pc", ai_bridge.get_ai_paths()["lock"])["models"][0]
+        for job in jobs:
             kind = str(job.get("kind", "other"))
             take_rows = []
-            for fp_s in r_item["files"]:
-                fp = Path(fp_s)
+            for k in range(int(takes)):
+                fp = (out_dir / f"{job['name']}_{k + 1}.wav").replace(out_dir / f"{job['name']}_take{k + 1}.wav")
                 q = clean_wav_file(fp, kind=kind)
                 take_rows.append({"file": fp.name, **q})
                 flag_txt = f" [{', '.join(q['flags'])}]" if q["flags"] else ""
-                notes[fp.name] = f"tier2-ai | {job.get('prompt', '')[:60]}{flag_txt}"
-            report_items.append({"name": job["name"], "kind": kind, "tier": "tier2_stable_audio", "takes": take_rows})
+                notes[fp.name] = f"{model} | {job.get('prompt', '')[:60]}{flag_txt}"
+            report_items.append({"name": job["name"], "kind": kind, "tier": model, "takes": take_rows})
     else:
         for j_idx, job in enumerate(jobs):
             kind = str(job.get("kind", "other"))
@@ -476,7 +415,7 @@ print("@@BATCH@@" + json.dumps(results))
     rep_path = out_dir / "batch_report.json"
     rep_path.write_text(json.dumps({"items": report_items}, indent=2), encoding="utf-8")
     page = build_audition_page(out_dir, notes=notes, title=f"kinearc SFX Batch ({len(report_items)} jobs)")
-    return {"ok": True, "out_dir": str(out_dir.resolve()), "items": len(report_items), "tier2_used": bool(use_tier2 and sa_ready), "page": str(page)}
+    return {"ok": True, "out_dir": str(out_dir.resolve()), "items": len(report_items), "tier2_used": use_ai, "page": str(page)}
 
 
 def render_sound_board(board_spec: dict[str, Any], out_dir: Path, base: Path = Path(".")) -> dict[str, Any]:
@@ -616,16 +555,15 @@ def analyze_reference_sfx(src: Path, out_dir: Path, *, top: int = 12) -> dict[st
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="sfx_suite.py", description="kinearc full SFX creation suite (Stable Audio Open AI batch, layering, sound boards, local libraries & auditioning).")
+    parser = argparse.ArgumentParser(prog="sfx_suite.py", description="kinearc full SFX creation suite (local AI batch, layering, sound boards, local libraries & auditioning).")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_b = sub.add_parser("batch", help="Generate multi-take SFX via Stable Audio Open 1.0 (tier2) or Tier-1 synth.")
+    p_b = sub.add_parser("batch", help="Generate multi-take SFX via local AI (tier2 = this PC, colab = Colab GPU) or Tier-1 synth.")
     p_b.add_argument("jobs_json", help="JSON array of {name, kind, prompt, duration}")
     p_b.add_argument("out_dir", help="Output audition directory")
     p_b.add_argument("--takes", type=int, default=3)
     p_b.add_argument("--seed", type=int, default=1234)
-    p_b.add_argument("--mode", choices=("auto", "tier1", "tier2"), default="auto")
-    p_b.add_argument("--steps", type=int, default=36)
+    p_b.add_argument("--mode", choices=("auto", "tier1", "tier2", "colab"), default="auto")
 
     p_l = sub.add_parser("layer", help="Render a multi-layer SFX recipe JSON to loudness-matched WAV.")
     p_l.add_argument("recipe_json")
@@ -665,7 +603,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "batch":
-        res = run_sfx_batch(Path(args.jobs_json), Path(args.out_dir), takes=args.takes, seed=args.seed, mode=args.mode, steps=args.steps)
+        res = run_sfx_batch(Path(args.jobs_json), Path(args.out_dir), takes=args.takes, seed=args.seed, mode=args.mode)
     elif args.command == "layer":
         recipe = json.loads(Path(args.recipe_json).read_text(encoding="utf-8"))
         res = render_layer_recipe(recipe, Path(args.output_wav), Path(args.base))
