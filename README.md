@@ -28,6 +28,8 @@ Every scene in `kinearc` is deterministic, time-driven code (`window.kinearc.see
 
 ## What It Does
 
+* **Four workflows, chosen by what sets the timing:** `narrated` (a voice), `footage` (a recording of a person), `music-led` (a song) and `clone-study` (a reference video). Each has one guide in `references/workflows/`, its own allowed looks and its own final checks (`kinearc manifest workflows`, `kinearc check`).
+* **Effects from real recordings:** `kinearc sfx build` layers sounds from your own library, cuts several takes and gives repeated events a different one. You supply the recordings; none are bundled.
 * **Owner-Approved 4-Gate Anti-Slop Workflow (`SKILL.md` + `references/design-system.md` + `references/anti-ai-slop.md`):** Never dumps a blind one-shot video. Locks `BRIEF.md` / `STYLE.md` / `STORYBOARD.md` + `design-manifest.json` (Gate 1), previews hero stills & LUT grades on an interactive mix board (`kinearc board`, Gate 2), auditions Voice/BGM/SFX (Gate 3), verifies live timing & `360px` mobile legibility (`kinearc preview`), and compares Approved vs Final side-by-side (Gate 4).
 * **Hardware-Aware Model & 3-Tier Audio Policy (`kinearc doctor` + `references/hardware-tiers.md`):** Automatically detects GPU & VRAM (`Tier 0` CPU/<=4GB through `Tier 3` 24GB+) and adapts model recommendations + 3-Tier audio sourcing (Real Foley -> Local AI -> Physical-Model Synth `kinearc sfx-pack`).
 * **Zero-Dependency Native 4K WebCodecs Renderer (`engine/render.mjs`, `v3.0` engine) & Craft Runtimes (`assets/craft/`):** Discovers Chrome/Edge/Chromium automatically and encodes `<canvas>`/WebGL2 scenes via `VideoEncoder` (AVC Level 5.2 / VP9) piped directly to FFmpeg, paired with `kinearc-stage-dom.js`, `kinearc-camera.js` (cinematic Three.js presets + anti-flicker floor/shadow/z-fighting guards), `kinearc-puppet.js` (60fps voice-envelope 4-state lip-sync & blinks), and `kinearc-grade.js` (shared `.cube` 3D LUTs).
@@ -89,13 +91,20 @@ kinearc/
 │   ├── track_objects.py              # Zero-jitter Optical Flow, rotation, plateau & particle LUTs
 │   ├── measure_shapes_colors.py      # Radial circle/ring profiler, card bop & HEX palette sampler
 │   ├── verify_motion_diff.py         # Closed-loop MAE, worst_frames, Flow & --check-loop audit
+│   ├── micro_audit.py                # Every frame in 24 px cells: missing parts, unfollowed movement, blur
+│   ├── ear_check.py                  # Song map, notes, audible difference, blind listening page, note overlap
+│   ├── song_forge.py                 # Song from a JSON score with code-made instruments and hit times
+│   ├── sfx_balance.py                # Raises each effect clear of the song and mixes both
+│   ├── project_check.py              # `check`: final checks of the chosen workflow, and what changed since the approved version
+│   ├── sfx_craft.py                  # `sfx build` / `sfx check`: layered effects from recordings with several takes
+│   ├── beat_sync.py                  # Hits the picture ignores, frozen frames, loop seam
 │   ├── auto_cue.py                   # Scene-aware material/mood SFX cue generator (`autocue`)
 │   ├── build_sfx_pack.py             # Multi-style modal/waveguide SFX & remaker (`sfx-pack`)
 │   ├── extract_audio_style.py        # Universal reference audio analyzer, stem slicer & remaker (`extract-audio`)
 │   └── ui/                           # Zero-build browser ES modules (index.html, styles.css, *.js)
 ├── assets/                           # Bundled SFX pack (`sfx/`), grading looks (`looks/`) & DOM/SVG/WebGL2 runtimes (`craft/`)
 ├── examples/                         # Offline WebGL2 3D promo, interactive tutorial & shorts showcases
-├── references/                       # Unified design system, 5 modular style profiles (`styles/`), engine & pipeline guides
+├── references/                       # Workflows (`workflows/`), looks (`styles/`), design system, engine & step guides
 ├── tests/                            # Pytest unit, API, engine E2E & headless UI test suites
 ├── .github/workflows/ci.yml          # Windows & Ubuntu CI verification workflow
 ├── CHANGELOG.md                      # Version release notes (v1.0 -> v5.0)
@@ -193,11 +202,16 @@ See [references/kinearc-engine.md](references/kinearc-engine.md) for the full `k
 | :--- | :--- |
 | Main Agent Orchestrator & 4-Gate Workflow | [SKILL.md](SKILL.md) |
 | Unified Anti-Slop Design System, 4 Gates & Asset Sourcing Ladder | [references/design-system.md](references/design-system.md) |
+| Workflows (choose 1 per project) | [narrated](references/workflows/narrated.md) · [footage](references/workflows/footage.md) · [music-led](references/workflows/music-led.md) · [clone-study](references/workflows/clone-study.md) |
+| Assets, Scenes, Preview, Render & Final Checks | [references/build-and-check.md](references/build-and-check.md) |
+| Sound Effects from Recordings | [references/sound-effects.md](references/sound-effects.md) |
 | Modular Style Profiles (load 1 per project) | [editorial-ui-data](references/styles/editorial-ui-data.md) · [illustrated-explainer](references/styles/illustrated-explainer.md) · [clipper-talking-head](references/styles/clipper-talking-head.md) · [hybrid-face-coded](references/styles/hybrid-face-coded.md) · [3d-breakdown-and-map](references/styles/3d-breakdown-and-map.md) |
 | WebGL2 Promo Archetypes & Declarative `@cue` Tactile Audio | [references/anti-ai-slop.md](references/anti-ai-slop.md) |
 | Native WebCodecs/CDP 4K Engine & `kinearc.project.json` Contract | [references/kinearc-engine.md](references/kinearc-engine.md) |
 | Shorts Pipeline, Voice Cloning (`~/.kinearc/voices/`), BGM & Hybrid 3D | [references/shorts-pipeline.md](references/shorts-pipeline.md) |
 | 5-Stage 1:1 Video Cloning & Verification Protocol | [references/video-cloning.md](references/video-cloning.md) |
+| Original Piece from a Reference | [references/reference-to-original.md](references/reference-to-original.md) |
+| Original Song from a Reference | [references/song-from-reference.md](references/song-from-reference.md) |
 | Color Grading, `.cube` LUT Looks (`kinearc grade`) & Reference Color Match | [references/grading.md](references/grading.md) |
 | Interactive Web Motion (`ScrollTrigger`, WAAPI & `seek(t)`) | [references/web-interactive.md](references/web-interactive.md) |
 | Deterministic 3D Workflows (WebGL2/Three, Remotion Three, Manim, Blender) | [references/3d.md](references/3d.md) |

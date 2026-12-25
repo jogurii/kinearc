@@ -1,10 +1,10 @@
 /**
  * kinearc-overlay-engine.js — Anti-Pill, Designer-Grade JSON-Driven Shorts Overlay Engine.
  *
- * Built around Tohid Golkar editorial discipline & hand-crafted motion design:
+ * Built around editorial discipline & hand-crafted motion design:
  *   - ZERO pill spam: clean kinetic typography, hairline rules, open-corner architectural frames.
- *   - Built-in themes: `tohid-editorial` (default), `tohid-gallery`, `noir-documentary`,
- *     `tech-blueprint`, `editorial-vox`, `clean-cinema`.
+ *   - Built-in themes: `ink-editorial` (default), `ink-gallery`, `noir-documentary`,
+ *     `tech-blueprint`, `editorial-highlight`, `clean-cinema`.
  *   - Modules: `anchor_callout`, `stat_pill` (open-corner KPI), `gauge_meter`, `split_compare`,
  *     `zoom_reticle`, `xray_loupe`, `impact_ring`, `comment_hook`, `paper_highlight`,
  *     `wordography_title` (conceptual letterform animation!).
@@ -17,8 +17,8 @@ import { renderCharacterHost } from "./kinearc-character.js";
 import { sampleCameraFx } from "./kinearc-camera-fx.js";
 
 export const OVERLAY_THEMES = {
-  "tohid-editorial": {
-    accent: "#9E2F20", // Terracotta rust (from Tohid Golkar hero polarity)
+  "ink-editorial": {
+    accent: "#9E2F20", // Terracotta rust
     secondary: "#105A80", // Deep architectural teal
     danger: "#ef4444",
     gold: "#f8fafc",
@@ -32,7 +32,7 @@ export const OVERLAY_THEMES = {
     scrimBot: 0.76,
     bgSolid: "#000000",
   },
-  "tohid-gallery": {
+  "ink-gallery": {
     accent: "#111111",
     secondary: "#9E2F20",
     danger: "#b91c1c",
@@ -77,7 +77,7 @@ export const OVERLAY_THEMES = {
     scrimBot: 0.78,
     bgSolid: "#0a0f1a",
   },
-  "editorial-vox": {
+  "editorial-highlight": {
     accent: "#facc15",
     secondary: "#f43f5e",
     danger: "#f43f5e",
@@ -130,6 +130,14 @@ export function sampleAnchor2D(anchorsData, name, t, fallback = [540, 960]) {
     y: lerp(a.y, b.y, u),
     visible: Boolean(a.visible || b.visible),
   };
+}
+
+// Timelines saved before the themes were renamed keep their look.
+function resolveThemeName(name = "") {
+  if (Object.hasOwn(OVERLAY_THEMES, name)) return name;
+  if (name.endsWith("-gallery")) return "ink-gallery";
+  if (name.startsWith("editorial-")) return "editorial-highlight";
+  return "ink-editorial";
 }
 
 /**
@@ -335,7 +343,7 @@ function drawCommentHook(ctx, item, p, theme) {
 }
 
 /**
- * Vox / Johnny Harris documentary quote block with animated highlighter sweep.
+ * Documentary quote block with animated highlighter sweep.
  */
 function drawPaperHighlight(ctx, item, p, theme) {
   const cx = item.x ?? SAFE_9_16.cx;
@@ -388,7 +396,7 @@ function drawPaperHighlight(ctx, item, p, theme) {
 }
 
 /**
- * Tohid Golkar-inspired Wordography conceptual kinetic title reveal.
+ * Wordography conceptual kinetic title reveal.
  * Variants: `bracket` (TO/GO open-corner monogram), `invisible` (fading stem/glyphs),
  * `elevate` (podium letter lift like `win`), `split` (bold vs whisper-light weight contrast).
  */
@@ -495,8 +503,8 @@ function drawWordographyTitle(ctx, item, p, theme) {
  */
 export function renderUniversalOverlay(ctx, { W = 1080, H = 1920, t, timeline, anchors = null, envelope = null, transparent = true }) {
   const total = timeline.duration || 15.0;
-  const themeName = timeline.theme || "tohid-editorial";
-  const theme = { ...(OVERLAY_THEMES[themeName] || OVERLAY_THEMES["tohid-editorial"]), ...(timeline.theme_overrides || {}) };
+  const themeName = resolveThemeName(timeline.theme);
+  const theme = { ...OVERLAY_THEMES[themeName], ...(timeline.theme_overrides || {}) };
   const kw = timeline.keyword_events || {};
 
   ctx.clearRect(0, 0, W, H);
@@ -627,7 +635,7 @@ export function renderUniversalOverlay(ctx, { W = 1080, H = 1920, t, timeline, a
 
   // Captions (anti-pill `editorial-clean` / `wordography-bold` by default!)
   const capStyle = timeline.caption_style || theme.captionStyle || "editorial-clean";
-  const isLightTheme = themeName === "tohid-gallery";
+  const isLightTheme = themeName === "ink-gallery";
   if (!activeBeat?.hide_captions && capStyle !== "none") {
     drawKineticCaptions(ctx, timeline.captions || [], t, {
       y: timeline.caption_y ?? 1375,

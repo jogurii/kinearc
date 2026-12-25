@@ -6,6 +6,8 @@ This is the single design authority for every video, explainer, promo, or motion
 
 ## 1. The Owner Picks Every Creative Choice (4 Gates)
 
+The list below is written for a narrated video. The table in `SKILL.md` shows what each gate holds in the other workflows.
+
 Never generate a full rendered video blindly in one shot. `kinearc` generates **options**; the owner chooses:
 
 1. **Gate 1 — Brief, Storyboard & Style Profile (Before Any Asset or Scene Code):**

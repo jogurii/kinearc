@@ -49,6 +49,10 @@ This guide defines the mandatory **5-Stage 1:1 Computer-Vision Motion Capture Pr
         ▼
 [Stage 5: Closed-Loop MAE + Ranked Worst Frames + Flow + Jitter/Blur + Loop Verification Gate]
    python <skill_dir>/scripts/verify_motion_diff.py input.mp4 output.mp4 [--check-loop]
+        │
+        ▼
+[Stage 5b: Micro Audit, every frame in 24 px cells]
+   python <skill_dir>/scripts/micro_audit.py input.mp4 output.mp4 [--loupe 839,840 --box x0,y0,x1,y1]
 ```
 
 ### Stage 1 Outputs (`.kinearc_analysis/`, overridable via `--out_dir`)
@@ -135,6 +139,28 @@ Check `.kinearc_analysis/verification_report.json` and `.kinearc_analysis/motion
 3. **`missing_motion_blur_warnings_count` minimized** (all high-speed transitions use directional blur).
 4. **Loop Seam Audit (`--check-loop`):** For seamless loops/stingers, inspect **`clone_loop_mae`** and **`loop_warnings`** (`BROKEN_LOOP_SEAM` triggers if first vs last frame MAE exceeds `6.0`).
 5. Export synchronized side-by-side comparison video (`Original | Reconstructed`).
+
+### Stage 5b: Micro Audit (`micro_audit.py`)
+
+`verify` averages a whole frame, so a clone can pass while a letter misses its bounce or a dot lacks blur. Run the micro audit once `verify` passes, and again after every round of fixes:
+
+```bash
+python "<skill_dir>/scripts/kinearc_cli.py" micro-audit input.mp4 output_clone.mp4 --out_dir .kinearc_analysis
+```
+
+It compares every frame at the reference's size in 24 px cells and reports three kinds of difference: `content` (hole, missing part, wrong colour), `shift` (movement that is not followed, below one pixel) and `blur` (per axis). Open `micro_audit.png`: reference on top, clone below, in time order. Then use `--loupe <frames> --box x0,y0,x1,y1` to see one spot frame by frame.
+
+A 31 s 1080p60 clip takes about 80 s on a 12-thread CPU. A perfect clone gives zero findings. Compression noise in the reference will always leave some, so compare the totals between rounds.
+
+What it found that whole-frame error did not, in the order worth checking:
+1. **Things that react.** Letters, buttons and labels near a landing bob by a few pixels. Check every neighbour of every impact, each time it happens. The second bounce often differs from the first.
+2. **Attached parts.** An i-dot can slide inside a falling hat and disappear, where a careless clone squashes it. Decide what goes in front of what.
+3. **What is under a moving object.** When a dot jumps away, look at what stays behind: a hole, a white disc or the background.
+4. **Contents of a container.** Particles inside a moving shape lag behind it and slosh.
+5. **Blur.** Measure its length per element. Blur made from sub-frames matches better than a Gaussian filter, see `references/kinearc-engine.md`.
+6. **Counters and swaps.** New digits overshoot when they arrive.
+
+Correct one element at a time: measure its leftover offset and scale per frame, apply it, and undo the correction where the local error grew.
 
 ---
 

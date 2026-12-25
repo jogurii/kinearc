@@ -9,6 +9,8 @@ Ported cleanly from the tiered audio pipeline with zero external game-engine dep
   - `layer`:     Stacks file layers (gain, offset, pitch, trim, reverse, HP/LP) + synth `thump` & `click`
                  transients + `drive` saturation -> loudness-matched 44.1 kHz WAV.
   - `board`:     Builds per-moment loudness-matched audition boards (takes + blend recipes + licences).
+  - `build`:     Layers real recordings into sounds with several different takes and places them on events.
+  - `check`:     Finds repeated takes and broken files in a cues.json.
   - `library`:   Indexes & searches local CC0 / Sonniss / field-recording packs and exports cleaned previews.
   - `reference`: Extracts onset events, spectral balance, and audition snippets from any reference clip.
   - `clean`:     Trims silence, caps length by `kind`, applies fades, and peak-normalizes to -1 dBFS.
@@ -594,6 +596,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_cl.add_argument("--out", default=None)
     p_cl.add_argument("--kind", default="other")
 
+    p_mk = sub.add_parser("build", help="Build sounds from recordings with several takes each, and place them on events.")
+    p_mk.add_argument("sounds_json")
+    p_mk.add_argument("--out_dir", default="out/sfx")
+    p_mk.add_argument("--library", help="Folder with recordings, or auto")
+    p_mk.add_argument("--events", help="events.json: write cues.json with a different take for each event")
+
+    p_ck = sub.add_parser("check", help="Find repeated takes, cut-off, clipped or silent files and crowded moments in a cues.json.")
+    p_ck.add_argument("cues_json")
+
     p_au = sub.add_parser("audition", help="Build interactive Keep/Maybe/No HTML audition page for a folder.")
     p_au.add_argument("folder")
     p_au.add_argument("--title", default="kinearc Sound Audition")
@@ -624,6 +635,12 @@ def main(argv: list[str] | None = None) -> int:
         res = analyze_reference_sfx(Path(args.source), Path(args.out_dir), top=args.top)
     elif args.command == "clean":
         res = clean_wav_file(Path(args.input), dst=Path(args.out) if args.out else None, kind=args.kind)
+    elif args.command in ("build", "check"):
+        import sfx_craft
+
+        res = sfx_craft.run_build(args) if args.command == "build" else sfx_craft.run_check(args)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0 if args.command == "build" or res["passed"] else 1
     elif args.command == "audition":
         page = build_audition_page(Path(args.folder), title=args.title)
         res = {"ok": True, "page": str(page)}

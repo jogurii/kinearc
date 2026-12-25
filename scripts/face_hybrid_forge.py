@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-face_hybrid_forge.py — Talking-Head Clipper (`@raymondchins` / `@theresalearns`) &
-Hybrid Face + Coded Animation (`@kemal.hibatullah`) Production Toolkit for kinearc.
+face_hybrid_forge.py — Talking-Head Clipper &
+Hybrid Face + Coded Animation Production Toolkit for kinearc.
 
 Subcommands:
   1. `prepare`: Trims long dead pauses from a talking-head video (preserving natural human breaths),
@@ -181,8 +181,8 @@ def compose_face_project(
 ) -> dict[str, Any]:
     """
     Build a deterministic `kinearc.project.json` + HTML overlay scene for:
-      - `clipper` (`@theresalearns` / `@raymondchins`): clean floating captions, subtle top hook, floating B-roll cards.
-      - `hybrid` (`@kemal.hibatullah`): speaker footage + floating coded macOS/diagram UI windows & full-screen cutaways.
+      - `clipper`: clean floating captions, subtle top hook, floating B-roll cards.
+      - `hybrid`: speaker footage + floating coded macOS/diagram UI windows & full-screen cutaways.
     """
     plate_p = Path(face_plate).resolve()
     if not plate_p.is_file():
@@ -269,7 +269,7 @@ const seek = (t) => {
     }
   }
 
-  // Hybrid floating coded UI windows / full-screen coded animation cutaways (`@kemal.hibatullah` style)
+  // Hybrid floating coded UI windows / full-screen coded animation cutaways
   for (const card of tl.cards || []) {
     const s = Number(card.start ?? 0), e = Number(card.end ?? s + 3.0);
     if (t < s || t > e + 0.3) continue;
@@ -291,7 +291,7 @@ const seek = (t) => {
     }
   }
 
-  // Clean anti-pill editorial captions (`@theresalearns` / `@kemal.hibatullah` minimal polish)
+  // Clean anti-pill editorial captions (minimal polish)
   drawKineticCaptions(ctx, tl.captions || [], t, {
     y: tl.caption_y ?? 1440,
     fontSize: tl.caption_size ?? 56,

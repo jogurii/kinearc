@@ -161,4 +161,15 @@ python "<skill_dir>/scripts/kinearc_cli.py" render \
 python "<skill_dir>/scripts/kinearc_cli.py" ui --project kinearc.project.json
 ```
 
-`kinearc_cli.py` also forwards `extract`, `track`, `measure`, `verify`, `ui`, and `audio` directly to the corresponding `scripts/*.py` modules with all flags preserved.
+### Motion Blur from Sub-Frames
+
+The engine renders sharp frames. For real shutter blur, render at eight times the final rate and average half of each group, which equals a 180 degree shutter:
+
+```bash
+python "<skill_dir>/scripts/kinearc_cli.py" render --project kinearc.project.json --out sub.mp4 --fps 480 --crf 8
+ffmpeg -i sub.mp4 -vf "tmix=frames=4,select='not(mod(n-3\,8))',setpts=N/60/TB" -r 60 -crf 16 -an blurred.mp4
+```
+
+Mux the audio afterwards. This takes eight times as many frames, so check the timing with a normal render first. With only two samples (`--fps 240`), fast objects show as doubled edges. Canvas scenes can instead draw several sub-times into one frame and average them, but only for the shots that need it. Pixel art usually looks better without blur.
+
+`kinearc_cli.py` also forwards `extract`, `track`, `measure`, `verify`, `micro-audit`, `ear`, `song`, `sfx-balance`, `beat-sync`, `ui`, and `audio` directly to the corresponding `scripts/*.py` modules with all flags preserved.

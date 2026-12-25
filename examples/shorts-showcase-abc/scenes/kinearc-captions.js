@@ -4,7 +4,7 @@
  *
  * Default style is `editorial-clean`: ZERO clunky dark pill boxes around text.
  * Uses crisp optical depth shadow, generous proportional kerning, smooth spring word pop,
- * and surgical typographic contrast (Tohid Golkar / hand-edited motion design craft).
+ * and surgical typographic contrast (hand-edited motion design craft).
  */
 
 import { clamp01, easeOutCubic, springProgress } from "./kinearc-gl3d.js";
@@ -41,7 +41,7 @@ export function findActiveChunk(chunks, t) {
  *   - `editorial-clean` (DEFAULT): Zero pill box. Clean floating kinetic typography with
  *     layered optical drop shadow, generous word spacing, subtle active word lift & hairline underline.
  *   - `minimal-cinema`: Ultra-refined movie-grade subtitle with gentle opacity reveal and zero clutter.
- *   - `wordography-bold`: Tohid Golkar-inspired stark weight contrast (300 light vs 900 bold emphasis).
+ *   - `wordography-bold`: Stark weight contrast (300 light vs 900 bold emphasis).
  *   - `karaoke-pill`: Optional legacy pill mode (only used when explicitly requested).
  */
 export function drawKineticCaptions(ctx, chunks, t, opts = {}) {
@@ -240,7 +240,7 @@ export function drawCalloutArrow(ctx, targetX, targetY, labelX, labelY, label, p
 }
 
 /**
- * Draw an architectural open-corner KPI readout (Tohid Golkar square-bracket framing, zero rounded pill).
+ * Draw an architectural open-corner KPI readout (square-bracket framing, zero rounded pill).
  */
 export function drawStatPill(ctx, x, y, value, subtitle, progress, opts = {}) {
   const p = clamp01(progress);

@@ -20,24 +20,24 @@
     c.height = H * S;
     const ctx = c.getContext("2d");
 
-    // 4-beat deterministic showcase of Anti-Pill Tohid Golkar Craft + Character Explainer Styles:
-    //   t=0.8s : Tohid-Editorial Chiaroscuro + comment_hook + halftone-host + wordography-bold (ZERO PILLS!)
-    //   t=2.8s : Tohid-Editorial + wordography_title ("FAILSAFE" split) + editorial-mascot
-    //   t=5.2s : Tohid-Gallery (Light #EFEFEF) + ink-stick character + paper_highlight + zero-pill dark ink captions
-    //   t=7.6s : Tohid-Editorial + xray_loupe + talking-object + architectural split_compare
+    // 4-beat deterministic showcase of Anti-Pill Editorial Craft + Character Explainer Styles:
+    //   t=0.8s : Ink-Editorial Chiaroscuro + comment_hook + halftone-host + wordography-bold (ZERO PILLS!)
+    //   t=2.8s : Ink-Editorial + wordography_title ("FAILSAFE" split) + editorial-mascot
+    //   t=5.2s : Ink-Gallery (Light #EFEFEF) + ink-stick character + paper_highlight + zero-pill dark ink captions
+    //   t=7.6s : Ink-Editorial + xray_loupe + talking-object + architectural split_compare
     const TIMELINES = [
       {
         start: 0.0, end: 2.0,
         timeline: {
           title: "01 / ANTI-PILL HOOK",
-          theme: "tohid-editorial",
+          theme: "ink-editorial",
           caption_style: "wordography-bold",
           duration: 9.0,
           character: { style: "halftone-host", x: 501, y: 920, scale: 1.55, accent: "#9E2F20" },
           beats: [{
             id: "b1", start: 0.0, end: 2.0, tag: "01 / HALFTONE HOST", character_pose: "explain",
             overlays: [
-              { type: "comment_hook", author: "@budi.design", text: "Kenapa video AI sering kelihatan murahan?", y: 420 }
+              { type: "comment_hook", author: "@penonton", text: "Kenapa video AI sering kelihatan murahan?", y: 420 }
             ]
           }],
           captions: [{
@@ -54,7 +54,7 @@
         start: 2.0, end: 4.5,
         timeline: {
           title: "02 / WORDOGRAPHY",
-          theme: "tohid-editorial",
+          theme: "ink-editorial",
           caption_style: "wordography-bold",
           duration: 9.0,
           character: { style: "editorial-mascot", x: 790, y: 1050, scale: 1.15, accent: "#9E2F20" },
@@ -79,7 +79,7 @@
         start: 4.5, end: 7.0,
         timeline: {
           title: "03 / INK EXPLAINER",
-          theme: "tohid-gallery",
+          theme: "ink-gallery",
           caption_style: "wordography-bold",
           duration: 9.0,
           character: { style: "ink-stick", x: 501, y: 980, scale: 1.28, ink: "#111111", headFill: "#EFEFEF", accent: "#9E2F20" },
@@ -104,7 +104,7 @@
         start: 7.0, end: 9.0,
         timeline: {
           title: "04 / PRECISION HUD",
-          theme: "tohid-editorial",
+          theme: "ink-editorial",
           caption_style: "editorial-clean",
           duration: 9.0,
           character: { style: "talking-object", object: "bulb", x: 800, y: 1040, scale: 1.0, accent: "#f59e0b" },

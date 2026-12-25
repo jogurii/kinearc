@@ -1,4 +1,5 @@
 import ast
+import hashlib
 import py_compile
 import re
 import subprocess
@@ -28,6 +29,9 @@ EXPECTED_SCRIPTS = {
     "asset3d_forge.py",
     "audio_mix.py",
     "auto_cue.py",
+    "beat_sync.py",
+    "project_check.py",
+    "sfx_craft.py",
     "bgm_forge.py",
     "blender_anchors.py",
     "blender_camera_fx.py",
@@ -37,6 +41,7 @@ EXPECTED_SCRIPTS = {
     "catalog_forge.py",
     "comfy_bridge.py",
     "cover_forge.py",
+    "ear_check.py",
     "extract_audio_style.py",
     "extract_full_motion.py",
     "face_hybrid_forge.py",
@@ -49,10 +54,13 @@ EXPECTED_SCRIPTS = {
     "manifest_forge.py",
     "measure_shapes_colors.py",
     "media_forge.py",
+    "micro_audit.py",
     "publish_pack.py",
     "retention_audit.py",
     "review_viewer.py",
+    "sfx_balance.py",
     "sfx_suite.py",
+    "song_forge.py",
     "speech_check.py",
     "sprite_prep.py",
     "storyboard_compiler.py",
@@ -130,6 +138,29 @@ def test_zero_forbidden_terms_across_repo_files() -> None:
                     hits.append(f"{rel}:{line_no} [{label}] -> {line.strip()}")
 
     assert hits == [], "Forbidden terms found:\n" + "\n".join(hits)
+
+
+# Names of real creators and channels, stored as hashes so the test does not print them.
+CREATOR_NAME_HASHES = {
+    "21613ca7ca88cfa1",
+    "5987af2304d0ea51",
+    "9486ccc3ce6c9ea1",
+    "a1291cd5d52da6ab",
+    "b675469b940b1853",
+    "c84cda78aa7d9df8",
+    "d11a603aee8a54d8",
+}
+
+
+def test_no_creator_or_channel_names_in_repo() -> None:
+    hits: list[str] = []
+    for path in _iter_repo_text_files():
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        for line_no, line in enumerate([rel, *path.read_text(encoding="utf-8").splitlines()]):
+            for word in set(re.findall(r"[a-z]+", line.lower())):
+                if hashlib.sha256(word.encode()).hexdigest()[:16] in CREATOR_NAME_HASHES:
+                    hits.append(f"{rel}:{line_no}")
+    assert hits == [], "Describe the look instead of naming a creator:\n" + "\n".join(hits)
 
 
 def test_zero_legacy_analysis_dir_in_docs_and_scripts() -> None:

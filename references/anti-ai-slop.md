@@ -4,7 +4,7 @@
 
 AI-generated motion graphics fail when they fall back on programmer-art defaults: sterile indigo/mint neon gradients, synthwave perspective floor grids, repetitive centered cards, unlit 3D polygons, dense unreadable developer dashboards, and dead or noisy synthetic beeps.
 
-Every scene authored with `kinearc` follows this directive so the output looks and sounds indistinguishable from top human motion-design houses (Apple Keynotes, Google Gemini launches, Linear, Stripe, Teenage Engineering).
+Every scene authored with `kinearc` follows this directive so the output looks and sounds indistinguishable from work from a top human motion-design team.
 
 ---
 

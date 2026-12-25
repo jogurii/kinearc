@@ -272,7 +272,7 @@ def compile_storyboard(
 
     timeline = {
         "title": spec.get("title", "kinearc Short"),
-        "theme": spec.get("theme", "tohid-editorial"),
+        "theme": spec.get("theme", "ink-editorial"),
         "theme_overrides": spec.get("theme_overrides", {}),
         "show_header": spec.get("show_header", True),
         "caption_style": spec.get("caption_style", "editorial-clean"),

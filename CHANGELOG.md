@@ -25,6 +25,25 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+### Neutral names
+- Themes and comments describe the look instead of naming a creator or channel. The overlay themes are now `ink-editorial`, `ink-gallery` and `editorial-highlight`; timelines saved with the earlier names render the same picture. A test keeps such names out.
+
+### Four workflows
+- `SKILL.md` is now a short entry: choose a workflow by what sets the timing (`narrated`, `footage`, `music-led`, `clone-study`), then one look. The steps moved to `references/workflows/`, `references/build-and-check.md` and `references/sound-effects.md`.
+- `kinearc manifest init --workflow` stores the choice and refuses looks that do not fit. Older manifests and `--style` alone keep working. `kinearc manifest workflows` lists guides, looks and checks.
+- `kinearc check` runs the final checks of the workflow in one command and lists the ones it had no input for.
+- `kinearc check --previous approved.mp4 --expect 3-5` and `micro-audit --expect` fail when a revision changed anything outside the given seconds.
+- `kinearc sfx build` makes effects from recordings: layers, several different takes, tuning to a note, and a record of every source. `kinearc sfx check` finds repeated takes and missing, silent, clipped or cut-off files.
+- `sfx-balance` takes `--voice` and `--song_vol`, so narrated videos get levels relative to speech, and puts effects in one shared room.
+
+### From a reference to an original piece
+- `kinearc micro-audit` compares a clone with its reference on every frame in 24 px cells and reports missing parts, movement that is not followed and blur differences. `--loupe` shows one spot frame by frame.
+- `kinearc ear` maps a song (tempo, hits, loudness curve), reads bass and melody notes, measures audible differences, makes a blind listening page with control questions and flags songs whose notes are too close to a reference.
+- `kinearc song` renders a JSON score with code-made instruments and writes stems and `hits.json` for the animation.
+- `kinearc sfx-balance` sets each effect against the song and mixes both.
+- `kinearc beat-sync` lists hits without visible movement, frozen frames and the loop seam.
+- New guides: `references/reference-to-original.md` and `references/song-from-reference.md`. `references/kinearc-engine.md` explains motion blur from sub-frames.
+
 ### Voice and 3D without local AI
 - Removed the `f5` voice engine. Both F5-TTS checkpoints it used are CC BY-NC, so their output cannot go in monetized videos. Saved profiles that name `f5` need `"engine": "chatterbox"` in their `profile.json`, or a new `voice profile save`.
 - `voice profile save --engine auto` picks `chatterbox` when a reference clip is given and `edge` otherwise. `--ref-text` is gone from `voice speak` and `storyboard dub`, since no engine reads it.

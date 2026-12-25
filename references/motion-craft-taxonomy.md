@@ -61,3 +61,9 @@ Generic AI promo copy (`PURE MATH`, `REAL LIGHT`, `REAL PHYSICS`, `NEXT-GEN ENGI
   - *Bad (generic AI):* `PURE MATH` / `REAL LIGHT` / `EVERY FRAME DETERMINISTIC`
   - *Good (human, concrete, memorable):* A short narrative arc with human voice (e.g., `No timeline.` -> `No keyframes.` -> `Just one function.` -> `seek(t)` -> `This entire film is 100% code.`) OR concrete visual proof (showing a single code expression physically mutating into a live 3D/2D world).
 - **One idea per hold:** Give every written line at least `1.4–2.5 s` of calm readable settle after entrance — never rush copy just to chase a 120 BPM drumbeat.
+
+---
+
+## 5. One Hero Through the Whole Piece
+
+For music-led pieces without narration, a single object can connect every shot. Give it a job in each one, change its size often, and start each shot where the last one left it. Everything it touches should react. Method, checks and mistakes to avoid: `references/reference-to-original.md`.

@@ -3,9 +3,9 @@
  *
  * Renders consistent, expressive narrator characters driven strictly by `t` + `voice_envelope.json`:
  *   - `ink-stick`       : Minimalist hand-drawn ink stick-figure explainer (12fps organic line-boil)
- *   - `editorial-mascot`: Clean geometric editorial narrator (Kurzgesagt / Swiss flat vector craft)
+ *   - `editorial-mascot`: Clean geometric editorial narrator (Swiss flat vector craft)
  *   - `talking-object`  : Expressive talking everyday prop (lightbulb, gear, brain, shield, coin)
- *   - `halftone-host`   : Tohid Golkar-inspired monochrome halftone dot-matrix editorial narrator
+ *   - `halftone-host`   : Monochrome halftone dot-matrix editorial narrator
  *
  * Zero external dependencies. 100% deterministic under `window.kinearc.seek(t)`.
  */
@@ -214,7 +214,7 @@ function drawInkStick(ctx, cfg, t, amp, viseme, pose) {
 
 function drawEditorialMascot(ctx, cfg, t, amp, viseme, pose) {
   const primary = cfg.primary || "#1e293b";
-  const coat = cfg.accent || "#9E2F20"; // Tohid terracotta default
+  const coat = cfg.accent || "#9E2F20"; // terracotta default
   const skin = cfg.skin || "#f1f5f9";
   const ink = cfg.ink || "#0f172a";
   const breath = Math.sin(t * 2.2) * 3;
@@ -345,7 +345,7 @@ function drawTalkingObject(ctx, cfg, t, amp, viseme, pose) {
 }
 
 function drawHalftoneHost(ctx, cfg, t, amp, viseme, pose) {
-  // Directly inspired by Tohid Golkar's halftone dot-matrix monochrome portrait reel
+  // Halftone dot-matrix monochrome portrait
   const accent = cfg.accent || "#9E2F20";
   const dotColor = cfg.ink || "#f8fafc";
   const breath = Math.sin(t * 2.0) * 2.5;

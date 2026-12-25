@@ -71,6 +71,9 @@ python "<skill_dir>/scripts/audio_mix.py" mix \
 - **Local Audio AI Strengths vs Limits:** Local sound models are good at dry tactile foley (keyboard typing, stamps, camera shutters, switches, paper wipes, footsteps) but struggle with natural human vocalizations (laughs, sighs) and shrill high-pitched chimes. Skip forced AI vocal reactions rather than shipping uncanny clips.
 - **Outro Tail & Clean Fade:** Pad the video timeline `+1.5s to +1.8s` past the last spoken word with `--fade_out 1.5` so narration and BGM resolve cleanly instead of cutting off abruptly.
 
+### Effects over Music (No Narration)
+`sfx-balance` sets each cue against the music that plays under it and mixes both. Building and placing the effects: `references/sound-effects.md`. How the levels were found: `references/song-from-reference.md`, section 5.
+
 ### Lessons for Narrated Shorts
 Learned on a finished two-language short. The numbers are starting points; the listening check decides.
 
