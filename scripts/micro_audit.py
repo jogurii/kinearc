@@ -20,6 +20,7 @@ import argparse
 from collections import deque
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import json
+from multiprocessing import get_context
 from multiprocessing.shared_memory import SharedMemory
 import os
 from pathlib import Path
@@ -143,7 +144,8 @@ def scan(ref: str, clone: str) -> tuple[np.ndarray, dict]:
         free.append(i)
 
     try:
-        with ProcessPoolExecutor(workers, initializer=_attach, initargs=(mem.name, shape)) as pool:
+        # A forked worker can inherit a held OpenCV lock and wait forever, so every worker starts clean.
+        with ProcessPoolExecutor(workers, get_context("spawn"), _attach, (mem.name, shape)) as pool:
             while True:
                 p, q = next(a, None), next(b, None)
                 n_ref += p is not None

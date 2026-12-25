@@ -108,4 +108,4 @@ jobs:
         run: python -B scripts/kinearc_cli.py doctor --json --strict
 
       - name: Run full pytest suite
-        run: python -B -m pytest -p no:cacheprovider tests/ -v
+        run: python -B -m pytest -p no:cacheprovider -o faulthandler_timeout=180 tests/ -v
