@@ -6,7 +6,7 @@ This is the single design authority for every video, explainer, promo, or motion
 
 ## 1. The Owner Picks Every Creative Choice (4 Gates)
 
-The list below is written for a narrated video. The table in `SKILL.md` shows what each gate holds in the other workflows.
+The list below is written for a narrated video. The table in `references/index.md` shows what each gate holds in the other workflows.
 
 Never generate a full rendered video blindly in one shot. `kinearc` generates **options**; the owner chooses:
 
@@ -97,7 +97,7 @@ Go down this ladder and stop at the first rung that yields an authentic, cohesiv
 
 ## 4. Coherent Audio Craft (All Workflows)
 
-Follow the **Audio Ladder** in `SKILL.md` so voice, music, and effects share one world and never fight for the same frequencies:
+Follow the **Audio Ladder** in `references/sourcing.md` so voice, music, and effects share one world and never fight for the same frequencies:
 
 - **One Family, One Key:** Define the sonic palette before picking sounds (e.g. warm acoustic/marimba + tactile paper/UI clicks, or VST3 harmonic cues locked to the active chord progression). Log source & licence per file in `audio/credits.json`.
 - **Voice is Hero (Narrated & Footage):** Target `-14 LUFS` (`voice_polish: true`, `loudnorm: true`). Support optional multi-mood voice cloning (`kinearc voice profile save` + `add-mood` → `profile:<name>:<mood>` per beat).

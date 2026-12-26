@@ -276,6 +276,8 @@ window.renderAt(0);
             "-B",
             str(SCRIPTS_DIR / "kinearc_cli.py"),
             "render",
+            "--no-workflow",
+            "test",
             "--project",
             str(proj_json),
             "--out",

@@ -25,6 +25,10 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+- Added `kinearc next`: shows the one step a project needs now with its part of the guide, and records what the owner approved.
+- **Changed:** `kinearc render` refuses a full render until the steps before the film are approved. Use `--draft` for a half-size draft, or `--no-workflow "reason"` for tests, examples and existing scripts.
+- `manifest init` no longer needs `--style`, so a project can start before its look is chosen.
+- Shortened `SKILL.md` and `README.md`. The list of guides moved to `references/index.md`, and the sources for pictures and sound to `references/sourcing.md`.
 - Added `assets/craft/kinearc-soft3d.js` and `references/soft-3d.md`: rubber-like 3D objects that melt into each other, with soft shadows, lamps and motion blur.
 - The `music-led` guide now asks for the song style before a song is made and lists the order that keeps rejected rounds low.
 - Added `kinearc song-check`: every part of a song names its sources, and skipping the main way needs a written reason. `kinearc check` for `music-led` fails when `--hits` is given without `--song-sources`.

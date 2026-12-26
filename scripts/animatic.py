@@ -90,7 +90,7 @@ def render(name: str, plan: dict, song: str | None, out: Path, size: tuple[int, 
     project = {"fps": fps, "width": size[0], "height": size[1], "scenes": [{"path": "scene.html", "duration": end}]}
     (work / "kinearc.project.json").write_text(json.dumps(project), encoding="utf-8")
     silent, final = work / "silent.mp4", out / f"{name}.mp4"
-    run([sys.executable, str(ROOT / "scripts" / "kinearc_cli.py"), "render", "--project", str(work / "kinearc.project.json"), "--out", str(silent)])
+    run([sys.executable, str(ROOT / "scripts" / "kinearc_cli.py"), "render", "--project", str(work / "kinearc.project.json"), "--out", str(silent), "--no-workflow", "animatic"])
     if song:
         run(["ffmpeg", "-v", "error", "-y", "-i", str(silent), "-i", song, "-map", "0:v", "-map", "1:a", "-t", str(end), "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", str(final)])
     else:

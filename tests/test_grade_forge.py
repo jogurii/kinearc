@@ -178,7 +178,7 @@ def test_cli_stills_passes_width_and_height(tmp_path: Path, monkeypatch: pytest.
 
 
 def test_grading_is_documented_and_routed() -> None:
-    skill = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8")
+    skill = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8") + (REPO_ROOT / "references" / "index.md").read_text(encoding="utf-8")
     assert "references/grading.md" in skill and "kinearc-grade.js" in skill
     guide = (REPO_ROOT / "references" / "grading.md").read_text(encoding="utf-8")
     for token in ("grade build", "grade apply", "grade match", "createFinishPass", "setLook", "lut3d"):

@@ -69,6 +69,7 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "comfy": ("comfy_bridge.py", "comfy_bridge", "Local ComfyUI API bridge (status, run workflows with auto VRAM unload)"),
     "forge3d": ("forge3d_bridge.py", "forge3d_bridge", "3D model pipeline bridge (multi-view Hunyuan3D-2mv, mesh clean/paint/variant, auto-rig, brick-diorama .glb)"),
     "board": ("board_forge.py", "board_forge", "Interactive HTML Gate 2/4 option mix boards & Approved-vs-Final side-by-side review"),
+    "next": ("next_step.py", "next_step", "Show the one step a project needs now with its guide, and record what the owner approved"),
     "manifest": ("manifest_forge.py", "manifest_forge", "Locked design-manifest.json manager (Consistency First single source of truth across scenes)"),
     "captions": ("align_captions.py", "align_captions", "Align clean human-edited script text to ASR word timestamps and build balanced 2-line captions"),
     "preview": ("live_preview.py", "live_preview", "Generate zero-wait interactive live preview HTML player synced to preview audio before full MP4 render"),
@@ -683,7 +684,15 @@ def cmd_stills(args: argparse.Namespace) -> int:
 
 def cmd_render(args: argparse.Namespace) -> int:
     """Validate manifest/assets first, verify engine/render.mjs, then invoke `node engine/render.mjs render`."""
-    manifest = validate_manifest(args.project, scale=args.scale, fps_override=args.fps)
+    manifest = validate_manifest(args.project, scale=min(args.scale, 0.5) if args.draft else args.scale, fps_override=args.fps)
+    if not args.draft and not args.no_workflow:
+        if SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, SCRIPTS_DIR)
+        from next_step import render_block
+
+        reason = render_block(manifest["manifest_path"])
+        if reason:
+            raise ValueError(reason)
     if isinstance(args.crf, bool) or args.crf < 0 or args.crf > 51:
         raise ValueError(f"crf must be an integer in [0, 51], got {args.crf!r}")
 
@@ -754,6 +763,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_ren.add_argument("--fps", type=float, default=None, help="Override FPS (defaults to manifest FPS or 60)")
     p_ren.add_argument("--crf", type=int, default=16, help="H.264 CRF quality (default: 16)")
     p_ren.add_argument("--json-progress", action="store_true", help="Stream newline-delimited JSON progress events")
+    p_ren.add_argument("--draft", action="store_true", help="Half-size draft, allowed before the owner approved the earlier steps")
+    p_ren.add_argument("--no-workflow", metavar="REASON", help="Full render of a clip that is not a finished piece, such as a test or an example")
     p_ren.set_defaults(func=cmd_render)
 
     p_stills = sub.add_parser("stills", help="Capture deterministic still PNGs at specified timestamps via engine/render.mjs.")

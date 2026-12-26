@@ -8,6 +8,8 @@ A real recording sets the timing. Use it for talking-head clips, podcast cuts, c
 python scripts/kinearc_cli.py manifest init my-clip --workflow footage --style clipper-talking-head --title "My clip"
 ```
 
+Then follow `kinearc next <folder>`. It prints the sections below one at a time and records what the owner approved.
+
 ## Gate 1: what stays in
 1. Watch the whole recording. Choose the part that makes sense without the rest, and write the hook in the speaker's own words.
 2. Prepare it: `kinearc face prepare --video raw.mp4 --out-dir proj --min-silence 0.72`. This crops to the target shape and removes long pauses while keeping breaths. Do not chop natural speech into jump cuts.

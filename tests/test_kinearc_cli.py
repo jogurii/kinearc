@@ -277,7 +277,7 @@ def test_render_validates_manifest_before_launching_engine(tmp_path: Path, monke
     # Missing engine/render.mjs fails clearly AFTER manifest validation passes
     monkeypatch.setattr(kinearc_cli, "ENGINE_RENDER", str(tmp_path / "nonexistent_engine" / "render.mjs"))
     with pytest.raises(FileNotFoundError, match=r"render\.mjs"):
-        kinearc_cli.main(["render", "--project", str(scene_html), "--out", str(tmp_path / "out.mp4")])
+        kinearc_cli.main(["render", "--project", str(scene_html), "--out", str(tmp_path / "out.mp4"), "--no-workflow", "test"])
 
     with pytest.raises(FileNotFoundError, match=r"render\.mjs"):
         kinearc_cli.main(
@@ -424,7 +424,7 @@ def test_render_stills_invocation_passthrough_and_reference_doc(
     monkeypatch.setattr(kinearc_cli.subprocess, "Popen", lambda cmd, **_kw: _FakeProc(cmd))
     out_mp4 = tmp_path / "out_4k.mp4"
     rc = kinearc_cli.main(
-        ["render", "--project", str(alias_proj), "--out", str(out_mp4), "--scale", "2", "--crf", "16", "--json-progress"]
+        ["render", "--project", str(alias_proj), "--out", str(out_mp4), "--scale", "2", "--crf", "16", "--json-progress", "--no-workflow", "test"]
     )
     assert rc == 0
     assert len(recorded_popen) == 1
@@ -502,7 +502,7 @@ def test_streaming_node_utf8_on_cp1252_and_child_reap(tmp_path: Path, monkeypatc
         f"sys.path.insert(0, {str(SCRIPTS_DIR)!r})\n"
         "import kinearc_cli\n"
         f"kinearc_cli.ENGINE_RENDER = {str(fake_engine)!r}\n"
-        f"sys.exit(kinearc_cli.main(['render', '--project', {str(scene_html)!r}, '--out', {str(out_path)!r}, '--json-progress']))\n"
+        f"sys.exit(kinearc_cli.main(['render', '--project', {str(scene_html)!r}, '--out', {str(out_path)!r}, '--json-progress', '--no-workflow', 'test']))\n"
     )
     sub_env = os.environ.copy()
     sub_env["PYTHONUTF8"] = "0"

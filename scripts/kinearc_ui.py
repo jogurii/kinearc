@@ -1404,6 +1404,8 @@ def make_handler(state: UiState):
                     "--scale",
                     scale_str,
                     "--json-progress",
+                    "--no-workflow",
+                    "exported by hand in the workbench",
                 ]
                 if fps_str is not None:
                     cmd.extend(["--fps", fps_str])

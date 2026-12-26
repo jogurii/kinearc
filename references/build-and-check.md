@@ -3,7 +3,7 @@
 The workflow guide decides the order. This guide holds the steps every workflow shares.
 
 ## 1. Assets and style frames (Gate 2)
-- Prepare real assets first, following the sourcing ladder in `SKILL.md`: `kinearc media cutout`, `kinearc face prepare`, `kinearc asset3d`, or Blender `--eevee`.
+- Prepare real assets first, following the sourcing ladder in `references/sourcing.md`: `kinearc media cutout`, `kinearc face prepare`, `kinearc asset3d`, or Blender `--eevee`.
 - With the optional `local-ai-forge` skill, note every AI voice, sound, picture, 3D model or clip in `ai-assets.json` while planning and make them together (`references/asset-list.md` in that skill). Narration goes first.
 - Turn black-background AI VFX clips into straight-alpha flipbook overlays with `kinearc vfx-flipbook flipbook|grade|audit` (checks transparent cell borders so overlays never show hard quad edges).
 - Render 2-3 stills and look at them: `python scripts/kinearc_cli.py stills --scene kinearc.project.json --times 2.0 --out_dir out/styleframes`.
@@ -27,7 +27,7 @@ The workflow guide decides the order. This guide holds the steps every workflow 
 
 ## 4. Grade and render
 - Three.js scenes grade in the browser through `assets/craft/kinearc-grade.js`. DOM scenes, footage and Blender plates grade after render: `python scripts/kinearc_cli.py grade apply <look.json> in.mp4 out.mp4`. Both read the same `.cube`.
-- `python scripts/kinearc_cli.py render --project kinearc.project.json --out out/final.mp4 [--scale 2] --json-progress`. With narration the mix adds `--voice-polish --sfx-duck --loudnorm`.
+- `python scripts/kinearc_cli.py render --project kinearc.project.json --out out/final.mp4 [--scale 2] --json-progress`. It waits until the earlier steps of `kinearc next` are approved; use `--draft` before that. With narration the mix adds `--voice-polish --sfx-duck --loudnorm`.
 
 ## 5. Final check (Gate 4)
 `kinearc check` runs the checks of the project's workflow and lists the ones it could not run. The workflow guide has the full command.

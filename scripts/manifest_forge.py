@@ -91,8 +91,6 @@ def validate_manifest(data: dict[str, Any]) -> list[str]:
         errs.append(f"Unknown workflow '{wf}'. Expected one of: {', '.join(WORKFLOWS)}")
     elif sp in VALID_STYLES and sp not in (allowed := WORKFLOWS[workflow_of(data)]["styles"]):
         errs.append(f"Style '{sp}' does not belong to workflow '{workflow_of(data)}'. Use {', '.join(allowed) or 'no style: the reference sets the look'}.")
-    elif not sp and wf != "clone-study":
-        errs.append("style_profile is empty")
     fmt = data.get("format", {})
     if isinstance(fmt, dict):
         for dim in ("width", "height"):
@@ -140,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     pi = sub.add_parser("init", help="Create a new design-manifest.json")
     pi.add_argument("dir", help="Project directory")
     pi.add_argument("--workflow", choices=WORKFLOWS, help="What sets the timing; without it, taken from the style")
-    pi.add_argument("--style", choices=VALID_STYLES, help="Look of the video; not used by clone-study")
+    pi.add_argument("--style", choices=VALID_STYLES, help="One of the ready looks. Leave it out when the look is still open")
     pi.add_argument("--title", required=True)
     pi.add_argument("--aspect", default="9:16", choices=("9:16", "16:9"))
 
@@ -163,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "init":
         if not (args.workflow or args.style):
-            p.error("init needs --workflow and --style")
+            p.error("init needs --workflow, or --style")
         out = Path(args.dir) / "design-manifest.json"
         m = default_manifest(args.title, args.style, args.aspect, args.workflow)
         errs = validate_manifest(m)

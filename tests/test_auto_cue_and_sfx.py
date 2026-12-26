@@ -182,11 +182,9 @@ def test_anti_ai_slop_reference_and_craft_gl3d_runtime() -> None:
     ):
         assert token in ref_text, f"references/anti-ai-slop.md missing token {token!r}"
 
-    skill_md = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8")
-    readme_md = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    skill_md = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8") + (REPO_ROOT / "references" / "index.md").read_text(encoding="utf-8")
     assert "references/anti-ai-slop.md" in skill_md
-    assert "references/anti-ai-slop.md" in readme_md
-    assert "autocue" in skill_md and "autocue" in readme_md
+    assert "autocue" in skill_md
 
     craft_js = REPO_ROOT / "assets" / "craft" / "kinearc-gl3d.js"
     assert craft_js.is_file(), "Missing assets/craft/kinearc-gl3d.js"

@@ -23,7 +23,7 @@ import sfx_suite as suite  # noqa: E402
 
 SR = suite.SR
 SKILL = (ROOT / "SKILL.md").read_text(encoding="utf-8")
-GUIDES = [ROOT / "SKILL.md", ROOT / "references/build-and-check.md", ROOT / "references/sound-effects.md", *sorted((ROOT / "references/workflows").glob("*.md"))]
+GUIDES = [ROOT / "SKILL.md", ROOT / "references/index.md", ROOT / "references/sourcing.md", ROOT / "references/build-and-check.md", ROOT / "references/sound-effects.md", *sorted((ROOT / "references/workflows").glob("*.md"))]
 
 
 def sh(*args: str) -> None:

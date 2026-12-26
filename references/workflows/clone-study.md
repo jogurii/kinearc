@@ -8,6 +8,8 @@ There is no style to choose: the reference is the style.
 python scripts/kinearc_cli.py manifest init my-study --workflow clone-study --title "Study"
 ```
 
+Then follow `kinearc next <folder>`. It prints the sections below one at a time and records what the owner approved.
+
 A clone of someone else's work stays private, including its audio. What may be taken into new work is listed in `references/reference-to-original.md`, section 1.
 
 ## Gate 1: scope

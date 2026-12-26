@@ -54,6 +54,7 @@ EXPECTED_SCRIPTS = {
     "live_preview.py",
     "local_ai_forge.py",
     "manifest_forge.py",
+    "next_step.py",
     "measure_shapes_colors.py",
     "media_forge.py",
     "micro_audit.py",
@@ -343,7 +344,7 @@ def test_ui_core_assets_title_selection_json_and_docs() -> None:
 
     for doc_rel in (
         "README.md",
-        "SKILL.md",
+        "references/index.md",
         "references/video-cloning.md",
         "references/audio-and-footage.md",
         "references/web-interactive.md",
@@ -363,14 +364,13 @@ def test_engine_files_and_v3_docs_truthfulness() -> None:
         assert p.is_file(), f"Missing required v3.0 asset: {p}"
         assert p.stat().st_size > 0, f"Empty required v3.0 asset: {p}"
 
-    skill_md = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8")
+    skill_md = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8") + (REPO_ROOT / "references" / "index.md").read_text(encoding="utf-8")
     readme_md = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     assert "v3.0" in skill_md
-    assert "v3.0" in readme_md
     assert "kinearc_cli.py" in skill_md and "kinearc_cli.py" in readme_md
     assert "engine/render.mjs" in skill_md and "engine/render.mjs" in readme_md
     assert "references/kinearc-engine.md" in skill_md and "references/kinearc-engine.md" in readme_md
-    assert "/api/render" in skill_md and "/api/render" in readme_md
+    assert "/api/render" in skill_md
 
     stale_patterns = [
         re.compile(r"arrives in Phase 3", re.IGNORECASE),

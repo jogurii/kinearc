@@ -487,7 +487,7 @@ window.TOTAL = 15; window.ready = ready; window.renderAt = seek; window.kinearc 
         import kinearc_cli
 
         out_mp4 = Path(render_out).resolve()
-        rc = kinearc_cli.main(["render", "--project", comp["project"], "--out", str(out_mp4), "--crf", str(crf)])
+        rc = kinearc_cli.main(["render", "--project", comp["project"], "--out", str(out_mp4), "--crf", str(crf), "--no-workflow", "dub of a finished video"])
         if rc != 0:
             raise RuntimeError(f"Dubbed render failed with exit code {rc}")
         out_mp4_str = str(out_mp4)

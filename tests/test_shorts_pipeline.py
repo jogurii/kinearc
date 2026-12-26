@@ -202,7 +202,7 @@ window.kinearc = { totalDuration: 0.4, ready, seek };
     assert validated["scenes"][0]["plate"] == str(plate_mp4.resolve())
 
     out_mp4 = tmp_path / "hybrid.mp4"
-    rc = kinearc_cli.main(["render", "--project", str(proj), "--out", str(out_mp4), "--crf", "18"])
+    rc = kinearc_cli.main(["render", "--project", str(proj), "--out", str(out_mp4), "--crf", "18", "--no-workflow", "test"])
     assert rc == 0 and out_mp4.is_file()
 
     # Verify center pixel is red overlay while corner pixel preserves blue plate!

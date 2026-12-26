@@ -5,8 +5,10 @@ The song sets the timing and there is no narration. Use it for logo films, showr
 **Styles:** any look from `editorial-ui-data`, `illustrated-explainer`, `3d-breakdown-and-map`, `brick-diorama-3d`, `pixel-retro-animated`. Take the look from the style file and ignore its narration and pacing notes.
 
 ```bash
-python scripts/kinearc_cli.py manifest init my-piece --workflow music-led --style pixel-retro-animated --title "My piece"
+python scripts/kinearc_cli.py manifest init my-piece --workflow music-led --title "My piece"
 ```
+
+Then follow `kinearc next <folder>`. It prints the sections below one at a time and records what the owner approved.
 
 ## Keep the number of rounds low
 Most rejected rounds come from work that was made before the owner had chosen its direction. Ask or show first, in this order, and finish one before starting the next:
