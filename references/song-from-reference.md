@@ -70,6 +70,16 @@ python scripts/kinearc_cli.py ear overlap .kinearc_analysis/notes.json out/song/
 
 Aim for band differences within about 1 dB and a similar level curve. `overlap` exits with an error when notes and rhythm are still close to the reference. A pass does not clear the song legally. In our finished song, 9% of the melody notes shared time and pitch, and no five-note shape was shared.
 
+## 3b. Raising code music to DAW grade (VST3 + Pedalboard + dry one-shots)
+
+Pure sine-stack synthesis (`np.sin`, `scipy` filters) can match band balance and timing, yet still sounds thin or game-like next to a commercial DAW mix. To cross that gap without opening a DAW GUI while keeping `hits.json` 100% locked:
+
+1. **Host real VST3 instruments from Python via Spotify `pedalboard`.** Install a free open-source synth such as Surge XT (`winget install --id SurgeSynth.SurgeXT`) and load it with `pedalboard.load_plugin(...)`. On Windows, point directly to the inner binary inside the `.vst3` bundle (for example `.../Surge XT.vst3/Contents/x86_64-win/Surge XT.vst3`), not the outer folder. Set pitch-bend range to `12 semitones` on both up and down parameters before rendering gliding bass or lead notes.
+2. **Blend VST3 bodies with audited dry one-shots.** Pairing a 3-voice wavetable/analog VST3 lead (~30-35%) with a pitched dry wooden/mallet one-shot (~65-70%) keeps both analog width and organic attack. Generate dry one-shots locally (`stable-audio-3-medium` via `local-ai-forge`, prompting for `single`, `dry`, `no reverb`) or pull from licensed packs. Always audit pitched one-shots for fundamental MIDI pitch and **tonality clarity >= 0.8** (reject multi-note chord stabs when you need a single note), and resample 44.1 kHz samples cleanly to 48 kHz.
+3. **Process per stem with `pedalboard`.** Give each stem its own channel strip (HPF/LPF, gentle low-mid 120-250 Hz glue on bass/chords, subtle chorus/delay/reverb, strict mono below 110 Hz, kick-to-bass sidechain ducking around 70 ms, and macro volume automation across sections so quiet passages breathe and drops open up).
+4. **Preserve transient punch on the master bus.** Keep `<120 Hz` mono, lift stereo air lightly above 4 kHz, use a slow-attack glue compressor (`attack_ms=25-32`, low ratio ~1.6-2.0) so kick and clap peaks are not flattened, and finish with a transparent limiter at `-1.0 dBFS` around `-14.5 dB` RMS.
+5. **Optional DAW handoff.** Export the same score as Standard MIDI File Type 1 (`.mid`, multi-track with RPN +/-12 semitone pitch-bend ramps) whenever the owner wants to swap in DAW presets in REAPER, Ableton Live, or Logic Pro.
+
 ## 4. When you use a music model instead
 
 - Name the genre, tempo, instruments and pattern in about 60 words. Prompts that told a story or listed many objects lost the bass.
@@ -84,18 +94,16 @@ Aim for band differences within about 1 dB and a similar level curve. `overlap` 
 
 ## 5. Sound effects over a song
 
-Write cues from the same hit times as the animation, tuned to notes of the song's key. Then:
+Write cues from the same hit times as the animation, tuned to the active chord progression of the song (see `references/sound-effects.md` for hybrid harmonic SFX, pocket density, and transient shaping). Then run:
 
 ```bash
 python scripts/kinearc_cli.py sfx-balance --song out/song/song.wav --cues cues.json --out_dir out/mix --level medium
 ```
 
-Each effect is raised until it stands clear of the song in its own best band. Mark the hits that carry the picture with `"main": true`. The song dips by up to 3.5 dB while effects sound.
+Each effect is raised until it stands clear of the song in its own best band, while `sfx-balance` carves only the `280-3500 Hz` mid band (keeping `<280 Hz` kick and bass untouched). Mark the hits that carry the picture with `"main": true`.
 
-- `soft` is easy to miss on a phone. In our review thin effects were called too quiet three times in a row; the approved mix is close to `medium`, with effects about 3 dB below the song.
-- `strong` puts them level with the song. Beyond that the melody disappears.
-- A low thump hides under the kick however loud it is. Add a short bright knock to it.
-- `still_covered` in the output lists cues the song still hides. Change the sound or move the cue.
+- `soft` is easy to miss on a phone; `medium` is the default starting point for music-led pieces; `strong` puts effects level with the song.
+- A low thump hides under the kick however loud it is. Add a short bright attack layer to it.
 
 Mux without touching the picture. The volumes are already set, so skip `cues.json` here:
 

@@ -5,6 +5,7 @@ The workflow guide decides the order. This guide holds the steps every workflow 
 ## 1. Assets and style frames (Gate 2)
 - Prepare real assets first, following the sourcing ladder in `SKILL.md`: `kinearc media cutout`, `kinearc face prepare`, `kinearc asset3d`, or Blender `--eevee`.
 - With the optional `local-ai-forge` skill, note every AI voice, sound, picture, 3D model or clip in `ai-assets.json` while planning and make them together (`references/asset-list.md` in that skill). Narration goes first.
+- Turn black-background AI VFX clips into straight-alpha flipbook overlays with `kinearc vfx-flipbook flipbook|grade|audit` (checks transparent cell borders so overlays never show hard quad edges).
 - Render 2-3 stills and look at them: `python scripts/kinearc_cli.py stills --scene kinearc.project.json --times 2.0 --out_dir out/styleframes`.
 - When the look is open, render the same frames with 2-3 grades from `assets/looks/`, or a `grade match` against the reference, and let the owner choose the grade separately (`references/grading.md`).
 - Show them on a board (`kinearc board build spec.json --out out/gate2-board.html`) and lock the picks with `kinearc manifest lock`.
@@ -49,7 +50,7 @@ python scripts/kinearc_cli.py check new.mp4 --manifest design-manifest.json --pr
 
 It fails when anything outside those seconds changed. Compression noise can show up here; open `.kinearc_analysis/changes/micro_audit.png` before deciding.
 
-A passed check is not a review. Look at the frames, let the owner listen, and put the results with everything under `not_checked` on the final board (`kinearc board build` with `before_img` and `after_img`).
+A passed check is not a review. Look at the frames, let the owner listen, and put the results with everything under `not_checked` on the final board (`kinearc board build` with `before_img` and `after_img`). For VFX shots, you can also score the rendered filmstrip independently with the `vfx-review` skill's 9-criterion rubric (`read`, `timing`, `layering`, `shape_change`, `motion`, `placement`, `tail`, `identity`, `coherence`).
 
 ## 6. Hand over
 - Cover and post text: `kinearc cover`, `kinearc publish`.

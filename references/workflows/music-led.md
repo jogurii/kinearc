@@ -18,7 +18,7 @@ python scripts/kinearc_cli.py manifest init my-piece --workflow music-led --styl
 They settle palette, scale and lettering. Steps are in `references/build-and-check.md`, section 1.
 
 ## Gate 3: the song, before any animation
-1. Make it with `kinearc song score.json` (own notes, stems and exact `hits.json`; `references/song-from-reference.md`), `kinearc bgm ai`, or use a licensed track and map it with `kinearc ear map song.wav`.
+1. Make it with the **Audio Ladder** (`references/song-from-reference.md`): render custom DAW-grade stems via VST3 (`Surge XT` + `pedalboard`) and audited dry one-shots with exact `hits.json` (section 3b), use pure-code `kinearc song` as CPU fallback, use `kinearc bgm ai`, or map a licensed track with `kinearc ear map song.wav`.
 2. The owner approves the song by ear. Build on the exact take they picked.
 3. When a reference song was studied, compare the notes: `kinearc ear overlap`.
 

@@ -67,6 +67,7 @@ EXPECTED_SCRIPTS = {
     "track_objects.py",
     "trend_radar.py",
     "verify_motion_diff.py",
+    "vfx_flipbook.py",
     "voice_engine.py",
 }
 

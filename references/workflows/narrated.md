@@ -19,7 +19,7 @@ Two or three finished stills on a board. Steps are in `references/build-and-chec
 ## Gate 3: voice, then music and effects
 1. **Voice first, at `-14 LUFS`.** Best source is a recording by the owner. Otherwise use a voice profile kept outside Git in `~/.kinearc/voices/` (`kinearc voice profile save|add-mood`, then `profile:<name>:<mood>`; the optional `chatterbox` engine suits English; keep reference clips 5-8 s, raw, without noise removal), Gemini TTS (`--engine gemini`) or Edge TTS (`rate: "-1%"`, `beat_gap: 0.34-0.40s`). Approve the voice before setting scene lengths.
 2. **Compile the timing.** `kinearc storyboard compile` writes `words.json`, `captions.json`, `timeline.json` and `voice_envelope.json`. Captions on screen come from the script, never from speech recognition: `kinearc captions --script script.txt --asr words.json --out captions_clean.json`.
-3. **Music.** Two or three instruments with separate roles (`kinearc bgm ai`, `kinearc song`, or a track with a clear licence). Cut loops on bar lines with `kinearc media sfx-loop raw.wav loop.wav --bpm <B> --bars <N> --preview`. Room ambience stays near `-30 dB` (`0.04-0.05`).
+3. **Music.** Follow the Audio Ladder (`SKILL.md`): 2-3 instruments with clear roles (`kinearc bgm ai`, VST3 / `kinearc song`, or a track with a clear licence). Cut loops on bar lines with `kinearc media sfx-loop raw.wav loop.wav --bpm <B> --bars <N> --preview`. Room ambience stays near `-30 dB` (`0.04-0.05`).
 4. **Effects.** Build and place them with `references/sound-effects.md`. Then set the levels against music and voice:
 
 ```bash

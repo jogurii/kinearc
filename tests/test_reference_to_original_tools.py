@@ -210,3 +210,26 @@ def test_sfx_balance_lifts_covered_sounds(song, tmp_path):
     assert abs(out["soft"][0]["clearance_db"] - 8) < 1.5
     with pytest.raises(ValueError, match="outside"):
         sfx_balance.balance(ear.load(song[0] / "song.wav"), [{"file": "tick.wav", "time": 99}], tmp_path, "soft")
+
+
+def test_sfx_balance_3band_carving_preserves_sub_bass(tmp_path):
+    n = ear.SR * 2
+    t = np.arange(n) / ear.SR
+    bass = 0.25 * np.sin(2 * np.pi * 80 * t)
+    mid = 0.25 * np.sin(2 * np.pi * 1000 * t)
+    song = np.column_stack([bass + mid, bass + mid])
+    fx_t = np.arange(int(ear.SR * 0.4)) / ear.SR
+    ear.save(tmp_path / "hit.wav", 0.6 * np.sin(2 * np.pi * 1000 * fx_t))
+    cues = [{"file": "hit.wav", "time": 0.8, "main": True}]
+    _, _, carved = sfx_balance.balance(song, cues, tmp_path, "medium", carve=True)
+    _, _, full = sfx_balance.balance(song, cues, tmp_path, "medium", carve=False)
+
+    def band_rms(sig: np.ndarray, lo: float, hi: float) -> float:
+        seg = sig[int(ear.SR * 0.85) : int(ear.SR * 1.15), 0]
+        f = np.fft.rfftfreq(len(seg), 1 / ear.SR)
+        p = np.abs(np.fft.rfft(seg)) ** 2
+        return float(np.sqrt(p[(f >= lo) & (f <= hi)].sum()))
+
+    # 3-band carving keeps 80 Hz bass ~3 dB louder than fullband ducking while carving 1000 Hz mid
+    assert 20 * np.log10(band_rms(carved, 50, 120) / band_rms(full, 50, 120)) > 2.5
+    assert 20 * np.log10(band_rms(carved, 800, 1200) / band_rms(song, 800, 1200)) < -3.0

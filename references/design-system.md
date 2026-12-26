@@ -95,12 +95,11 @@ Go down this ladder and stop at the first rung that yields an authentic, cohesiv
 
 ---
 
-## 4. Voice-First Audio Craft & Coherent Sound Palette
+## 4. Coherent Audio Craft (All Workflows)
 
-- **One Family, One Key:** Define the sonic palette before picking sounds (e.g. warm acoustic/marimba + tactile paper/UI clicks, all sitting in one musical key). Log source & licence per file in `audio/credits.json`.
-- **Voice is Hero (`-14 LUFS`):** `voice_vol: 1.08–1.15`, `voice_polish: true`, `loudnorm: true`. Support optional multi-mood voice cloning (`kinearc voice profile save` + `add-mood` → `profile:<name>:<mood>` per beat).
-- **AI music: the 2–3 instrument rule.** Never cram 5–7 instruments into a BGM prompt. Specify **2–3 instruments with clear roles** (1 melody + 1 steady bed + optional soft pulse), match BPM strictly to edit pace (`85–110 BPM` for calm explainers), and explicitly exclude unwanted clutter. Loop seamlessly on true musical bars with:
-  ```bash
-  python scripts/kinearc_cli.py media sfx-loop raw_bgm.wav bgm_loop.wav --bpm 108 --bars 16 --preview
-  ```
-- **SFX Strictly Below Narration:** Enable `sfx_duck: true` (`audio_mix.py --sfx-duck`), keep `sfx_vol: 0.65–0.75` and individual cue volumes **`0.16–0.26`**, and match physical material to the exact visual action (never cartoon creaks on serious engineering shots). Audition sequential scene cues as a chain before finalizing.
+Follow the **Audio Ladder** in `SKILL.md` so voice, music, and effects share one world and never fight for the same frequencies:
+
+- **One Family, One Key:** Define the sonic palette before picking sounds (e.g. warm acoustic/marimba + tactile paper/UI clicks, or VST3 harmonic cues locked to the active chord progression). Log source & licence per file in `audio/credits.json`.
+- **Voice is Hero (Narrated & Footage):** Target `-14 LUFS` (`voice_polish: true`, `loudnorm: true`). Support optional multi-mood voice cloning (`kinearc voice profile save` + `add-mood` → `profile:<name>:<mood>` per beat).
+- **Clean Music Beds:** For custom beat-locked tracks, render VST3 stems (`Surge XT` + `pedalboard`) blended with audited dry one-shots (`references/song-from-reference.md`, section 3b). For AI BGM beds, follow the **2-3 instrument rule** (1 melody + 1 steady bed + optional soft pulse) and loop on bar lines (`kinearc media sfx-loop`).
+- **3-Band Carved SFX Mix:** Build and balance effects with `references/sound-effects.md` (`kinearc sfx-balance`, which preserves `<280 Hz` bass while carving `280-3500 Hz` for SFX or speech) and finish at `-1.0 dBFS` true peak. Audition takes on a board before locking the final mix.

@@ -68,11 +68,10 @@ python "<skill_dir>/scripts/audio_mix.py" mix \
 ### Mixing & Sound-Design Guardrails
 - **"See it -> Hear it" Motivation Rule:** Every SFX cue in `cues.json` must correspond to a visible action, camera cut, or UI event. Never sprinkle random unmotivated ticks or whooshes over still frames.
 - **Whisper-Quiet Room Ambience:** Keep continuous room-tone or ambience beds at `volume: 0.04-0.05` (roughly `-30 dB` under narration) so viewers feel space without fatigue.
-- **Local Audio AI Strengths vs Limits:** Local sound models are good at dry tactile foley (keyboard typing, stamps, camera shutters, switches, paper wipes, footsteps) but struggle with natural human vocalizations (laughs, sighs) and shrill high-pitched chimes. Skip forced AI vocal reactions rather than shipping uncanny clips.
 - **Outro Tail & Clean Fade:** Pad the video timeline `+1.5s to +1.8s` past the last spoken word with `--fade_out 1.5` so narration and BGM resolve cleanly instead of cutting off abruptly.
 
 ### Effects over Music (No Narration)
-`sfx-balance` sets each cue against the music that plays under it and mixes both. Building and placing the effects: `references/sound-effects.md`. How the levels were found: `references/song-from-reference.md`, section 5.
+`sfx-balance` balances each cue against the music and applies 3-band frequency carving (`<280 Hz` untouched, `280-3500 Hz` carved). Full SFX sourcing, carving, and level rules live in `references/sound-effects.md`.
 
 ### Lessons for Narrated Shorts
 Learned on a finished two-language short. The numbers are starting points; the listening check decides.

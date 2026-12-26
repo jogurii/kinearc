@@ -25,12 +25,10 @@ Every model named here is optional and installed separately. Tier 0 alone is eno
 
 ---
 
-## 2. Adaptive 3-Tier Audio Sourcing Policy (No Blanket Synth Ban)
+## 2. Adaptive Audio Sourcing Policy (No Blanket Synth Ban)
 
-Raw, unshaped sine-wave beeps and harsh white-noise bursts are banned because they sound cheap. However, `kinearc`'s **physical-modeled synth engine** (`scripts/build_sfx_pack.py`: modal walnut/ceramic/glass resonators, overlap-add Doppler air sweeps, Karplus-Strong plucked strings/bars) is an official **Tier 3** source rather than banned slop:
+Raw, unshaped sine-wave beeps and harsh white-noise bursts are banned because they sound cheap. Match the audio tier to the machine and visual style (see `SKILL.md` Audio Ladder, `references/song-from-reference.md` section 3b, and `references/sound-effects.md`):
 
-How to turn any of these into effects that vary and fit together: `references/sound-effects.md`.
-
-1. **Tier 1 (Preferred for Real Objects): Real Recorded Foley** (`sonniss-gdc-2026` via `kinearc sfx library` or personal recordings). Best for footsteps, doors, paper, cloth, mechanical switches, and ambient rooms.
-2. **Tier 2 (Preferred for Bespoke Music & Custom Foley): Local AI Audio** through the optional [local-ai-forge](https://github.com/jogurii/local-ai-forge) skill, which picks the model for the GPU: `kinearc bgm ai` for 2-3 instrument BGM and `kinearc sfx batch` for foley. It runs on this PC (8 GB VRAM or more), or on a Google Colab GPU with `bgm ai --where colab` and `sfx batch --mode colab`. The same skill also makes voices, images, 3D models from an image and clips up to 5 s: write its job file and run it directly. Ask the owner which one to use, and ask again before switching after a failure. Avoid forcing local AI on human vocal reactions (laughs/sighs) or shrill chimes.
-3. **Tier 3 (Always Available — CPU-Only Fallback, UI Micro-Clicks & Stylized Retro): Physical-Model Procedural Synth** (`kinearc sfx-pack --style tactile-wood | crisp-glass | cinematic-sub | airy-clean`). Ideal for zero-GPU machines, minimalist UI clicks/taps, subtle hover ticks, and intentional chiptune/retro cues.
+1. **Tier 1 (CPU-Friendly DAW Grade & Real Objects):** Free VST3 instruments (`Surge XT` hosted via `pedalboard`, works on Tier 0 CPU and up) for beat-locked BGM and chord-aware UI/graphic SFX, plus real recorded foley (`sonniss-gdc-2026` via `kinearc sfx library` or personal recordings) for physical objects and ambience.
+2. **Tier 2 (Local or Colab AI Audio):** Optional [local-ai-forge](https://github.com/jogurii/local-ai-forge) (`kinearc bgm ai` for 2-3 instrument BGM, `kinearc sfx batch` for dry one-shots and foley). Runs on local GPU (8 GB VRAM+) or Google Colab (`--where colab` / `--mode colab`). Ask the owner which one to use, and ask again before switching after a failure.
+3. **Tier 3 (Zero-Setup Fallback & Retro UI):** Physical-model procedural synth (`kinearc sfx-pack --style tactile-wood | crisp-glass | cinematic-sub | airy-clean`) and pure-code `kinearc song` for zero-dependency CPU machines, minimal UI clicks, and retro cues.

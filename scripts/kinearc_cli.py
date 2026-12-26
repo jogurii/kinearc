@@ -70,6 +70,7 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "preview": ("live_preview.py", "live_preview", "Generate zero-wait interactive live preview HTML player synced to preview audio before full MP4 render"),
     "sprite-prep": ("sprite_prep.py", "sprite_prep", "Chroma-key despill, connected-component split, and head/foot anchor normalization for multi-frame sprites"),
     "catalog": ("catalog_forge.py", "catalog_forge", "Scan reusable brand/project audio, sprites, and 3D assets into CATALOG.md and interactive HTML browser"),
+    "vfx-flipbook": ("vfx_flipbook.py", "vfx_flipbook", "Key black-background AI video clips into straight-alpha VFX flipbook overlays, grade by density, and audit cell borders"),
 }
 
 

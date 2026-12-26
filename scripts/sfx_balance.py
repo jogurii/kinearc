@@ -6,7 +6,8 @@ sfx_balance.py - Set every sound effect against the music that plays under it, t
 
 For each cue it finds the band where the effect is clearest and sets the volume so the effect stands a fixed
 number of dB above the song there. Give the few hits that carry the picture "main": true.
-Writes cues_balanced.json, effects.wav and mix.wav. The song dips a little while effects sound.
+Writes cues_balanced.json, effects.wav and mix.wav. By default it carves only the 280-3500 Hz mid band of the song
+while effects sound (leaving <280 Hz bass and kick untouched at 0 dB ducking); pass --fullband for whole-mix ducking.
 With --voice the levels follow the speech: 7 to 18 dB under it, by --level and "main". Use cues_balanced.json with `kinearc audio mix`
 for the final narrated mix; mix.wav is a preview there. --room puts all effects in one small shared room.
 """
@@ -54,7 +55,27 @@ def loud_50ms(y: np.ndarray) -> np.ndarray:
     return db(np.convolve(y * y, np.ones(2400) / 2400, "same"))
 
 
-def balance(song: np.ndarray, cues: list[dict], base: Path, level: str, voice: np.ndarray | None = None, room: float = 0.0) -> tuple[list[dict], np.ndarray, np.ndarray]:
+def _split_3band(x: np.ndarray, sr: int = SR, low_hz: float = 280.0, high_hz: float = 3500.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Zero-phase 3-band split with smooth raised-cosine crossovers (low + mid + high == x)."""
+    n = len(x)
+    freqs = np.fft.rfftfreq(n, 1.0 / sr)
+    spec = np.fft.rfft(x, axis=0)
+
+    def _lp_mask(fc: float) -> np.ndarray:
+        lo, hi = fc * 0.8, fc * 1.2
+        t = np.clip((freqs - lo) / max(hi - lo, 1e-6), 0.0, 1.0)
+        return (0.5 * (1.0 + np.cos(np.pi * t)))[:, None]
+
+    w_low = _lp_mask(low_hz)
+    w_high = 1.0 - _lp_mask(high_hz)
+    w_mid = np.clip(1.0 - w_low - w_high, 0.0, 1.0)
+    low = np.fft.irfft(spec * w_low, n=n, axis=0)
+    mid = np.fft.irfft(spec * w_mid, n=n, axis=0)
+    high = np.fft.irfft(spec * w_high, n=n, axis=0)
+    return low, mid, high
+
+
+def balance(song: np.ndarray, cues: list[dict], base: Path, level: str, voice: np.ndarray | None = None, room: float = 0.0, carve: bool = True) -> tuple[list[dict], np.ndarray, np.ndarray]:
     normal, main_, drive, gain, trim, dip = LEVELS[level]
     n = len(song)
     bus = np.zeros((n, 2))
@@ -98,7 +119,15 @@ def balance(song: np.ndarray, cues: list[dict], base: Path, level: str, voice: n
     act = np.clip((20 * np.log10(env + 1e-6) + 34) / 18, 0, 1)
     act = np.lib.stride_tricks.sliding_window_view(np.pad(act, 1200, "edge"), 2401).max(1)
     act = np.convolve(np.pad(act, 1200, "edge"), np.ones(2401) / 2401, "valid")
-    return out, bus, song * 10 ** ((trim + dip * act) / 20)[:, None]
+    if carve:
+        low, mid, high = _split_3band(song)
+        g_low = 10 ** (trim / 20)
+        g_mid = 10 ** ((trim + dip * act) / 20)[:, None]
+        g_high = 10 ** ((trim + 0.3 * dip * act) / 20)[:, None]
+        under = low * g_low + mid * g_mid + high * g_high
+    else:
+        under = song * 10 ** ((trim + dip * act) / 20)[:, None]
+    return out, bus, under
 
 
 def loudness(path: Path) -> float | None:
@@ -119,6 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--song_vol", type=float, default=1.0, help="Music volume of the final mix, the same as bgm_vol")
     ap.add_argument("--voice", help="Narration that effects must stay under")
     ap.add_argument("--room", type=float, default=0.12, help="Shared room for all effects, 0 turns it off")
+    ap.add_argument("--fullband", action="store_true", help="Duck the whole song instead of 3-band frequency carving")
     a = ap.parse_args(argv)
     path = Path(a.cues)
     cues = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -130,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.voice:
         voice = load(a.voice)[: len(song)]
         voice = np.pad(voice, ((0, len(song) - len(voice)), (0, 0)))
-    done, fx, under = balance(song, cues, path.parent, a.level, voice, a.room)
+    done, fx, under = balance(song, cues, path.parent, a.level, voice, a.room, carve=not a.fullband)
     mix = limit(under + fx if voice is None else under + fx + voice, 10 ** (-2.6 / 20))
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -139,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     save(out / "mix.wav", mix)
     quiet = [f"{c['file']}@{c['time']}" for c in done if c["clearance_db"] < 6]
     per = [round(float(db((under[s * SR : (s + 1) * SR] ** 2).mean()) - db((fx[s * SR : (s + 1) * SR] ** 2).mean() + 1e-9))) for s in range(len(song) // SR)]
-    print(json.dumps({"level": a.level, "cues": len(done), "effects_lufs": loudness(out / "effects.wav"), "mix_lufs": loudness(out / "mix.wav"), "peak_db": round(float(20 * np.log10(np.abs(mix).max())), 1), "song_minus_effects_db_per_second": per, "still_covered": quiet}))
+    print(json.dumps({"level": a.level, "carve_mode": "fullband" if a.fullband else "3-band", "cues": len(done), "effects_lufs": loudness(out / "effects.wav"), "mix_lufs": loudness(out / "mix.wav"), "peak_db": round(float(20 * np.log10(np.abs(mix).max())), 1), "song_minus_effects_db_per_second": per, "still_covered": quiet}))
     return 0
 
 
