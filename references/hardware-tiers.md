@@ -27,6 +27,8 @@ Every model named here is optional and installed separately. Tier 0 alone is eno
 
 ## 2. Adaptive Audio Sourcing Policy (No Blanket Synth Ban)
 
+For a song made for a music-led piece, the order is in `references/song-from-reference.md`, section 3b: local AI one-shots with Surge XT first, then Colab, then licensed or recorded one-shots, then pure code. The list below is about what each source is good for.
+
 Raw, unshaped sine-wave beeps and harsh white-noise bursts are banned because they sound cheap. Match the audio tier to the machine and visual style (see `SKILL.md` Audio Ladder, `references/song-from-reference.md` section 3b, and `references/sound-effects.md`):
 
 1. **Tier 1 (CPU-Friendly DAW Grade & Real Objects):** Free VST3 instruments (`Surge XT` hosted via `pedalboard`, works on Tier 0 CPU and up) for beat-locked BGM and chord-aware UI/graphic SFX, plus real recorded foley (`sonniss-gdc-2026` via `kinearc sfx library` or personal recordings) for physical objects and ambience.

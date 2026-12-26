@@ -157,7 +157,7 @@ def test_check_finds_changes_outside_the_expected_seconds(clips: Path, tmp_path:
     project_check.main([str(clips / "new.mp4"), "--workflow", "music-led", "--previous", str(clips / "old.mp4"), "--expect", expect, "--out_dir", str(tmp_path)])
     res = json.loads((tmp_path / "check.json").read_text(encoding="utf-8"))
     assert res["checks"]["changes"]["passed"] is passes
-    assert set(res["not_checked"]) == {"storyboard", "beats", "effects", "song_overlap"}
+    assert set(res["not_checked"]) == {"storyboard", "song", "beats", "effects", "song_overlap"}
 
 
 def test_check_fails_without_sound_or_with_the_wrong_size(clips: Path, tmp_path: Path) -> None:

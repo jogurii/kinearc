@@ -25,6 +25,8 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+- Added `kinearc song-check`: every part of a song names its sources, and skipping the main way needs a written reason. `kinearc check` for `music-led` fails when `--hits` is given without `--song-sources`.
+- Corrected the song guide: a full pitch bend in Surge XT moved 2 semitones in our setup, not 12.
 - `kinearc sfx-hybrid` builds effects from synth notes in the chords of the song, dry recordings and grains.
 - `kinearc beat-sync` now looks for sharp changes in small parts of the picture and compares hits with the moments between them. The old measure, motion of the whole frame, could not tell a hit from a random moment. `kinearc check` fails below a `match` of 0.65.
 - `kinearc shots` now fails on hard cuts (more than one per ten seconds, unless the plan says `"cuts": "hard"`) and on plans with shots under 1.4 s on average. Added `assets/craft/kinearc-flow.js` and `references/flowing-transitions.md` for shot changes without cuts, and `assets/craft/kinearc-dots.js` for pictures that are rebuilt from the same dots.

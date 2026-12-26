@@ -74,11 +74,23 @@ Aim for band differences within about 1 dB and a similar level curve. `overlap` 
 
 Pure sine-stack synthesis (`np.sin`, `scipy` filters) can match band balance and timing, yet still sounds thin or game-like next to a commercial DAW mix. To cross that gap without opening a DAW GUI while keeping `hits.json` 100% locked:
 
-1. **Host real VST3 instruments from Python via Spotify `pedalboard`.** Install a free open-source synth such as Surge XT (`winget install --id SurgeSynth.SurgeXT`) and load it with `pedalboard.load_plugin(...)`. On Windows, point directly to the inner binary inside the `.vst3` bundle (for example `.../Surge XT.vst3/Contents/x86_64-win/Surge XT.vst3`), not the outer folder. Set pitch-bend range to `12 semitones` on both up and down parameters before rendering gliding bass or lead notes.
+Choose the way by the machine (`kinearc doctor` shows the GPU). Start at the top and move down only when a step cannot run:
+
+| Way | One-shots | Synth | Needs |
+| :--- | :--- | :--- | :--- |
+| 1. Main | A local AI model through `local-ai-forge` | Surge XT | A GPU with 8 GB or more |
+| 2. Alternative | The same model on Google Colab | Surge XT | A Google account; ask the owner first |
+| 3. Alternative | Licensed packs or your own recordings | Surge XT | CPU only |
+| 4. Fallback | None, or your own samples | `kinearc song` | CPU only, nothing to install |
+
+Ways 3 and 4 need a reason in `song_sources.json`, and the owner is told. The machine being too weak is a good reason; being quicker is not.
+
+1. **Host real VST3 instruments from Python via Spotify `pedalboard`.** Install a free open-source synth such as Surge XT (`winget install --id SurgeSynth.SurgeXT`) and load it with `pedalboard.load_plugin(...)`. On Windows, point directly to the inner binary inside the `.vst3` bundle (for example `.../Surge XT.vst3/Contents/x86_64-win/Surge XT.vst3`), not the outer folder. Measure a glide before you trust it: with the pitch-bend range parameters set to `12 semitones`, a full bend in our Surge XT setup still moved only 2. For longer glides, render a steady note and resample it at a changing speed.
 2. **Blend VST3 bodies with audited dry one-shots.** Pairing a 3-voice wavetable/analog VST3 lead (~30-35%) with a pitched dry wooden/mallet one-shot (~65-70%) keeps both analog width and organic attack. Generate dry one-shots locally (`stable-audio-3-medium` via `local-ai-forge`, prompting for `single`, `dry`, `no reverb`) or pull from licensed packs. Always audit pitched one-shots for fundamental MIDI pitch and **tonality clarity >= 0.8** (reject multi-note chord stabs when you need a single note), and resample 44.1 kHz samples cleanly to 48 kHz.
 3. **Process per stem with `pedalboard`.** Give each stem its own channel strip (HPF/LPF, gentle low-mid 120-250 Hz glue on bass/chords, subtle chorus/delay/reverb, strict mono below 110 Hz, kick-to-bass sidechain ducking around 70 ms, and macro volume automation across sections so quiet passages breathe and drops open up).
 4. **Preserve transient punch on the master bus.** Keep `<120 Hz` mono, lift stereo air lightly above 4 kHz, use a slow-attack glue compressor (`attack_ms=25-32`, low ratio ~1.6-2.0) so kick and clap peaks are not flattened, and finish with a transparent limiter at `-1.0 dBFS` around `-14.5 dB` RMS.
-5. **Optional DAW handoff.** Export the same score as Standard MIDI File Type 1 (`.mid`, multi-track with RPN +/-12 semitone pitch-bend ramps) whenever the owner wants to swap in DAW presets in REAPER, Ableton Live, or Logic Pro.
+5. **Write down the sources.** List every part and its layers in `song_sources.json` and run `kinearc song-check song_sources.json` before anyone listens. Format: the head of `scripts/song_sources.py`.
+6. **Optional DAW handoff.** Export the same score as Standard MIDI File Type 1 (`.mid`, multi-track with RPN +/-12 semitone pitch-bend ramps) whenever the owner wants to swap in DAW presets in REAPER, Ableton Live, or Logic Pro.
 
 ## 4. When you use a music model instead
 

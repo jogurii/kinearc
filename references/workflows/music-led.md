@@ -20,9 +20,10 @@ python scripts/kinearc_cli.py manifest init my-piece --workflow music-led --styl
 They settle palette, scale and lettering. Do not animate before the owner has picked a look, even when the concept is already approved. Steps are in `references/build-and-check.md`, section 1.
 
 ## Gate 3: the song, before any animation
-1. Make it with the **Audio Ladder** (`references/song-from-reference.md`): render custom DAW-grade stems via VST3 (`Surge XT` + `pedalboard`) and audited dry one-shots with exact `hits.json` (section 3b), use pure-code `kinearc song` as CPU fallback, use `kinearc bgm ai`, or map a licensed track with `kinearc ear map song.wav`.
-2. The owner approves the song by ear. Build on the exact take they picked.
-3. When a reference song was studied, compare the notes: `kinearc ear overlap`.
+1. Make it with the **Audio Ladder** (`references/song-from-reference.md`): render custom DAW-grade stems via VST3 (`Surge XT` + `pedalboard`) and audited dry one-shots from a local AI model with exact `hits.json`. Section 3b lists what to use when the machine cannot run the model, down to pure-code `kinearc song`. Otherwise use `kinearc bgm ai`, or map a licensed track with `kinearc ear map song.wav`.
+2. Write `song_sources.json`, which says what every part is made of, and run `python scripts/kinearc_cli.py song-check song_sources.json`. It fails when the main way of section 3b was skipped without a written reason. Do this before the owner listens, and tell them when the song was made another way.
+3. The owner approves the song by ear. Build on the exact take they picked.
+4. When a reference song was studied, compare the notes: `kinearc ear overlap`.
 
 ## Build
 1. Every movement reads the same `hits.json`. The contact frame lands on the sound, so the jump starts earlier. Give weak hits a small visible answer, let the surroundings move with the music, and freeze or dim in silence.
@@ -40,7 +41,7 @@ python scripts/kinearc_cli.py sfx-balance --song song.wav --cues out/sfx/cues.js
 Render with `references/build-and-check.md`. The checks for this workflow:
 
 ```bash
-python scripts/kinearc_cli.py check out/final.mp4 --manifest my-piece/design-manifest.json --shots my-piece/shot_plan.json --hits out/song/hits.json --cues out/mix/cues_balanced.json --notes mine.json reference.json --loop
+python scripts/kinearc_cli.py check out/final.mp4 --manifest my-piece/design-manifest.json --shots my-piece/shot_plan.json --hits out/song/hits.json --song-sources out/song/song_sources.json --cues out/mix/cues_balanced.json --notes mine.json reference.json --loop
 ```
 
 Leave out `--loop` for a piece that ends, and `--notes` when no reference song was studied.

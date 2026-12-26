@@ -5,7 +5,8 @@ song_forge.py - Write a song as a score and render it with code-made instruments
     kinearc song build score.json --out_dir out/song [--match ref.wav]
     kinearc song example score.json
 
-Writes song.wav, stems/, hits.json (for `kinearc beat-sync` and the scene) and notes.json (for `kinearc ear overlap`).
+Writes song.wav, stems/, hits.json (for `kinearc beat-sync` and the scene) notes.json (for `kinearc ear overlap`)
+and song_sources.json. These instruments are the fallback, so `kinearc song-check` asks for a reason in "other_way".
 
 Score: {"bpm": 120, "beats": 32, "seed": 7, "gains": {...}, "samples": {"clap": "clap.wav"}, "tracks": {...}}
 Positions and lengths are in beats, pitches are MIDI numbers.
@@ -248,6 +249,10 @@ def build(score_path: str, out_dir: str, match: str | None = None) -> dict:
     save(out / "song.wav", x)
     (out / "hits.json").write_text(json.dumps(hits), encoding="utf-8")
     (out / "notes.json").write_text(json.dumps(line), encoding="utf-8")
+    roles = {"kick": "drums", "clap": "drums", "hat": "drums", "lead": "melody", "bass": "bass", "chord": "chords"}
+    samples = score.get("samples") or {}
+    parts = [{"part": k, "role": roles.get(k, "other"), "layers": [{"from": "one_shot", "file": (path.parent / samples[k]).resolve().as_posix(), "made_with": (score.get("made_with") or {}).get(k)} if k in samples else {"from": "code"}]} for k in stems if k != "room"]
+    (out / "song_sources.json").write_text(json.dumps({"song": "song.wav", "parts": parts, "other_way": ""}, indent=1), encoding="utf-8")
     return {"song": str(out / "song.wav"), "seconds": round(len(x) / SR, 3), "peak_db": round(float(20 * np.log10(np.abs(x).max())), 1), "stem_db": {k: round(float(db((v**2).mean())), 1) for k, v in stems.items()}}
 
 

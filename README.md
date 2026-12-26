@@ -96,6 +96,7 @@ kinearc/
 │   ├── ear_check.py                  # Song map, notes, audible difference, blind listening page, note overlap
 │   ├── song_forge.py                 # Song from a JSON score with code-made instruments and hit times
 │   ├── animatic.py                   # Renders rough moving versions of several concepts side by side
+│   ├── song_sources.py               # Checks what every part of a song is made of
 │   ├── shot_check.py                 # Rejects a storyboard with repeated shots or one unchanged hero
 │   ├── sfx_balance.py                # Sets a steady level per sound over the song and mixes both
 │   ├── project_check.py              # `check`: final checks of the chosen workflow, and what changed since the approved version
