@@ -16,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { requireBrowserExecutable } from "./browser_find.mjs";
+import { removeDirWithRetries } from "./remove-dir.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -509,21 +510,6 @@ function startLocalServer({ mounts, runToken, onChunk }) {
   });
 }
 
-function removeDirWithRetries(dirPath, attempts = 8, delayMs = 100) {
-  for (let i = 0; i < attempts; i++) {
-    try {
-      fs.rmSync(dirPath, { recursive: true, force: true });
-      return;
-    } catch {
-      if (i === attempts - 1) return;
-      const until = Date.now() + delayMs;
-      while (Date.now() < until) {
-        // Brief sync backoff on Windows file lock release
-      }
-    }
-  }
-}
-
 function buildBrowserProcessEnv(baseEnv = process.env) {
   const env = { ...baseEnv };
   if (process.platform === "win32") {
@@ -582,8 +568,10 @@ async function launchBrowserSession({ browserPath, timeoutMs = DEFAULT_READY_TIM
   });
 
   const cleanup = async () => {
+    let closing = false;
     try {
       if (ws && ws.readyState === WebSocket.OPEN) {
+        closing = true;
         await Promise.race([
           cdpSend("Browser.close").catch(() => {}),
           new Promise((r) => setTimeout(r, 1200)),
@@ -597,15 +585,18 @@ async function launchBrowserSession({ browserPath, timeoutMs = DEFAULT_READY_TIM
     } catch {
       // ignore
     }
-    if (!exited) {
-      try {
-        proc.kill();
-      } catch {
-        // ignore
-      }
-      await Promise.race([exitPromise, new Promise((r) => setTimeout(r, 2000))]);
+    const exitWithin = async (ms) => {
+      let timer;
+      await Promise.race([exitPromise, new Promise((r) => (timer = setTimeout(r, ms)))]);
+      clearTimeout(timer);
+    };
+    if (closing) await exitWithin(3000);
+    for (const signal of ["SIGTERM", "SIGKILL"]) {
+      if (exited) break;
+      proc.kill(signal);
+      await exitWithin(2000);
     }
-    removeDirWithRetries(userDataDir);
+    await removeDirWithRetries(userDataDir);
   };
 
   let seq = 0;
@@ -1747,7 +1738,7 @@ async function cmdRender(flags) {
   } finally {
     if (browser) await browser.close();
     await server.close();
-    removeDirWithRetries(tempWorkDir);
+    await removeDirWithRetries(tempWorkDir);
   }
 }
 

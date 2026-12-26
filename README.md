@@ -76,6 +76,7 @@ kinearc/
 ├── engine/                           # Zero-npm Node 24+ Headless Chromium WebCodecs/CDP 4K renderer
 │   ├── package.json                  # ES module manifest (zero external npm dependencies)
 │   ├── browser_find.mjs              # Cross-platform Chrome / Edge / Chromium binary discovery
+│   ├── remove-dir.mjs                # Removes temporary folders and makes sure they stay gone
 │   └── render.mjs                    # Deterministic stills & 4K WebCodecs/CDP + audio mux engine
 ├── scripts/                          # Unified CLI, CV capture, voice/SFX/media tools & Workbench server
 │   ├── kinearc_cli.py                # Unified entrypoint (doctor, stills, render, voice, media, sfx, audit...)

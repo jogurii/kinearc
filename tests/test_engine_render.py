@@ -721,3 +721,27 @@ throw new Error('startup script boom');
     assert not startup_out.exists()
     leaked_start = [p for p in isolated_tmp.iterdir() if p.name.startswith("kinearc-")]
     assert leaked_start == [], f"Leaked temp dirs after startup error: {leaked_start}"
+
+
+def test_a_dying_browser_cannot_bring_its_profile_folder_back(tmp_path: Path) -> None:
+    """Browser children may keep writing to the profile for a moment after the main process has gone."""
+    profile = tmp_path / "kinearc-chrome-test"
+    writer = (
+        "const fs=require('fs'),d=process.argv[1],end=Date.now()+1200;"
+        "(function w(){try{fs.mkdirSync(d+'/Default',{recursive:true});fs.writeFileSync(d+'/Default/log','x')}catch{}"
+        "if(Date.now()<end)setTimeout(w,20)})()"
+    )
+    script = f"""
+import fs from "node:fs";
+import {{ spawn }} from "node:child_process";
+import {{ removeDirWithRetries }} from {json.dumps((RENDER_MJS.parent / "remove-dir.mjs").as_uri())};
+const dir = {json.dumps(str(profile))};
+const child = spawn(process.execPath, ["-e", {json.dumps(writer)}, dir]);
+const gone = new Promise((r) => child.once("exit", r));
+while (!fs.existsSync(dir)) await new Promise((r) => setTimeout(r, 10));
+await removeDirWithRetries(dir);
+await gone;
+console.log(fs.existsSync(dir));
+"""
+    res = subprocess.run([shutil.which("node"), "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30, check=False)
+    assert res.stdout.strip() == "false", res.stdout + res.stderr

@@ -25,6 +25,9 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+### Renderer leaves no browser folders behind
+- The renderer waits for the browser to close, forces it after a few seconds, and removes its temporary folder until it stays gone. Before, a browser child that was still shutting down could write the folder back, which also made one Linux test fail now and then. If a folder cannot be removed, its path is printed.
+
 ### Storyboard check for music-led pieces
 - `kinearc shots shot_plan.json` rejects a plan whose hero keeps one job, whose neighbouring shots share framing and job, or whose hero is too thin to see. With `--video` it compares the shots on screen, so a change that exists only in the wording fails, and writes `shots.png` with all shots side by side.
 - `kinearc check` takes `--shots` and lists the storyboard under `not_checked` for `music-led` when it is missing.
