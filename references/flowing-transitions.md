@@ -20,6 +20,9 @@ Code: `assets/craft/kinearc-flow.js`. `at` is a landing time, so give it a beat 
 4. The new things arrive from the hero outwards, 0.03-0.05 s apart.
 5. Everything rests. Give the new picture at least 0.6 s before the next change.
 
+## Objects that melt into each other
+`assets/craft/kinearc-soft3d.js` draws rubber-like 3D objects from one distance function: a bubble stretches into a pipe, a ball bulges through it. Example and lessons: `references/soft-3d.md`.
+
 ## Pictures made of dots
 `assets/craft/kinearc-dots.js` prints every picture from the same dots, so each one is built from the one before. It suits a printed, ticket or screen look. The hero stays a solid shape on top.
 
