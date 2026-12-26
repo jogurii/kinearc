@@ -70,7 +70,7 @@ Check it:
 python scripts/kinearc_cli.py beat-sync out/final.mp4 --hits out/song/hits.json
 ```
 
-`weak` lists hits that the picture ignores. Quiet hats may stay there. Kicks should not. A small median offset is fine; read `within_4_60ths` for the groups that matter. `loop_seam` should be no larger than `typical_change`.
+`match` says how often a hit shows a sharper change somewhere in the picture than a moment between hits: 0.5 is chance, and `kinearc check` wants 0.65 when there are 8 hits or more. Hats do not count. `weak` lists the hits to look at first; in a good piece about a quarter of them still land there. A small median offset is fine. `loop_seam` should be no larger than `typical_change`.
 
 The number does not see everything. A hit can score well because something moves in a corner. Look at the frames around each weak and each important hit.
 

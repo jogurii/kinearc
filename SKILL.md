@@ -87,7 +87,7 @@ Load only the guide for the current step:
 | Motion Craft Taxonomy, 60fps Speed-Graph & Transition Grammar | `references/motion-craft-taxonomy.md` |
 | GPU/VRAM Hardware Tiers, Model Selection & 3-Tier Audio Policy | `references/hardware-tiers.md` |
 | Assets, Scenes, Preview, Render & `kinearc check` | `references/build-and-check.md` |
-| Sound Effects from Recordings (`sfx build` / `sfx check` / `sfx-balance`) | `references/sound-effects.md` |
+| Sound Effects from Recordings, Synth Notes and Grains (`sfx build` / `sfx-hybrid` / `sfx check` / `sfx-balance`) | `references/sound-effects.md` |
 | Native WebCodecs/CDP 4K Engine & `kinearc_cli.py` | `references/kinearc-engine.md` |
 | Shorts, Optional Local AI, Voice Engines, AI Music & Auto-Dub | `references/shorts-pipeline.md` |
 | 1:1 Video-to-Code CV Motion Cloning (`extract` / `track` / `verify`) | `references/video-cloning.md` |

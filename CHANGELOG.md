@@ -25,6 +25,8 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+- `kinearc sfx-hybrid` builds effects from synth notes in the chords of the song, dry recordings and grains.
+- `kinearc beat-sync` now looks for sharp changes in small parts of the picture and compares hits with the moments between them. The old measure, motion of the whole frame, could not tell a hit from a random moment. `kinearc check` fails below a `match` of 0.65.
 - `kinearc shots` now fails on hard cuts (more than one per ten seconds, unless the plan says `"cuts": "hard"`) and on plans with shots under 1.4 s on average. Added `assets/craft/kinearc-flow.js` and `references/flowing-transitions.md` for shot changes without cuts, and `assets/craft/kinearc-dots.js` for pictures that are rebuilt from the same dots.
 - Added `kinearc animatic`: renders several storyboards as grey-shape videos over one song, checks them and puts them side by side (`references/animatic.md`).
 - Added `assets/craft/kinearc-morph.js` with five beat-locked hero transformations, a guide in `references/hero-morphs.md` and a clip in `examples/hero-morphs/`.

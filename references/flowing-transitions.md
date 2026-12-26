@@ -34,7 +34,7 @@ strokeDots(ctx, paths, "#18222B");
 - Pair by column when things move sideways or fall, by angle when they gather into something round.
 - Land the parts on the beats: `d[3]` is the index of the drawing a dot belongs to, one per letter or bar.
 - To print a second word later, append spare dots to the fullest picture that lie on top of existing ones.
-- Dots that stream all the time hide the hits, and `beat-sync` will call them weak. Give the parts already printed a small answer on each hit, and let the owner judge.
+- Dots that stream all the time can hide the hits. Give the parts already printed a small answer on each hit.
 - Render with `--crf 4`: at the default quality the plain ground between dense dots changes colour slightly from shot to shot.
 
 ## Rules

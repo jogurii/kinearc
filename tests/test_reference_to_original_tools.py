@@ -96,10 +96,32 @@ def test_beat_sync_separates_followed_and_ignored_hits(tmp_path):
             f[:] = 200
         return f
 
-    move, fps, seam = beat_sync.motion(_video(tmp_path / "b.mp4", draw, n=150))
-    res = beat_sync.check(move, fps, {"kick": [1.0, 2.0]})["kick"]
+    cells, fps, seam = beat_sync.motion(_video(tmp_path / "b.mp4", draw, n=150))
+    res = beat_sync.check(cells, fps, {"kick": [1.0, 2.0]})["kick"]
     assert fps == 60 and seam > 0
     assert res["checked"] == 2 and res["weak"] == [2.0]
+
+
+def test_beat_sync_sees_a_small_landing_inside_a_flowing_picture(tmp_path):
+    """Noise streams through the lower half all the time; a box above travels and stops dead on each hit."""
+    rng = np.random.default_rng(3)
+    stream = np.repeat(np.repeat(rng.integers(0, 255, (24, 420), np.uint8), 4, 0), 4, 1)
+    hits = [0.5 + 0.4 * k for k in range(10)]
+
+    def draw(i):
+        f = np.full((H, W, 3), 40, np.uint8)
+        f[96:] = stream[:, 5 * i : 5 * i + W][..., None]
+        k = min(9, max(0, int(np.ceil(i / 24 - 1.25))))
+        left = max(0, round(hits[k] * 60) - i)
+        x = (20 if k % 2 else 180) + (1 if k % 2 else -1) * min(12, left) * 13
+        f[20:60, x : x + 40] = 230
+        return f
+
+    cells, fps, _ = beat_sync.motion(_video(tmp_path / "f.mp4", draw, n=280))
+    on = beat_sync.check(cells, fps, {"kick": hits})["kick"]
+    late = beat_sync.check(cells, fps, {"kick": [t + 0.1 for t in hits]})["kick"]
+    assert on["match"] >= 0.85 and abs(on["median_offset_frames"]) <= 2
+    assert late["match"] < beat_sync.MIN_MATCH
 
 
 def test_beat_sync_reads_every_hit_format(tmp_path):

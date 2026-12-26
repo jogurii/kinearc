@@ -43,6 +43,7 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "check": ("project_check.py", "project_check", "Run the final checks that belong to the project's workflow and list what was not checked"),
     "ear": ("ear_check.py", "ear_check", "Map a reference song, compare takes, build a study copy, blind ABX test, note overlap check"),
     "song": ("song_forge.py", "song_forge", "Render an original song from a score with code-made instruments, stems and hits.json"),
+    "sfx-hybrid": ("sfx_hybrid.py", "sfx_hybrid", "Build effects from synth notes in the song's chords, dry recordings and grains"),
     "sfx-balance": ("sfx_balance.py", "sfx_balance", "Set each sound effect against the music under it and mix"),
     "ui": ("kinearc_ui.py", "kinearc_ui", "Launch the interactive dual-mode kinearc workbench UI"),
     "audio": ("audio_mix.py", "audio_mix", "Auto-ducking audio mixer & silence pause cutter"),

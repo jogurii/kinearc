@@ -4,10 +4,17 @@ Used by every workflow. Effects sound cheap mostly for three reasons: they are m
 
 ## 1. Choose a source
 Match the source to the visual style:
-1. **Hybrid harmonic + physical (graphic, UI, pixel, and motion-led pieces):** Render musical UI ticks, bounces, chimes, and letter hits through a tuned VST3 bank (`Surge XT` via `pedalboard`) locked to the **active chord progression per second**, not one static scale, so cues form a clean counter-melody. Pair with dry physical one-shots (water, wood, crunches, air whooshes, rotated across takes) where real physical weight is needed.
+1. **Hybrid harmonic + physical (graphic, UI, pixel, and motion-led pieces):** Render musical UI ticks, bounces, chimes, and letter hits through a tuned VST3 bank (`Surge XT` via `pedalboard`) locked to the **active chord progression per second**, not one static scale, so cues form a clean counter-melody. Pair with dry physical one-shots (water, wood, crunches, air whooshes, rotated across takes) where real physical weight is needed. `kinearc sfx-hybrid` builds these: see section 1b.
 2. **Recordings (realistic, talking-head, and 3D pieces):** A folder of licensed or CC0 sounds (`kinearc sfx library`), or your own phone recordings of paper, wood, cloth, keys, and water. Read the licence of the library.
 3. **AI foley** through the optional `local-ai-forge` skill (`kinearc sfx batch`), dry and short (ask for 3-4 s, trim). Avoid AI laughs, sighs, and shrill chimes.
 4. **Synthesis** (`kinearc sfx-pack`) for retro games, minimal interface clicks, or a CPU-only machine with nothing else. Say so in the report.
+
+## 1b. Hybrid sounds from one file
+`python scripts/kinearc_cli.py sfx-hybrid sounds.json --out_dir out/sfx` reads the chords of the song and the layers of every sound, and writes the sounds with a `cues.json` for `sfx-balance`. `--help` shows the format. Three kinds of layer: `tone` (a synth note from the chord that sounds then), `file` (a dry recording, another `hit` each time) and `grains` (many tiny hits that get denser until they land, for dots, sand or paper that stream together).
+
+- Give tones to contacts of the hero, recordings to weight, grains to things that gather. One hit needs two or three layers.
+- When the song already plays a note on a hit, the effect there is often covered. Leave it out, or use `highpass` and `bright` to put a click above the song.
+- Keep grains sparse, 60 to 170 per second. Thousands sound like noise and come out louder than the song.
 
 ## 2. Describe each sound as layers
 `sounds.json` gives every project its own set. A contact usually needs an attack (the first click) and a body (the weight). Add a tail only for big moments.

@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 
+from beat_sync import MIN_HITS, MIN_MATCH
 from manifest_forge import WORKFLOWS, workflow_of
 
 CLI = Path(__file__).with_name("kinearc_cli.py")
@@ -76,13 +77,13 @@ def file_check(video: str, manifest: dict) -> dict:
 def beat_check(a: argparse.Namespace, out: Path) -> dict:
     r = parse(run(["beat-sync", a.video, "--hits", a.hits, "--out_dir", str(out)])[1])
     problems = []
-    for g, v in r["groups"].items():
-        share = len(v["weak"]) / v["checked"]
-        if share > (0.1 if g in ("kick", "clap", "drop", "hits") else 0.4):
-            problems.append(f"The picture ignores {len(v['weak'])} of {v['checked']} {g} hits: {v['weak'][:8]}")
+    o = r["overall"]
+    if o["checked"] >= MIN_HITS and o["match"] < MIN_MATCH:
+        weak = sorted({t for v in r["groups"].values() for t in v["weak"]})
+        problems.append(f"The picture does not follow the music: match {o['match']}, chance is 0.5 and {MIN_MATCH} is the least. Weakest hits: {weak[:10]}")
     if a.loop and r["loop_seam"] > max(1.0, r["typical_change"]):
         problems.append(f"The loop jumps: last to first frame changes {r['loop_seam']}, a normal frame {r['typical_change']}.")
-    return {"passed": not problems, "problems": problems, "weak": {g: len(v["weak"]) for g, v in r["groups"].items()}, "loop_seam": r["loop_seam"], "typical_change": r["typical_change"]}
+    return {"passed": not problems, "problems": problems, "match": o["match"], "weak": {g: len(v["weak"]) for g, v in r["groups"].items()}, "loop_seam": r["loop_seam"], "typical_change": r["typical_change"]}
 
 
 def audit_check(a: argparse.Namespace, manifest: dict) -> dict:

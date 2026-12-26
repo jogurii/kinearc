@@ -32,6 +32,7 @@ EXPECTED_SCRIPTS = {
     "beat_sync.py",
     "project_check.py",
     "sfx_craft.py",
+    "sfx_hybrid.py",
     "bgm_forge.py",
     "blender_anchors.py",
     "blender_camera_fx.py",
