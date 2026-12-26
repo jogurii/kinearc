@@ -38,6 +38,7 @@ The workflow guide decides the order. This guide holds the steps every workflow 
 | `pacing` | `--timeline` | the timeline breaks the pacing limits |
 | `speech` | `--script` | scripted words cannot be heard in the mix |
 | `effects` | `--cues` | a take repeats, a file is silent, clipped or cut off, too many effects pile up, or the music covers an effect (needs `cues_balanced.json` from `sfx-balance`) |
+| `storyboard` | `--shots` | the plan repeats a framing or keeps one job for the hero, the hero is too thin, or two neighbouring shots look the same on screen |
 | `beats` | `--hits` | the picture ignores strong hits; with `--loop`, the seam jumps |
 | `song_overlap` | `--notes` | the notes are too close to the reference song |
 | `clone` | `--reference` | small differences are left |

@@ -38,7 +38,7 @@ If you publish a making-of, credit the maker, use short excerpts without their s
 
 ## 3. Concept rules that survived review
 
-- **Give the hero a job in every shot.** A hero that floats in the middle while backgrounds change was the weakest scene we made. It improved when the hero was swallowed, shrunk, launched and caught.
+- **Give the hero a job in every shot** (`kinearc shots` checks it). A hero that floats in the middle while backgrounds change was the weakest scene we made. It improved when the hero was swallowed, shrunk, launched and caught.
 - **Every change of world needs a cause.** If the frame flips upside down, show what turned it, such as a snow globe being turned over.
 - **Text has to take part.** Letters can be printed, stepped on, lit or carried. A title that only appears reads as an afterthought.
 - **Readability beats the clever path.** A sentence bent along a pipe could not be read. The same sentence set as a paragraph, held for about a second with a still camera, could.

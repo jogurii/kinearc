@@ -25,6 +25,10 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+### Storyboard check for music-led pieces
+- `kinearc shots shot_plan.json` rejects a plan whose hero keeps one job, whose neighbouring shots share framing and job, or whose hero is too thin to see. With `--video` it compares the shots on screen, so a change that exists only in the wording fails, and writes `shots.png` with all shots side by side.
+- `kinearc check` takes `--shots` and lists the storyboard under `not_checked` for `music-led` when it is missing.
+
 ### Steadier effects over music
 - `sfx-balance` gives all cues of one sound a shared level (at most 3 dB of movement) and keeps `main` hits at least 5 dB above the other effects. Before, each cue was set alone, so the same sound could jump by more than 20 dB and main hits stopped at the same ceiling as small ones. Existing mixes will sound different when rebuilt.
 - `clearance_db` and `still_covered` are measured against the carved song in the finished mix, so they now react to `--level`. Cues carry `covered`.

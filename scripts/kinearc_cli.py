@@ -50,6 +50,7 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "ai": ("ai_bridge.py", "ai_bridge", "Shared local AI bridge (status, image-to-3d .glb, Tier-2 SFX)"),
     "media": ("media_forge.py", "media_forge", "2D sticker cutouts, VFX textures, seamless audio loops & audition pages"),
     "voice": ("voice_engine.py", "voice_engine", "Free ElevenLabs-alternative TTS & word-level alignment (ID + EN)"),
+    "shots": ("shot_check.py", "shot_check", "Reject a storyboard with repeated framings, one unchanged hero or a hero too thin to see"),
     "storyboard": ("storyboard_compiler.py", "storyboard_compiler", "Compile voice-first shorts storyboard into timeline, captions & cues"),
     "blender": ("blender_scene_render.py", "blender_scene_render", "Render deterministic Blender 4.2 OPTIX 3D scenes driven by timeline.json"),
     "sfx": ("sfx_suite.py", "sfx_suite", "Full SFX creation suite: local AI batch, layering, sound boards, libraries & auditioning"),

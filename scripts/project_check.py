@@ -5,7 +5,7 @@ project_check.py - Run the final checks that belong to a project's workflow, in 
     kinearc check final.mp4 --manifest design-manifest.json [inputs]
     kinearc check final.mp4 --workflow music-led --hits out/song/hits.json --cues out/sfx/cues.json --loop
 
-Inputs a check needs: --timeline (pacing), --script and --lang (speech), --cues (effects), --hits (beats),
+Inputs a check needs: --timeline (pacing), --script and --lang (speech), --cues (effects), --hits (beats), --shots (storyboard),
 --notes mine.json ref.json (song overlap), --reference ref.mp4 (clone).
 --previous old.mp4 --expect 3-5.5,8-9 works in every workflow: it fails when anything outside those seconds changed.
 A check without its input is listed under "not_checked", never counted as passed.
@@ -101,6 +101,11 @@ def sfx_check(a: argparse.Namespace) -> dict:
     return {"passed": r["passed"], "problems": [f"{i['file']} {i['message']}".strip() for i in r["issues"]], "source_known": f"{r['source_known']} of {r['files']} files", "balance_measured": r["balance_measured"]}
 
 
+def storyboard_check(a: argparse.Namespace, out: Path) -> dict:
+    r = parse(run(["shots", a.shots, "--video", a.video, "--out_dir", str(out)])[1])
+    return {"passed": r["passed"], "problems": [i["message"] for i in r["issues"]], "shots": r["shots"], "sheet": r.get("sheet")}
+
+
 def overlap_check(a: argparse.Namespace) -> dict:
     code, text = run(["ear", "overlap", a.notes[1], a.notes[0]])
     return {"passed": code == 0, "problems": [] if code == 0 else ["The song's notes are too close to the reference."], **parse(text)}
@@ -133,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lang", default="en")
     ap.add_argument("--cues")
     ap.add_argument("--hits")
+    ap.add_argument("--shots", help="shot_plan.json of the approved storyboard")
     ap.add_argument("--loop", action="store_true", help="The piece is meant to loop")
     ap.add_argument("--notes", nargs=2, metavar=("MINE", "REFERENCE"))
     ap.add_argument("--reference")
@@ -152,12 +158,13 @@ def main(argv: list[str] | None = None) -> int:
         "pacing": (a.timeline, lambda: audit_check(a, manifest)),
         "speech": (a.script, lambda: speech_check(a)),
         "effects": (a.cues, lambda: sfx_check(a)),
+        "storyboard": (a.shots, lambda: storyboard_check(a, out)),
         "beats": (a.hits, lambda: beat_check(a, out)),
         "song_overlap": (a.notes, lambda: overlap_check(a)),
         "clone": (a.reference, lambda: clone_check(a, out)),
         "changes": (a.previous, lambda: change_check(a, out)),
     }
-    needs = {"pacing": "--timeline", "speech": "--script", "effects": "--cues", "beats": "--hits", "song_overlap": "--notes", "clone": "--reference"}
+    needs = {"pacing": "--timeline", "speech": "--script", "effects": "--cues", "storyboard": "--shots", "beats": "--hits", "song_overlap": "--notes", "clone": "--reference"}
     wanted = WORKFLOWS[a.workflow]["checks"]
     todo = [k for k, (given, _) in known.items() if given]
 

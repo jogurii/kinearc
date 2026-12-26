@@ -34,7 +34,7 @@ LOOKS = ("editorial-ui-data", "illustrated-explainer", "3d-breakdown-and-map", "
 WORKFLOWS: dict[str, dict[str, Any]] = {
     "narrated": {"timed_by": "the voice", "guide": "references/workflows/narrated.md", "styles": LOOKS, "pacing": "human-explainer", "checks": ("file", "pacing", "speech", "effects")},
     "footage": {"timed_by": "the recording", "guide": "references/workflows/footage.md", "styles": ("clipper-talking-head", "hybrid-face-coded"), "pacing": "human-explainer", "checks": ("file", "speech", "effects")},
-    "music-led": {"timed_by": "the song", "guide": "references/workflows/music-led.md", "styles": LOOKS, "pacing": None, "checks": ("file", "beats", "effects", "song_overlap")},
+    "music-led": {"timed_by": "the song", "guide": "references/workflows/music-led.md", "styles": LOOKS, "pacing": None, "checks": ("file", "storyboard", "beats", "effects", "song_overlap")},
     "clone-study": {"timed_by": "the reference", "guide": "references/workflows/clone-study.md", "styles": (), "pacing": None, "checks": ("file", "clone")},
 }
 

@@ -61,6 +61,7 @@ EXPECTED_SCRIPTS = {
     "sfx_balance.py",
     "sfx_suite.py",
     "song_forge.py",
+    "shot_check.py",
     "speech_check.py",
     "sprite_prep.py",
     "storyboard_compiler.py",

@@ -10,9 +10,10 @@ python scripts/kinearc_cli.py manifest init my-piece --workflow music-led --styl
 
 ## Gate 1: concept
 1. Choose the story pattern. The one tested here is **one hero object that links every shot**: it changes size and job, and it leaves each shot where it enters the next.
-2. Write the storyboard as a table: seconds, what the hero does, what causes the change of world, which sound it lands on. Concept rules: `references/reference-to-original.md`, section 3.
-3. Name the weakest scene and replace it before showing the storyboard.
-4. Working from someone else's piece? Run `references/workflows/clone-study.md` first, privately.
+2. Write the storyboard as `shot_plan.json`, one entry per shot: `start`, `end`, `hero_as` (what the hero is in this shot), `action`, `place`, `framing`, `hero_size` (thinner side divided by the short side of the frame) and `cause` (what turns the last shot into this one). Name the sound it lands on in `action`. Concept rules: `references/reference-to-original.md`, section 3.
+3. Run `python scripts/kinearc_cli.py shots shot_plan.json` and change the plan until it passes. It rejects a hero that keeps one job, neighbouring shots with the same framing and job, a hero under 3% of the frame, and one size throughout. Change the idea, not the wording: the pictures are compared later.
+4. Name the weakest scene and replace it before showing the storyboard.
+5. Working from someone else's piece? Run `references/workflows/clone-study.md` first, privately.
 
 ## Gate 2: three finished stills
 They settle palette, scale and lettering. Steps are in `references/build-and-check.md`, section 1.
@@ -24,10 +25,11 @@ They settle palette, scale and lettering. Steps are in `references/build-and-che
 
 ## Build
 1. Every movement reads the same `hits.json`. The contact frame lands on the sound, so the jump starts earlier. Give weak hits a small visible answer, let the surroundings move with the music, and freeze or dim in silence.
-2. Animate in stretches of 7 to 9 seconds and show each one.
-3. For motion blur, render extra frames and average them (`references/kinearc-engine.md`).
-4. For a loop, begin and end at rest in the same pose.
-5. Effects come last. Write one event per visible contact, build them with `references/sound-effects.md`, then:
+2. Block the whole piece first with plain shapes, render it small and run `python scripts/kinearc_cli.py shots shot_plan.json --video animatic.mp4`. It fails when two neighbouring shots look the same, whatever the plan calls them. Look at `shots.png` too: weak shots show when they stand side by side.
+3. Animate in stretches of 7 to 9 seconds and show each one.
+4. For motion blur, render extra frames and average them (`references/kinearc-engine.md`).
+5. For a loop, begin and end at rest in the same pose.
+6. Effects come last. Write one event per visible contact, build them with `references/sound-effects.md`, then:
 
 ```bash
 python scripts/kinearc_cli.py sfx-balance --song song.wav --cues out/sfx/cues.json --out_dir out/mix --level medium
@@ -37,7 +39,7 @@ python scripts/kinearc_cli.py sfx-balance --song song.wav --cues out/sfx/cues.js
 Render with `references/build-and-check.md`. The checks for this workflow:
 
 ```bash
-python scripts/kinearc_cli.py check out/final.mp4 --manifest my-piece/design-manifest.json --hits out/song/hits.json --cues out/mix/cues_balanced.json --notes mine.json reference.json --loop
+python scripts/kinearc_cli.py check out/final.mp4 --manifest my-piece/design-manifest.json --shots my-piece/shot_plan.json --hits out/song/hits.json --cues out/mix/cues_balanced.json --notes mine.json reference.json --loop
 ```
 
 Leave out `--loop` for a piece that ends, and `--notes` when no reference song was studied.
