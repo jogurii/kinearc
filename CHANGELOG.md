@@ -25,6 +25,8 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+- `kinearc shots` now fails on hard cuts (more than one per ten seconds, unless the plan says `"cuts": "hard"`) and on plans with shots under 1.4 s on average. Added `assets/craft/kinearc-flow.js` and `references/flowing-transitions.md` for shot changes without cuts, and `assets/craft/kinearc-dots.js` for pictures that are rebuilt from the same dots.
+- Added `kinearc animatic`: renders several storyboards as grey-shape videos over one song, checks them and puts them side by side (`references/animatic.md`).
 - Added `assets/craft/kinearc-morph.js` with five beat-locked hero transformations, a guide in `references/hero-morphs.md` and a clip in `examples/hero-morphs/`.
 ### Renderer leaves no browser folders behind
 - The renderer waits for the browser to close, forces it after a few seconds, and removes its temporary folder until it stays gone. Before, a browser child that was still shutting down could write the folder back, which also made one Linux test fail now and then. If a folder cannot be removed, its path is printed.

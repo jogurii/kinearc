@@ -12,6 +12,8 @@ cause is what turns the previous shot into this one.
 
 With --video it also writes shots.png, one frame of every shot side by side. A plan can claim a change the picture does
 not show, so two neighbouring shots that look the same fail even when their descriptions differ.
+It also counts hard cuts: more than one per ten seconds fails, because the hero should travel into the next shot while the
+rest leaves and arrives around it. Put "cuts": "hard" next to "shots" when the owner wants a cut style.
 Passing means the known faults are absent. Whether the idea is good is for the owner.
 """
 
@@ -30,6 +32,10 @@ THIN = 0.03  # below this the hero reads as a line on a phone
 THIN_TIME = 0.2  # share of the piece that may have such a hero
 SAME_COLOUR = 15.0  # mean distance of 18x32 thumbnails in 8-bit Lab
 SAME_SHAPE = 0.35  # 1 - overlap of what stands out from the background
+
+MIN_MEAN_SHOT = 1.4  # seconds; below this movements are replaced before they settle
+CUT_STEP = 18.0  # mean change of 8-bit pixels between two frames
+CUTS_PER_10S = 1.0
 
 
 def _key(value: object) -> str:
@@ -75,6 +81,8 @@ def check_plan(shots: list[dict]) -> list[dict]:
 
     length = [float(s["end"]) - float(s["start"]) for s in shots]
     sizes = [float(s["hero_size"]) for s in shots]
+    if sum(length) >= 6 and sum(length) / len(shots) < MIN_MEAN_SHOT:
+        add("RUSHED", f"Shots last {sum(length) / len(shots):.1f} s on average. Drop the weakest ones so that movements can settle.")
     thin = [n for n, v in enumerate(sizes, 1) if v < THIN]
     if sum(length[n - 1] for n in thin) > THIN_TIME * sum(length):
         add("HERO_THIN", f"The hero is thinner than {THIN:.0%} of the frame in shots {thin}. Move closer or make it bigger.")
@@ -102,6 +110,25 @@ def read_shots(video: str, shots: list[dict]) -> list[list[np.ndarray]]:
         out.append(frames)
     cap.release()
     return out
+
+
+def hard_cuts(video: str) -> tuple[list[float], float]:
+    """Times where the picture is replaced within one frame, and the length of the video."""
+    cap = cv2.VideoCapture(video)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    steps, last = [], None
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        f = cv2.resize(f, (90, 160), interpolation=cv2.INTER_AREA).astype(np.int16)
+        if last is not None:
+            steps.append(float(np.abs(f - last).mean()))
+        last = f
+    cap.release()
+    d = np.array(steps)
+    cuts = [k + 1 for k in range(3, len(d) - 3) if d[k] > CUT_STEP and d[k] > 3 * max(*d[k - 3 : k], *d[k + 1 : k + 4])]
+    return [round(k / fps, 2) for k in cuts], (len(d) + 1) / fps
 
 
 def _features(f: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -143,17 +170,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--video", help="Animatic or render to compare with the plan")
     ap.add_argument("--out_dir", default=".kinearc_analysis")
     a = ap.parse_args(argv)
-    shots = json.loads(Path(a.shots).read_text(encoding="utf-8-sig"))["shots"]
+    plan = json.loads(Path(a.shots).read_text(encoding="utf-8-sig"))
+    shots = plan["shots"]
     issues = check_plan(shots)
     res = {"shots": len(shots), "pictures_compared": False}
     if a.video and not any(i["code"] == "MISSING" for i in issues):
         frames = read_shots(a.video, shots)
         for n in same_pictures(frames):
             issues.append({"code": "SAME_PICTURE", "message": f"Shots {n} and {n + 1} look the same on screen."})
+        cuts, seconds = hard_cuts(a.video)
+        if plan.get("cuts") != "hard" and len(cuts) > max(1.0, CUTS_PER_10S * seconds / 10):
+            issues.append({"code": "HARD_CUTS", "message": f"The picture is replaced within one frame at {', '.join(map(str, cuts))} s. Carry the hero across and let the rest leave and arrive (references/flowing-transitions.md)."})
         out = Path(a.out_dir)
         out.mkdir(parents=True, exist_ok=True)
         write_sheet(out / "shots.png", frames)
-        res.update(pictures_compared=True, sheet=str(out / "shots.png"))
+        res.update(pictures_compared=True, hard_cuts=cuts, sheet=str(out / "shots.png"))
     print(json.dumps({"passed": not issues, **res, "issues": issues}, indent=1, ensure_ascii=False))
     return 1 if issues else 0
 

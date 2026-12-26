@@ -5,7 +5,7 @@ Five transformations with code in `assets/craft/kinearc-morph.js`. Each has a ca
 | Function | What happens | Good for | Avoid when |
 | :--- | :--- | :--- | :--- |
 | `slotIn` | It falls into a gap that fits and completes the thing | Titles, names, logos | The gap is not visible for at least half a second before the hit |
-| `worldSwap` | It stays still, everything around it changes | Fast, repeated hits | The worlds share a background colour or outline, or a world lasts under 0.4 s |
+| `worldSwap` | It stays still, everything around it changes | Fast, repeated hits | The worlds share a background colour or outline, or a world lasts under 0.4 s. It is a hard cut; use `openFrom` (`references/flowing-transitions.md`) for a flowing piece |
 | `scaleReveal` | The camera pulls back and it was a small part of something big | Surprise, a change of place | The big object already shows at the start, or the hero ends below 3% of the frame |
 | `stretch` | It is pulled into another shape and keeps its area | Long notes, a mouth, a line, a road | The bar gets thinner than 3% of the frame |
 | `flood` | It grows until it is the background and a new hero enters | A new section, a colour change | It was used once already; a second time looks like a wipe |

@@ -13,10 +13,11 @@ python scripts/kinearc_cli.py manifest init my-piece --workflow music-led --styl
 2. Write the storyboard as `shot_plan.json`, one entry per shot: `start`, `end`, `hero_as` (what the hero is in this shot), `action`, `place`, `framing`, `hero_size` (thinner side divided by the short side of the frame) and `cause` (what turns the last shot into this one). Name the sound it lands on in `action`. Concept rules: `references/reference-to-original.md`, section 3.
 3. Run `python scripts/kinearc_cli.py shots shot_plan.json` and change the plan until it passes. It rejects a hero that keeps one job, neighbouring shots with the same framing and job, a hero under 3% of the frame, and one size throughout. Change the idea, not the wording: the pictures are compared later.
 4. Name the weakest scene and replace it before showing the storyboard.
-5. Working from someone else's piece? Run `references/workflows/clone-study.md` first, privately.
+5. When the concept is still open, do steps 1 to 4 for three different ideas and show them as animatics: `references/animatic.md`. The owner picks from moving pictures, not from text. They need a song or a click track, so settle a rough one first.
+6. Working from someone else's piece? Run `references/workflows/clone-study.md` first, privately.
 
 ## Gate 2: three finished stills
-They settle palette, scale and lettering. Steps are in `references/build-and-check.md`, section 1.
+They settle palette, scale and lettering. Do not animate before the owner has picked a look, even when the concept is already approved. Steps are in `references/build-and-check.md`, section 1.
 
 ## Gate 3: the song, before any animation
 1. Make it with the **Audio Ladder** (`references/song-from-reference.md`): render custom DAW-grade stems via VST3 (`Surge XT` + `pedalboard`) and audited dry one-shots with exact `hits.json` (section 3b), use pure-code `kinearc song` as CPU fallback, use `kinearc bgm ai`, or map a licensed track with `kinearc ear map song.wav`.
@@ -25,8 +26,8 @@ They settle palette, scale and lettering. Steps are in `references/build-and-che
 
 ## Build
 1. Every movement reads the same `hits.json`. The contact frame lands on the sound, so the jump starts earlier. Give weak hits a small visible answer, let the surroundings move with the music, and freeze or dim in silence.
-2. Block the whole piece first with plain shapes, render it small and run `python scripts/kinearc_cli.py shots shot_plan.json --video animatic.mp4`. It fails when two neighbouring shots look the same, whatever the plan calls them. Look at `shots.png` too: weak shots show when they stand side by side.
-3. Animate in stretches of 7 to 9 seconds and show each one.
+2. Block the whole piece first with plain shapes (the chosen animatic is a start), render it small and run `python scripts/kinearc_cli.py shots shot_plan.json --video animatic.mp4`. It fails when two neighbouring shots look the same, whatever the plan calls them. Look at `shots.png` too: weak shots show when they stand side by side.
+3. Write the hero's poses for the whole piece as one list and move between shots with `references/flowing-transitions.md`, without hard cuts. Animate in stretches of 7 to 9 seconds and show each one.
 4. For motion blur, render extra frames and average them (`references/kinearc-engine.md`).
 5. For a loop, begin and end at rest in the same pose.
 6. Effects come last. Write one event per visible contact, build them with `references/sound-effects.md`, then:

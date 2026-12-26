@@ -92,6 +92,8 @@ Load only the guide for the current step:
 | Shorts, Optional Local AI, Voice Engines, AI Music & Auto-Dub | `references/shorts-pipeline.md` |
 | 1:1 Video-to-Code CV Motion Cloning (`extract` / `track` / `verify`) | `references/video-cloning.md` |
 | Original Piece from a Reference: Concept, Beat Mapping, Final Checks (`micro-audit` / `beat-sync`) | `references/reference-to-original.md` |
+| Three Concepts as Rough Moving Versions (`kinearc animatic`) | `references/animatic.md` |
+| Shot Changes Without Cuts (`assets/craft/kinearc-flow.js`, `kinearc-dots.js`) | `references/flowing-transitions.md` |
 | One Hero Changing Into Other Things on the Beat (`assets/craft/kinearc-morph.js`) | `references/hero-morphs.md` |
 | Original Song from a Reference, Code-Made Music, Effects over Music (`ear` / `song` / `sfx-balance`) | `references/song-from-reference.md` |
 | Audio Mixing, Sidechain Ducking & Screen Footage | `references/audio-and-footage.md` |

@@ -80,7 +80,7 @@ def video(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def test_a_claimed_change_that_is_not_on_screen_fails(video: Path, tmp_path: Path, capsys):
     plan = tmp_path / "shots.json"
-    plan.write_text(json.dumps({"shots": GOOD}), encoding="utf-8")
+    plan.write_text(json.dumps({"shots": GOOD, "cuts": "hard"}), encoding="utf-8")
     assert kinearc_cli.main(["shots", str(plan)]) == 0
     assert json.loads(capsys.readouterr().out)["pictures_compared"] is False
     assert kinearc_cli.main(["shots", str(plan), "--video", str(video), "--out_dir", str(tmp_path)]) == 1
@@ -91,10 +91,26 @@ def test_a_claimed_change_that_is_not_on_screen_fails(video: Path, tmp_path: Pat
 
 def test_the_final_check_uses_the_storyboard(video: Path, tmp_path: Path):
     plan = tmp_path / "shots.json"
-    plan.write_text(json.dumps({"shots": GOOD}), encoding="utf-8")
+    plan.write_text(json.dumps({"shots": GOOD, "cuts": "hard"}), encoding="utf-8")
     base = [str(video), "--workflow", "music-led", "--out_dir", str(tmp_path)]
     project_check.main(base)
     assert "storyboard" in json.loads((tmp_path / "check.json").read_text(encoding="utf-8"))["not_checked"]
     assert project_check.main([*base, "--shots", str(plan)]) == 1
     got = json.loads((tmp_path / "check.json").read_text(encoding="utf-8"))["checks"]["storyboard"]
     assert got["passed"] is False and "look the same" in got["problems"][0]
+
+
+def test_a_rushed_plan_is_refused():
+    assert "RUSHED" in codes([{**GOOD[n % 4], "hero_as": f"thing {n}", "start": n * 1.2, "end": (n + 1) * 1.2} for n in range(6)])
+    assert "RUSHED" not in codes([{**GOOD[n % 4], "hero_as": f"thing {n}", "start": n * 2, "end": (n + 1) * 2} for n in range(4)])
+
+
+def test_hard_cuts_fail_and_a_moving_change_does_not(video: Path, tmp_path: Path, capsys):
+    plan = tmp_path / "shots.json"
+    plan.write_text(json.dumps({"shots": GOOD}), encoding="utf-8")
+    kinearc_cli.main(["shots", str(plan), "--video", str(video), "--out_dir", str(tmp_path)])
+    res = json.loads(capsys.readouterr().out)
+    assert res["hard_cuts"] == [1.0, 3.0] and "HARD_CUTS" in {i["code"] for i in res["issues"]}
+    wipe = tmp_path / "wipe.mp4"
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=white:s=216x384:r=30:d=2", "-f", "lavfi", "-i", "color=black:s=216x384:r=30:d=2", "-filter_complex", "xfade=transition=wipeleft:duration=0.5:offset=1", "-pix_fmt", "yuv420p", str(wipe)], check=True)
+    assert shot_check.hard_cuts(str(wipe))[0] == []

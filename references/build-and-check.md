@@ -11,7 +11,7 @@ The workflow guide decides the order. This guide holds the steps every workflow 
 - Show them on a board (`kinearc board build spec.json --out out/gate2-board.html`) and lock the picks with `kinearc manifest lock`.
 
 ## 2. Scenes
-- Write deterministic `window.kinearc.seek(t)` scenes. Helpers in `assets/craft/`: `kinearc-morph.js` (one hero turning into something else on a beat, `references/hero-morphs.md`), `kinearc-stage-dom.js` (HTML, CSS and SVG typography), `kinearc-camera.js` (Three.js shot presets, guards against floor, shadow and z-fighting flicker), `kinearc-puppet.js` (four-state lip sync from the voice envelope, blinks, emotion beats, sprites chosen by speed), `kinearc-explainer2d.js`, `kinearc-gl3d.js`, `kinearc-glb3d.js`.
+- Write deterministic `window.kinearc.seek(t)` scenes. Helpers in `assets/craft/`: `kinearc-flow.js` and `kinearc-dots.js` (shot changes without cuts, `references/flowing-transitions.md`), `kinearc-morph.js` (one hero turning into something else on a beat, `references/hero-morphs.md`), `kinearc-stage-dom.js` (HTML, CSS and SVG typography), `kinearc-camera.js` (Three.js shot presets, guards against floor, shadow and z-fighting flicker), `kinearc-puppet.js` (four-state lip sync from the voice envelope, blinks, emotion beats, sprites chosen by speed), `kinearc-explainer2d.js`, `kinearc-gl3d.js`, `kinearc-glb3d.js`.
 - Keep master scenes at the project root with `./` asset paths, so `stills` and `render` use the same HTTP root.
 - `await Promise.all([document.fonts.load(...)])` before `document.fonts.ready`, or Canvas text falls back to a system serif.
 - Scenes in `<script type="module">` with top-level `await` declare `window.ready = new Promise(...)` in a plain `<script>` first (`references/kinearc-engine.md`).
@@ -38,7 +38,7 @@ The workflow guide decides the order. This guide holds the steps every workflow 
 | `pacing` | `--timeline` | the timeline breaks the pacing limits |
 | `speech` | `--script` | scripted words cannot be heard in the mix |
 | `effects` | `--cues` | a take repeats, a file is silent, clipped or cut off, too many effects pile up, or the music covers an effect (needs `cues_balanced.json` from `sfx-balance`) |
-| `storyboard` | `--shots` | the plan repeats a framing or keeps one job for the hero, the hero is too thin, or two neighbouring shots look the same on screen |
+| `storyboard` | `--shots` | the plan repeats a framing or keeps one job for the hero, the hero is too thin, two neighbouring shots look the same on screen, shots are shorter than 1.4 s on average, or there is more than one hard cut per ten seconds |
 | `beats` | `--hits` | the picture ignores strong hits; with `--loop`, the seam jumps |
 | `song_overlap` | `--notes` | the notes are too close to the reference song |
 | `clone` | `--reference` | small differences are left |
