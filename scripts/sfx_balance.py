@@ -4,8 +4,11 @@ sfx_balance.py - Set every sound effect against the music that plays under it, t
 
     kinearc sfx-balance --song song.wav --cues cues.json --out_dir out/mix [--level soft|medium|strong] [--voice vo.wav]
 
-For each cue it finds the band where the effect is clearest and sets the volume so the effect stands a fixed
-number of dB above the song there. Give the few hits that carry the picture "main": true.
+For each cue it finds the band where the effect is clearest and how loud it must be to stand above the song there.
+All takes of one sound then share one level, moved at most 3 dB per cue, so a sound never jumps between hits. Cues with
+the same "sound" belong together; without it, knock_1.wav and knock_2.wav do. Give the few hits that carry the picture
+"main": true: they are set 5 dB above the loudest other effect.
+"clearance_db" and "covered" in cues_balanced.json are measured against the song as it is in the finished mix.
 Writes cues_balanced.json, effects.wav and mix.wav. By default it carves only the 280-3500 Hz mid band of the song
 while effects sound (leaving <280 Hz bass and kick untouched at 0 dB ducking); pass --fullband for whole-mix ducking.
 With --voice the levels follow the speech: 7 to 18 dB under it, by --level and "main". Use cues_balanced.json with `kinearc audio mix`
@@ -18,6 +21,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import sys
 
 import numpy as np
@@ -28,6 +32,10 @@ from song_forge import limit
 # target dB above the song (normal, main), saturation, effects gain, song trim dB, song dip dB
 LEVELS = {"soft": (8, 13, 0.0, 0.8, 0.0, -1.5), "medium": (16, 21, 1.4, 0.69, -1.0, -3.5), "strong": (16, 21, 2.2, 0.8, -1.5, -3.5)}
 UNDER_VOICE = {"soft": (18, 14), "medium": (14, 10), "strong": (11, 7)}  # dB below speech: normal, main
+STEADY = 3.0  # one sound moves at most this many dB around its usual level
+MAIN_LEAD = 5.0
+CEILING = -4.5
+CLEAR = {False: 0.0, True: 6.0}  # dB above the song in the clearest band: normal, main
 SIZE = 4096
 EDGES = np.geomspace(100, 14000, 20)
 _WIN = np.hanning(SIZE)
@@ -55,6 +63,23 @@ def loud_50ms(y: np.ndarray) -> np.ndarray:
     return db(np.convolve(y * y, np.ones(2400) / 2400, "same"))
 
 
+def steady_levels(cues: list[dict], needed: list[float]) -> list[float]:
+    """One level per sound with small moves around it, and main hits above every other effect."""
+    groups: dict[str, list[int]] = {}
+    for i, c in enumerate(cues):
+        name = c.get("sound") or re.sub(r"[_-]?\d+$", "", Path(c["file"]).stem)
+        groups.setdefault(f"{name}|{bool(c.get('main'))}", []).append(i)
+    levels = [0.0] * len(cues)
+    for idx in groups.values():
+        usual = float(np.median([needed[i] for i in idx]))
+        top = CEILING - (0 if cues[idx[0]].get("main") else MAIN_LEAD)
+        for i in idx:
+            move = float(np.clip(0.3 * (needed[i] - usual), -STEADY, STEADY))
+            levels[i] = float(np.clip(min(usual, top) + move, -46, top))
+    others = [v for v, c in zip(levels, cues) if not c.get("main")]
+    return [max(v, max(others) + MAIN_LEAD) if c.get("main") and others else v for v, c in zip(levels, cues)]
+
+
 def _split_3band(x: np.ndarray, sr: int = SR, low_hz: float = 280.0, high_hz: float = 3500.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Zero-phase 3-band split with smooth raised-cosine crossovers (low + mid + high == x)."""
     n = len(x)
@@ -79,7 +104,8 @@ def balance(song: np.ndarray, cues: list[dict], base: Path, level: str, voice: n
     normal, main_, drive, gain, trim, dip = LEVELS[level]
     n = len(song)
     bus = np.zeros((n, 2))
-    out, cache = [], {}
+    placed, cache = [], {}
+    bus_loss = min(0.0, float(20 * np.log10(gain * (drive / np.tanh(drive) if drive else 1.0))))
     speech = loud_50ms(voice.mean(1)) if voice is not None else None
     usual = float(np.percentile(speech[speech > speech.max() - 30], 90)) if speech is not None else 0.0
     for c in cues:
@@ -95,21 +121,27 @@ def balance(song: np.ndarray, cues: list[dict], base: Path, level: str, voice: n
             cache[name] = x / peak, peak
         x, peak = cache[name]
         want = main_ if c.get("main") else normal
-        vol = float(np.clip(want - clearance(song, at, x), -46, -4.5))
+        vol = want - clearance(song, at, x) - bus_loss
         if speech is not None:
             i = int(at * SR)
             now = float(speech[i : i + max(len(x), 2400)].max())
             spoken = now > usual - 20
             ref = float(np.clip(now, usual - 6, usual)) if spoken else usual
             loudest = float(loud_50ms(np.pad(x.mean(1), (0, 2400))).max())
-            vol = min(ref - UNDER_VOICE[level][bool(c.get("main"))] - loudest, -4.5)
+            vol = min(ref - UNDER_VOICE[level][bool(c.get("main"))] - loudest, CEILING)
             c = {**c, "under_voice": spoken}
-        out.append({**c, "file": Path(os.path.abspath(name if Path(name).is_absolute() else base / name)).as_posix(), "volume": round(10 ** (vol / 20) / peak, 4), "clearance_db": round(clearance(song, at, x * 10 ** (vol / 20)), 1)})
+        placed.append((c, at, x, peak, vol))
+    levels = [p[4] for p in placed] if speech is not None else steady_levels(cues, [p[4] for p in placed])
+    for (c, at, x, _, _), vol in zip(placed, levels):
         a = (float(c.get("pan", 0)) + 1) * np.pi / 4
         i = int(round(at * SR))
         k = min(len(x), n - i)
         bus[i : i + k] += x[:k] * 10 ** (vol / 20) * np.sqrt(2) * np.array([np.cos(a), np.sin(a)])
-    bus = (np.tanh(bus * drive) / np.tanh(drive) if drive else bus) * gain
+
+    def saturate(y: np.ndarray) -> np.ndarray:
+        return (np.tanh(y * drive) / np.tanh(drive) if drive else y) * gain
+
+    bus = saturate(bus)
     if room:
         from audio_mix import MIX_SAMPLE_RATE, _convolve_room_bus
 
@@ -127,6 +159,13 @@ def balance(song: np.ndarray, cues: list[dict], base: Path, level: str, voice: n
         under = low * g_low + mid * g_mid + high * g_high
     else:
         under = song * 10 ** ((trim + dip * act) / 20)[:, None]
+    out = []
+    for (c, at, x, peak, _), vol in zip(placed, levels):
+        clear = clearance(under, at, saturate(x * 10 ** (vol / 20)))
+        name = c["file"]
+        file = Path(os.path.abspath(name if Path(name).is_absolute() else base / name)).as_posix()
+        limit_db = CLEAR[bool(c.get("main")) and speech is None]
+        out.append({**c, "file": file, "volume": round(10 ** (vol / 20) / peak, 4), "clearance_db": round(clear, 1), "covered": bool(clear < limit_db)})
     return out, bus, under
 
 
@@ -167,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
     (out / "cues_balanced.json").write_text(json.dumps(done, indent=1), encoding="utf-8")
     save(out / "effects.wav", limit(fx, 0.95))
     save(out / "mix.wav", mix)
-    quiet = [f"{c['file']}@{c['time']}" for c in done if c["clearance_db"] < 6]
+    quiet = [f"{c['file']}@{c['time']}" for c in done if c["covered"]]
     per = [round(float(db((under[s * SR : (s + 1) * SR] ** 2).mean()) - db((fx[s * SR : (s + 1) * SR] ** 2).mean() + 1e-9))) for s in range(len(song) // SR)]
     print(json.dumps({"level": a.level, "carve_mode": "fullband" if a.fullband else "3-band", "cues": len(done), "effects_lufs": loudness(out / "effects.wav"), "mix_lufs": loudness(out / "mix.wav"), "peak_db": round(float(20 * np.log10(np.abs(mix).max())), 1), "song_minus_effects_db_per_second": per, "still_covered": quiet}))
     return 0

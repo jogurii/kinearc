@@ -37,7 +37,7 @@ The workflow guide decides the order. This guide holds the steps every workflow 
 | `file` | the video | size or frame rate differs from the manifest, loudness is more than 1.5 LU from the target, true peak is above -1 dB, sound is missing |
 | `pacing` | `--timeline` | the timeline breaks the pacing limits |
 | `speech` | `--script` | scripted words cannot be heard in the mix |
-| `effects` | `--cues` | a take repeats, a file is silent, clipped or cut off, too many effects pile up |
+| `effects` | `--cues` | a take repeats, a file is silent, clipped or cut off, too many effects pile up, or the music covers an effect (needs `cues_balanced.json` from `sfx-balance`) |
 | `beats` | `--hits` | the picture ignores strong hits; with `--loop`, the seam jumps |
 | `song_overlap` | `--notes` | the notes are too close to the reference song |
 | `clone` | `--reference` | small differences are left |

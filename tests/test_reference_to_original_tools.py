@@ -212,6 +212,56 @@ def test_sfx_balance_lifts_covered_sounds(song, tmp_path):
         sfx_balance.balance(ear.load(song[0] / "song.wav"), [{"file": "tick.wav", "time": 99}], tmp_path, "soft")
 
 
+def _loud_then_quiet_song() -> np.ndarray:
+    """Four seconds of dense noise, the 2nd and 4th 30 dB quieter."""
+    x = np.random.default_rng(3).normal(0, 0.12, (ear.SR * 4, 1)) * np.ones((1, 2))
+    x[ear.SR : ear.SR * 2] *= 10 ** (-30 / 20)
+    x[ear.SR * 3 :] *= 10 ** (-30 / 20)
+    return x
+
+
+def _knock(path: Path, hz: float = 1500) -> None:
+    t = np.arange(4800) / ear.SR
+    ear.save(path, 0.5 * np.sin(2 * np.pi * hz * t) * np.exp(-t / 0.02))
+
+
+def test_sfx_balance_keeps_one_sound_at_a_steady_level(tmp_path):
+    for take in (1, 2, 3, 4):
+        _knock(tmp_path / f"knock_{take}.wav", 1400 + 40 * take)
+    cues = [{"file": f"knock_{i + 1}.wav", "time": i + 0.4, "sound": "knock"} for i in range(4)]
+    unnamed = [{k: v for k, v in c.items() if k != "sound"} for c in cues]
+    for given in (cues, unnamed):
+        done, _, _ = sfx_balance.balance(_loud_then_quiet_song(), given, tmp_path, "medium")
+        db = [20 * np.log10(c["volume"]) for c in done]
+        assert max(db) - min(db) <= 6.1
+        assert db[0] > db[1], "a louder passage still asks for a little more"
+
+
+def test_sfx_balance_main_hit_stands_above_the_other_effects(tmp_path):
+    _knock(tmp_path / "knock.wav")
+    _knock(tmp_path / "slam.wav", 900)
+    cues = [{"file": "knock.wav", "time": 0.2}, {"file": "knock.wav", "time": 0.5}, {"file": "slam.wav", "time": 0.8, "main": True}]
+    for level in ("soft", "medium", "strong"):
+        done, _, _ = sfx_balance.balance(_loud_then_quiet_song(), cues, tmp_path, level)
+        db = [20 * np.log10(c["volume"]) for c in done]
+        assert db[2] - max(db[:2]) >= 4.9
+
+
+def test_sfx_balance_measures_cover_in_the_finished_mix(tmp_path):
+    t = np.arange(ear.SR * 2) / ear.SR
+    song = 0.2 * np.sin(2 * np.pi * 1500 * t)[:, None] * np.ones((1, 2))
+    _knock(tmp_path / "knock.wav")
+    cues = [{"file": "knock.wav", "time": 0.5}]
+    got = {}
+    for level in ("medium", "strong"):
+        done, _, under = sfx_balance.balance(song, cues, tmp_path, level)
+        got[level] = done[0]["clearance_db"]
+    assert got["strong"] > got["medium"] + 0.5
+    loud = 0.9 * np.sin(2 * np.pi * 1500 * t)[:, None] * np.ones((1, 2))
+    assert sfx_balance.balance(loud, cues, tmp_path, "soft")[0][0]["covered"] is True
+    assert sfx_balance.balance(song * 0.05, cues, tmp_path, "soft")[0][0]["covered"] is False
+
+
 def test_sfx_balance_3band_carving_preserves_sub_bass(tmp_path):
     n = ear.SR * 2
     t = np.arange(n) / ear.SR

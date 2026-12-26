@@ -98,7 +98,7 @@ def speech_check(a: argparse.Namespace) -> dict:
 
 def sfx_check(a: argparse.Namespace) -> dict:
     r = parse(run(["sfx", "check", a.cues])[1])
-    return {"passed": r["passed"], "problems": [f"{i['file']} {i['message']}".strip() for i in r["issues"]], "from_recordings": f"{r['from_recordings']} of {r['files']} files"}
+    return {"passed": r["passed"], "problems": [f"{i['file']} {i['message']}".strip() for i in r["issues"]], "source_known": f"{r['source_known']} of {r['files']} files", "balance_measured": r["balance_measured"]}
 
 
 def overlap_check(a: argparse.Namespace) -> dict:
@@ -174,6 +174,8 @@ def main(argv: list[str] | None = None) -> int:
     for k in heavy:
         results[k] = safe(k)
     res = {"workflow": a.workflow, "passed": all(r["passed"] for r in results.values()), "checks": results, "not_checked": {k: f"needs {needs[k]}" for k in wanted if k not in results}}
+    if "balance_measured" in results.get("effects", {}) and not results["effects"]["balance_measured"]:
+        res["not_checked"]["effects_balance"] = "needs cues_balanced.json from sfx-balance as --cues"
     out.mkdir(parents=True, exist_ok=True)
     (out / "check.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(res, indent=1, ensure_ascii=False))

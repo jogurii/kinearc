@@ -25,6 +25,12 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+### Steadier effects over music
+- `sfx-balance` gives all cues of one sound a shared level (at most 3 dB of movement) and keeps `main` hits at least 5 dB above the other effects. Before, each cue was set alone, so the same sound could jump by more than 20 dB and main hits stopped at the same ceiling as small ones. Existing mixes will sound different when rebuilt.
+- `clearance_db` and `still_covered` are measured against the carved song in the finished mix, so they now react to `--level`. Cues carry `covered`.
+- `sfx check` and `kinearc check` fail when the music covers an effect, and say so when they were given cues without a measured balance.
+- `from_recordings` in the check output is now `source_known`: it only says that `bank.json` names a source.
+
 ### Neutral names
 - Themes and comments describe the look instead of naming a creator or channel. The overlay themes are now `ink-editorial`, `ink-gallery` and `editorial-highlight`; timelines saved with the earlier names render the same picture. A test keeps such names out.
 

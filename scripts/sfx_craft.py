@@ -197,12 +197,15 @@ def check(cues: list[dict[str, Any]], base: Path) -> dict[str, Any]:
             issues.append({"code": flag.upper(), "file": f, "message": f"File is {flag.replace('_', ' ')}."})
         if len(x) > 400 and np.abs(x[-40:]).max() > 0.05 * np.abs(x).max():
             issues.append({"code": "CUT_OFF", "file": f, "message": "The end is cut off and may click. Add a fade."})
+    for c in cues:
+        if c.get("covered"):
+            issues.append({"code": "COVERED", "file": str(c["file"]), "message": f"The music covers this effect at {float(c['time']):g} s ({c['clearance_db']:g} dB). Move it, choose a brighter layer or remove it."})
     times = np.array([float(c["time"]) for c in cues])
     busy = max(int(((times >= t) & (times < t + 1)).sum()) for t in times)
     if busy > 12:
         issues.append({"code": "CROWDED", "file": "", "message": f"{busy} effects start within one second. Drop the ones nobody would miss."})
     unknown = sorted(f for f in last if base / f not in recorded)
-    return {"passed": not issues, "cues": len(cues), "files": len(last), "from_recordings": len(last) - len(unknown), "source_not_recorded_in_bank": unknown[:20], "issues": issues}
+    return {"passed": not issues, "cues": len(cues), "files": len(last), "balance_measured": all("covered" in c for c in cues), "source_known": len(last) - len(unknown), "source_not_recorded_in_bank": unknown[:20], "issues": issues}
 
 
 def run_build(args: Any) -> dict[str, Any]:

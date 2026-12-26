@@ -109,8 +109,20 @@ def test_sfx_check_reports_repeats_and_cut_off_files(tmp_path: Path) -> None:
     suite.write_wav_mono(tmp_path / "a.wav", 0.5 * np.sin(np.arange(SR // 5) * 0.21 + 0.4))
     res = sfx_craft.check([{"file": "a.wav", "time": 0.0}, {"file": "a.wav", "time": 0.2}], tmp_path)
     assert {i["code"] for i in res["issues"]} == {"SAME_TAKE_REPEATED", "CUT_OFF"}
-    assert res["from_recordings"] == 0
+    assert res["source_known"] == 0
     assert [i["code"] for i in sfx_craft.check([{"file": "gone.wav", "time": 0.0}], tmp_path)["issues"]] == ["MISSING"]
+
+
+def test_check_fails_when_the_music_covers_an_effect(tmp_path: Path) -> None:
+    x = 0.4 * np.sin(np.arange(9600) / 10) * np.hanning(9600)
+    suite.write_wav_mono(tmp_path / "a.wav", x)
+    cue = {"file": "a.wav", "time": 1.0}
+    raw = sfx_craft.check([cue], tmp_path)
+    assert raw["passed"] and raw["balance_measured"] is False
+    clear = sfx_craft.check([{**cue, "clearance_db": 9.0, "covered": False}], tmp_path)
+    assert clear["passed"] and clear["balance_measured"] is True
+    hidden = sfx_craft.check([{**cue, "clearance_db": -3.0, "covered": True}], tmp_path)
+    assert not hidden["passed"] and [i["code"] for i in hidden["issues"]] == ["COVERED"]
 
 
 def test_effects_stay_under_speech(tmp_path: Path) -> None:

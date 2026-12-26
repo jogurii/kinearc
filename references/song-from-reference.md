@@ -100,7 +100,7 @@ Write cues from the same hit times as the animation, tuned to the active chord p
 python scripts/kinearc_cli.py sfx-balance --song out/song/song.wav --cues cues.json --out_dir out/mix --level medium
 ```
 
-Each effect is raised until it stands clear of the song in its own best band, while `sfx-balance` carves only the `280-3500 Hz` mid band (keeping `<280 Hz` kick and bass untouched). Mark the hits that carry the picture with `"main": true`.
+Each sound gets one steady level that stands clear of the song in its own best band, while `sfx-balance` carves only the `280-3500 Hz` mid band (keeping `<280 Hz` kick and bass untouched). Mark the hits that carry the picture with `"main": true`.
 
 - `soft` is easy to miss on a phone; `medium` is the default starting point for music-led pieces; `strong` puts effects level with the song.
 - A low thump hides under the kick however loud it is. Add a short bright attack layer to it.

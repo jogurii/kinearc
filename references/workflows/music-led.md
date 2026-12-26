@@ -37,7 +37,7 @@ python scripts/kinearc_cli.py sfx-balance --song song.wav --cues out/sfx/cues.js
 Render with `references/build-and-check.md`. The checks for this workflow:
 
 ```bash
-python scripts/kinearc_cli.py check out/final.mp4 --manifest my-piece/design-manifest.json --hits out/song/hits.json --cues out/sfx/cues.json --notes mine.json reference.json --loop
+python scripts/kinearc_cli.py check out/final.mp4 --manifest my-piece/design-manifest.json --hits out/song/hits.json --cues out/mix/cues_balanced.json --notes mine.json reference.json --loop
 ```
 
 Leave out `--loop` for a piece that ends, and `--notes` when no reference song was studied.
