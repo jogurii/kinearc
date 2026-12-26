@@ -1,0 +1,75 @@
+{
+ "hero": "an orange ball",
+ "shots": [
+  {
+   "start": 0,
+   "end": 2,
+   "hero_as": "the dot of the i",
+   "action": "falls into the word pagi and completes it",
+   "place": "pale blue page",
+   "framing": "word across the frame",
+   "hero_size": 0.09,
+   "cause": "opening"
+  },
+  {
+   "start": 2,
+   "end": 2.75,
+   "hero_as": "the morning sun",
+   "action": "rays shoot out of it",
+   "place": "sky over hills",
+   "framing": "close, centred",
+   "hero_size": 0.24,
+   "cause": "the camera pushed in until the dot filled the middle"
+  },
+  {
+   "start": 2.75,
+   "end": 3.5,
+   "hero_as": "an egg yolk",
+   "action": "shakes with the pan",
+   "place": "frying pan from above",
+   "framing": "close, centred",
+   "hero_size": 0.24,
+   "cause": "the world changes on the hit, the ball stays"
+  },
+  {
+   "start": 3.5,
+   "end": 4.75,
+   "hero_as": "the amber lamp",
+   "action": "is pulled wide while its box falls away",
+   "place": "traffic light at dusk",
+   "framing": "close, centred",
+   "hero_size": 0.24,
+   "cause": "the world changes on the hit, the ball stays"
+  },
+  {
+   "start": 4.75,
+   "end": 5.75,
+   "hero_as": "a mouth",
+   "action": "starts to smile when both eyes are open",
+   "place": "cream face",
+   "framing": "face fills the frame",
+   "hero_size": 0.09,
+   "cause": "the ball was stretched into a bar"
+  },
+  {
+   "start": 5.75,
+   "end": 8.3,
+   "hero_as": "the bumper of a bus",
+   "action": "stays a smile while the city appears, then bursts",
+   "place": "city at night",
+   "framing": "wide",
+   "hero_size": 0.035,
+   "cause": "the camera pulls back from the face"
+  },
+  {
+   "start": 8.3,
+   "end": 10,
+   "hero_as": "the background",
+   "action": "a dark ball falls and completes the word lagi",
+   "place": "orange page",
+   "framing": "word across the frame",
+   "hero_size": 1,
+   "cause": "the ball burst and covered everything"
+  }
+ ]
+}

@@ -66,4 +66,4 @@ Generic AI promo copy (`PURE MATH`, `REAL LIGHT`, `REAL PHYSICS`, `NEXT-GEN ENGI
 
 ## 5. One Hero Through the Whole Piece
 
-For music-led pieces without narration, a single object can connect every shot. Give it a job in each one, change its size often, and start each shot where the last one left it. Everything it touches should react. Method, checks and mistakes to avoid: `references/reference-to-original.md`.
+For music-led pieces without narration, a single object can connect every shot. Give it a job in each one, change its size often, and start each shot where the last one left it. Everything it touches should react. Five ready transformations: `references/hero-morphs.md`. Method, checks and mistakes to avoid: `references/reference-to-original.md`.

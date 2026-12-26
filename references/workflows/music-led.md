@@ -9,7 +9,7 @@ python scripts/kinearc_cli.py manifest init my-piece --workflow music-led --styl
 ```
 
 ## Gate 1: concept
-1. Choose the story pattern. The one tested here is **one hero object that links every shot**: it changes size and job, and it leaves each shot where it enters the next.
+1. Choose the story pattern. The one tested here is **one hero object that links every shot**: it changes size and job, and it leaves each shot where it enters the next. Ready transformations and when to use them: `references/hero-morphs.md`.
 2. Write the storyboard as `shot_plan.json`, one entry per shot: `start`, `end`, `hero_as` (what the hero is in this shot), `action`, `place`, `framing`, `hero_size` (thinner side divided by the short side of the frame) and `cause` (what turns the last shot into this one). Name the sound it lands on in `action`. Concept rules: `references/reference-to-original.md`, section 3.
 3. Run `python scripts/kinearc_cli.py shots shot_plan.json` and change the plan until it passes. It rejects a hero that keeps one job, neighbouring shots with the same framing and job, a hero under 3% of the frame, and one size throughout. Change the idea, not the wording: the pictures are compared later.
 4. Name the weakest scene and replace it before showing the storyboard.

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<style>
+@font-face{font-family:"Space Grotesk";font-weight:700;src:url(fonts/SpaceGrotesk-Bold.woff2)}
+html,body{margin:0;background:#222}canvas{display:block;width:1080px;height:1920px}
+</style>
+<canvas id="c"></canvas>
+<script>window.ready = new Promise((r) => { window.__resolveReady = r; });</script>
+<script type="module">
+import { slotIn, worldSwap, scaleReveal, applyCamera, stretch, drawBar, flood, motionBlur, wobble, easeOut, easeInOut, clamp01, lerp } from "./scenes/kinearc-morph.js";
+
+const W = 1080, H = 1920, END = 10;
+const SCALE = Number(new URLSearchParams(location.search).get("scale")) || 1;
+const canvas = document.getElementById("c");
+canvas.width = W * SCALE; canvas.height = H * SCALE;
+const layer = new OffscreenCanvas(canvas.width, canvas.height);
+const HERO = "#F2641A", INK = "#14213D", SKY = "#BFE0EE", CREAM = "#F6E7CF", TEAL = "#1F8A7D", DUSK = "#4A4677", NIGHT = "#182445";
+const R = 130, C = [540, 900], FACE = [540, 1250], BUS = [540, 1330], BUS_ZOOM = 0.34;
+const HITS = { word: 1, worlds: [2, 2.75, 3.5], bar: 4.75, eyes: [5, 5.25], bus: 6.75, flood: 8, last: 9 };
+
+const disc = (g, x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, Math.PI * 2); g.fill(); };
+const box = (g, x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+const ground = (g, c) => { g.fillStyle = c; g.fillRect(-20, -20, W + 40, H + 40); };
+
+let first, second;
+function measure(text) {
+  const g = canvas.getContext("2d"), size = 450;
+  g.font = `700 ${size}px "Space Grotesk"`;
+  const wide = g.measureText(text).width, last = g.measureText("ı").width, x = (W - wide - last) / 2;
+  const top = g.measureText("ı").actualBoundingBoxAscent;
+  return { text, size, x, i: x + wide, base: 1060, dot: [x + wide + last / 2, 1060 - top - 78, 50] };
+}
+
+const climb = (t, n) => 900 * (1 - easeOut((t + 0.06 - n * 0.125) / 0.24));
+
+function drawWord(g, word, ink, ball, ballInk, t, hit) {
+  const press = t > hit ? 0.09 * wobble(t - hit + 1 / 24, 3.6, 7) : 0;
+  g.fillStyle = ink; g.textBaseline = "alphabetic";
+  g.font = `700 ${word.size}px "Space Grotesk"`;
+  let x = word.x;
+  [...word.text].forEach((ch, n) => {
+    const w = g.measureText(ch).width, since = t - hit - (2 - n) * 0.035;
+    const hop = since > 0 ? -70 * wobble(since, 1.6, 6) : 0;
+    g.fillText(ch, x - ball.push * (n + 1) * 0.8, word.base + Math.min(0, hop) + climb(t, n));
+    x += w;
+  });
+  g.save(); g.translate(word.i, word.base + climb(t, 3)); g.scale(1 + press * 0.5, 1 - press); g.fillText("ı", 0, 0); g.restore();
+  disc(g, ball.x, ball.y, ball.rx, ball.ry, ballInk);
+}
+
+function morning(g, t) {
+  ground(g, SKY);
+  const [dx, dy, dr] = first.dot;
+  const ball = slotIn(t, { hit: HITS.word, from: [dx - 250, -160, dr * 1.5], slot: first.dot });
+  g.save();
+  applyCamera(g, scaleReveal(t, { start: 1.45, hit: HITS.worlds[0], focus: [dx, dy], pin: [dx, dy], rest: C, zoomFrom: 1, zoomTo: R / dr }));
+  drawWord(g, first, INK, ball, HERO, t, HITS.word);
+  g.restore();
+}
+
+const worlds = [
+  (g, w) => {
+    ground(g, SKY);
+    g.save(); g.translate(...C); g.rotate(w.since * 0.5);
+    for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); box(g, -15, -(205 + 150 * w.enter), 30, 20 + 150 * w.enter, 15, HERO); }
+    g.restore();
+    disc(g, 180, H + 500 - 170 * w.enter, 900, 800, TEAL);
+    disc(g, 980, H + 560 - 130 * w.enter, 760, 760, "#12655F");
+  },
+  (g, w) => {
+    ground(g, TEAL);
+    const s = lerp(1.22, 1, w.enter), shake = 14 * wobble(w.since, 5, 7);
+    g.save(); g.translate(C[0] + shake, C[1]); g.scale(s, s);
+    g.save(); g.rotate(0.5); box(g, -58, 380, 116, 900, 58, INK); g.restore();
+    disc(g, 0, 0, 455, 455, INK); disc(g, 0, 0, 395, 395, "#223258");
+    g.fillStyle = "#FFFDF6"; g.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const a = (i / 90) * Math.PI * 2, r = (262 + 34 * Math.sin(3 * a + 0.6) + 20 * Math.sin(5 * a + 2)) * lerp(0.72, 1, w.enter) + 5 * Math.sin(4 * a + w.since * 16);
+      g.lineTo(r * Math.cos(a), r * Math.sin(a));
+    }
+    g.fill(); g.restore();
+  },
+  (g, w, fall = 0) => {
+    ground(g, DUSK);
+    g.save(); g.translate(0, (1 - w.enter) * -120 + fall);
+    box(g, C[0] - 32, 1400, 64, 900, 0, INK);
+    box(g, C[0] - 215, C[1] - 560, 430, 1120, 90, INK);
+    disc(g, C[0], C[1] - 350, R, R, "#5B2A3C"); disc(g, C[0], C[1] + 350, R, R, "#1E4A50"); disc(g, C[0], C[1], R + 22, R + 22, "#0C152B");
+    g.restore();
+  },
+];
+
+function changing(g, t) {
+  const w = worldSwap(t, HITS.worlds, { settle: 0.3 });
+  worlds[w.index](g, w);
+  const r = R * (1 + w.beat);
+  disc(g, ...C, r, r, HERO);
+}
+
+const bar = (t, extra = {}) => stretch(t, { start: 4.25, hit: HITS.bar, r: R, length: 560, ...extra });
+
+function pulled(g, t) {
+  const k = clamp01((t - 4.25) / (HITS.bar - 4.25));
+  worlds[2](g, { enter: 1, since: 1 }, 1900 * k * k * k);
+  drawBar(g, bar(t), C[0], lerp(C[1], FACE[1], easeInOut(k)), HERO);
+}
+
+function city(g, t) {
+  ground(g, NIGHT);
+  disc(g, 850, 300, 74, 74, CREAM); disc(g, 818, 282, 68, 68, NIGHT);
+  const rows = [[-20, 760, 210], [175, 560, 190], [350, 890, 240], [575, 500, 215], [775, 700, 170], [930, 420, 190]];
+  rows.forEach(([x, y, w], n) => {
+    box(g, x, y, w, 1200, 0, n % 2 ? "#2B3A66" : "#223057");
+    for (let r = 0; r < 12; r++) for (let c = 0; c < 3; c++) {
+      if ((r * 5 + c * 3 + n * 7) % 4 === 0) box(g, x + 26 + c * ((w - 40) / 3), y + 40 + r * 82, 30, 42, 4, "#8C89B8");
+    }
+  });
+  box(g, -20, 1560, W + 40, 400, 0, "#0E1730");
+  for (let i = -1; i < 5; i++) box(g, i * 270 + 60, 1735, 150, 16, 8, "#4A4677");
+}
+
+function face(g, t) {
+  const cam = scaleReveal(t, { start: 5.75, hit: HITS.bus, focus: FACE, pin: FACE, rest: BUS, zoomFrom: 1, zoomTo: BUS_ZOOM });
+  city(g, t);
+  const dip = 16 * wobble(t - HITS.bus, 2.4, 5);
+  const gather = easeInOut((t - 7.5) / 0.38), smile = easeOut((t - HITS.eyes[1]) / 0.25) * 95 * (1 - gather);
+  g.save(); g.translate(0, dip); applyCamera(g, cam);
+  const [x, y] = FACE;
+  for (const s of [-1, 1]) box(g, x + s * 610 - 120, y + 560, 240, 250, 50, "#080D1C");
+  for (const s of [-1, 1]) { box(g, x + s * 960 - 75, y - 2010, 150, 420, 60, "#8C89B8"); box(g, x + s * 890 - 60, y - 1960, 120, 40, 20, "#8C89B8"); }
+  box(g, x - 850, y - 2330, 1700, 3010, 190, CREAM);
+  box(g, x - 700, y - 2090, 1400, 800, 110, INK);
+  g.save(); g.beginPath(); g.roundRect(x - 700, y - 2090, 1400, 800, 110); g.clip();
+  g.fillStyle = "#33466F"; g.beginPath(); g.moveTo(x - 420, y - 1290); g.lineTo(x + 60, y - 2090); g.lineTo(x + 360, y - 2090); g.lineTo(x - 120, y - 1290); g.fill(); g.restore();
+  HITS.eyes.forEach((hit, n) => {
+    const s = t < hit ? 0 : 1 + 0.35 * wobble(t - hit + 1 / 24, 4, 9), ex = x + (n ? 235 : -235), blink = t > 6.95 && t < 7.09 ? 0.12 : 1;
+    disc(g, ex, y - 300, 92 * s, 92 * s * blink, INK);
+    if (s && blink === 1) disc(g, ex + 30, y - 334, 25, 25, CREAM);
+  });
+  g.restore();
+  const z = cam.zoom, b = t < 7.5 ? bar(t) : bar(t, { amount: 1 - gather });
+  const at = [z * x + cam.x, z * y + cam.y + dip];
+  if (t < HITS.flood) {
+    const breath = 1 - 0.24 * easeInOut((t - 7.84) / 0.16);
+    drawBar(g, { half: b.half * z, thickness: b.thickness * z * breath }, ...at, HERO, smile * z);
+    return;
+  }
+  const f = flood(t, { hit: HITS.flood, from: [...at, R * z * 0.76], width: W, height: H });
+  if (f.covered) again(g, t); else disc(g, f.x, f.y, f.r, f.r, HERO);
+}
+
+function again(g, t) {
+  ground(g, HERO);
+  const [dx, , dr] = second.dot, rise = 1 - easeOut((t - 8.3) / 0.4);
+  const ball = slotIn(t, { hit: HITS.last, from: [dx - 250, -160, dr * 1.5], slot: second.dot });
+  g.save(); g.translate(0, rise * 1000);
+  drawWord(g, second, CREAM, { ...ball, y: ball.y - rise * 1000 }, INK, t, HITS.last);
+  g.restore();
+}
+
+function draw(g, t) {
+  g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  if (t < HITS.worlds[0]) morning(g, t);
+  else if (t < 4.25) changing(g, t);
+  else if (t < HITS.bar) pulled(g, t);
+  else face(g, t);
+}
+
+window.kinearc = {
+  totalDuration: END,
+  ready: window.ready,
+  seek: (t) => motionBlur(canvas.getContext("2d"), t, draw, { layer }),
+};
+await document.fonts.load('700 100px "Space Grotesk"', "pagılı");
+first = measure("pag");
+second = measure("lag");
+window.kinearc.seek(0);
+window.__resolveReady();
+</script>
+</html>

@@ -1,0 +1,6 @@
+{
+  "fps": 60,
+  "width": 1080,
+  "height": 1920,
+  "scenes": [{ "path": "scene.html", "duration": 10 }]
+}

@@ -25,6 +25,7 @@ All notable changes to `kinearc` are documented in this file.
 
 ## Unreleased
 
+- Added `assets/craft/kinearc-morph.js` with five beat-locked hero transformations, a guide in `references/hero-morphs.md` and a clip in `examples/hero-morphs/`.
 ### Renderer leaves no browser folders behind
 - The renderer waits for the browser to close, forces it after a few seconds, and removes its temporary folder until it stays gone. Before, a browser child that was still shutting down could write the folder back, which also made one Linux test fail now and then. If a folder cannot be removed, its path is printed.
 

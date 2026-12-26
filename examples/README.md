@@ -46,3 +46,15 @@ Render to MP4:
 ```bash
 python -B scripts/kinearc_cli.py render --project examples/kinearc-tutorial/kinearc.project.json --out out/kinearc_tutorial_1080p.mp4 --json-progress
 ```
+
+---
+
+## 3. One Ball, Seven Jobs (`hero-morphs/`)
+A 10 s vertical clip that chains the five transformations of `references/hero-morphs.md`. A ball completes the word "pagi" (morning), becomes the sun, an egg yolk, a traffic light, a mouth and the front of a bus, then fills the screen for "lagi" (again).
+
+```bash
+python scripts/kinearc_cli.py shots examples/hero-morphs/shot_plan.json
+python scripts/kinearc_cli.py song build examples/hero-morphs/score.json --out_dir out/song
+python scripts/kinearc_cli.py render --project examples/hero-morphs/kinearc.project.json --out out/silent.mp4
+ffmpeg -i out/silent.mp4 -i out/song/song.wav -c:v copy -c:a aac -b:a 256k out/hero_morphs.mp4
+```
