@@ -24,7 +24,8 @@ Supports **Indonesian (`id`)** and **English (`en`)** narration with `*emphasis*
 | :--- | :--- | :--- | :--- |
 | `edge` (Tier 0 default) | ID + EN + 100+ | 0 VRAM, instant | Presets: `id-male` (`id-ID-ArdiNeural`), `id-female` (`id-ID-GadisNeural`), `en-male` (`en-US-AndrewMultilingualNeural`), `en-female` (`en-US-AvaMultilingualNeural`). Native `WordBoundary` timestamps. |
 | `kokoro` (Tier 1 offline) | EN | CPU / low VRAM | Apache-2.0 `kokoro-onnx` 82M local narrator. |
-| `chatterbox` (optional voice clone) | EN + 22 langs | 6-8 GB GPU | Chatterbox Multilingual, MIT licence (`cfg_weight=0.46`, `exaggeration=0.42`). Only for cloning a voice from a 5-8 s clip. It has no Indonesian, so `id` is read as Malay (`ms`) with an accent; prefer `gemini` or `edge` for Indonesian. |
+| `voxcpm` (optional voice clone) | ID + EN + 28 langs | 8 GB GPU, or Colab with `--where colab` | VoxCPM2 through the `local-ai-forge` skill, Apache-2.0. Pass `--ref-audio` with `--ref-text` for the closest copy, or `--style` to steer the mood; the model follows only one of the two. |
+| `chatterbox` (older voice clone) | EN + 22 langs | 6-8 GB GPU | Chatterbox Multilingual, MIT licence (`cfg_weight=0.46`, `exaggeration=0.42`). Only for cloning a voice from a 5-8 s clip. It has no Indonesian, so `id` is read as Malay (`ms`) with an accent; prefer `voxcpm`, `gemini` or `edge` for Indonesian. |
 | `gemini` (cloud) | ID + EN, mixed terms | 0 VRAM, free tier 10 requests per day | Voices such as `Puck` or `Kore`. `--style` is sent apart from the text; a style written into the text gets read aloud. |
 | `align` (`faster-whisper`) | ID + EN | CUDA or CPU int8 | Forced word timestamps for any local TTS or human microphone recording. |
 
@@ -82,7 +83,7 @@ python scripts/kinearc_cli.py cover --video out/short_en.mp4 --timeline dub_en/t
 ## 6. Personal Voice Profiles & Additional Production Tools (v5.0)
 
 - **Optional Personal Voice Cloning (Stored Outside Git in `~/.kinearc/voices/`):**
-  Any user can optionally register their own voice locally (`KINEARC_VOICES_DIR` override) without ever committing personal recordings to a repo. `--engine auto` picks `chatterbox` when you pass `--ref-audio` and `edge` when you do not. Clone only your own voice or one you have permission to use. Attach emotion/intonation takes with `add-mood`:
+  Any user can optionally register their own voice locally (`KINEARC_VOICES_DIR` override) without ever committing personal recordings to a repo. `profile save --engine auto` picks `voxcpm` for a reference clip when `local-ai-forge` is installed, `chatterbox` when it is not, and `edge` without a clip. Add `--ref-text` with the exact words of the clip. Clone only your own voice or one you have permission to use. Attach emotion/intonation takes with `add-mood`:
   ```bash
   python scripts/kinearc_cli.py voice profile save --name host_en --lang en --ref-audio calm_7s.wav
   python scripts/kinearc_cli.py voice profile add-mood --name host_en --mood excited --ref-audio excited_7s.wav

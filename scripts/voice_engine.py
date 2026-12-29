@@ -5,7 +5,8 @@ voice_engine.py — Free ElevenLabs-Alternative TTS & Word-Level Alignment Engin
 Supports Indonesian (`id`) and English (`en`) narration with millisecond word timestamps (`words.json`):
   - Tier 0 (`edge`, default): `edge-tts` neural voices (0 VRAM, instant, native WordBoundary)
   - Tier 1 (`kokoro`, offline EN): `kokoro-onnx` 82M Apache-2.0 local narrator
-  - Tier 2 (`chatterbox`, optional offline GPU voice clone): local cloning in shared `.venv_ai` under `gpu_slot.lock`
+  - Tier 2 (`voxcpm`, optional GPU voice clone, ID + EN): VoxCPM2 through the separate local-ai-forge skill
+  - Tier 2 (`chatterbox`, older GPU voice clone, no Indonesian): shared `.venv_ai` under `gpu_slot.lock`
   - Universal Aligner (`align`): `faster-whisper` forced word timestamps for any TTS or human recording
 """
 
@@ -35,6 +36,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import ai_bridge  # noqa: E402
+import local_ai_forge  # noqa: E402
 
 SAMPLE_RATE = 48000
 
@@ -67,7 +69,8 @@ def save_voice_profile(
 ) -> dict[str, Any]:
     """Save a reusable named voice profile outside Git under ~/.kinearc/voices/<name>/ (or KINEARC_VOICES_DIR)."""
     slug = _safe_profile_name(name)
-    resolved_engine = ("chatterbox" if ref_audio else "edge") if engine == "auto" else engine
+    clone_engine = "voxcpm" if local_ai_forge.find_tool() else "chatterbox"
+    resolved_engine = (clone_engine if ref_audio else "edge") if engine == "auto" else engine
     prof_dir = voices_root() / slug
     prof_dir.mkdir(parents=True, exist_ok=True)
 
@@ -592,7 +595,16 @@ ta.save(out_wav, wav.cpu(), model.sr)
             tmp_sp.replace(out_wav)
         return
 
-    raise ValueError(f"Unsupported TTS engine: {engine!r}. Use edge, gemini, kokoro or chatterbox.")
+    raise ValueError(f"Unsupported TTS engine: {engine!r}. Use edge, gemini, kokoro, voxcpm or chatterbox.")
+
+
+def _synthesize_voxcpm(jobs: list[dict[str, Any]], out_dir: Path, where: str) -> None:
+    """One local-ai-forge run for all beats, because loading the model takes longer than one beat."""
+    names = [f"v{i:03d}" for i in range(len(jobs))]
+    todo = [{"name": n, "kind": "voice", **{k: v for k, v in j.items() if k != "out" and v}} for n, j in zip(names, jobs)]
+    local_ai_forge.run(todo, out_dir, where, ai_bridge.get_ai_paths()["lock"])
+    for n, j in zip(names, jobs):
+        shutil.move(out_dir / f"{n}_1.wav", j["out"])
 
 
 GEMINI_TTS_DEFAULT_MODEL = "gemini-3.8-flash-tts"
@@ -741,9 +753,11 @@ def synthesize_beats(
     force_whisper_align: bool = False,
     whisper_model: str = "small",
     ref_audio: str | None = None,
+    ref_text: str | None = None,
     speed: float | None = None,
     style: str | None = None,
     gemini_model: str = GEMINI_TTS_DEFAULT_MODEL,
+    where: str = "pc",
 ) -> dict[str, Any]:
     """
     Synthesize a list of storyboard beats into one tightened 48 kHz stereo WAV and
@@ -759,7 +773,8 @@ def synthesize_beats(
         prof = load_voice_profile(active_profile_name, mood=default_mood)
         engine = str(prof.get("engine") or engine)
         voice = str(prof.get("voice") or ("id-male" if prof.get("lang") == "id" else "en-male"))
-        ref_audio = ref_audio or prof.get("ref_audio_path")
+        if not ref_audio:
+            ref_audio, ref_text = prof.get("ref_audio_path"), prof.get("ref_text")
         rate = str(prof.get("rate") or rate)
         pitch = str(prof.get("pitch") or pitch)
     voice_id, lang = resolve_voice_name(voice, engine=engine)
@@ -776,6 +791,21 @@ def synthesize_beats(
 
     with tempfile.TemporaryDirectory(prefix="kinearc_voice_") as tmp_str:
         tmp_dir = Path(tmp_str)
+        voxcpm_jobs: list[dict[str, Any]] = []
+        for idx, beat in enumerate(beats if engine == "voxcpm" else []):
+            text = parse_emphasis_tokens(str(beat.get("narration") or beat.get("text") or "").strip())[0]
+            if not text:
+                continue
+            clip, clip_text = ref_audio, ref_text
+            if active_profile_name and beat.get("voice_mood"):
+                mprof = load_voice_profile(active_profile_name, mood=str(beat["voice_mood"]))
+                clip, clip_text = mprof.get("ref_audio_path") or clip, mprof.get("ref_text")
+            # The model follows either the clip's transcript (closest copy) or a style, never both.
+            beat_style = str(beat.get("voice_style") or style or "").strip()
+            voxcpm_jobs.append({"prompt": text, "voice": str(Path(clip).resolve()) if clip else None, "style": beat_style,
+                                "voice_text": clip_text if clip and not beat_style else None, "out": tmp_dir / f"voxcpm_{idx:02d}.wav"})
+        if voxcpm_jobs:
+            _synthesize_voxcpm(voxcpm_jobs, tmp_dir / "voxcpm", where)
         for idx, beat in enumerate(beats):
             beat_id = str(beat.get("id") or f"beat_{idx + 1:02d}")
             raw_text = str(beat.get("narration") or beat.get("text") or "").strip()
@@ -805,6 +835,8 @@ def synthesize_beats(
                     style=beat_style,
                     model=gemini_model,
                 )
+            elif engine == "voxcpm":
+                raw_file = tmp_dir / f"voxcpm_{idx:02d}.wav"
             else:
                 _synthesize_local_tier(
                     engine,
@@ -884,6 +916,8 @@ def synthesize_beats(
         beat_records[-1]["duration"] = round(total_dur - beat_records[-1]["start"], 4)
 
     used_voice = _gemini_voice(voice) if engine == "gemini" else voice_id
+    if engine in ("voxcpm", "chatterbox"):
+        used_voice = f"profile:{active_profile_name}" if active_profile_name else Path(ref_audio).name if ref_audio else style or "designed"
     payload = {
         "language": lang,
         "engine": engine,
@@ -920,8 +954,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_sp.add_argument("--out", required=True, help="Output 48 kHz stereo WAV path")
     p_sp.add_argument("--words-out", help="Output words.json path (defaults to <out_stem>_words.json)")
     p_sp.add_argument("--voice", default="id-male", help="Preset (id-male, id-female, en-male, en-female, en-uk-male), Gemini voice (Puck, Kore, ...), or raw voice ID")
-    p_sp.add_argument("--engine", choices=("edge", "gemini", "kokoro", "chatterbox"), default="edge")
-    p_sp.add_argument("--style", default=None, help="Optional delivery/expression guidance for `--engine gemini` (e.g. 'Calm conversational tone')")
+    p_sp.add_argument("--engine", choices=("edge", "gemini", "kokoro", "voxcpm", "chatterbox"), default="edge")
+    p_sp.add_argument("--where", choices=("pc", "colab"), default="pc", help="Where voxcpm runs (local-ai-forge)")
+    p_sp.add_argument("--style", default=None, help="Optional delivery/expression guidance for gemini and voxcpm (e.g. 'Calm conversational tone')")
     p_sp.add_argument("--gemini-model", default=GEMINI_TTS_DEFAULT_MODEL, help=f"Gemini TTS model ID (default: {GEMINI_TTS_DEFAULT_MODEL})")
     p_sp.add_argument("--rate", default="+6%", help="Edge-TTS speech rate adjustment (e.g. +6%%, +0%%)")
     p_sp.add_argument("--pitch", default="+0Hz", help="Edge-TTS pitch adjustment (e.g. -2Hz, +0Hz)")
@@ -929,7 +964,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_sp.add_argument("--tail-pad", type=float, default=0.25, help="Trailing pad seconds at end")
     p_sp.add_argument("--whisper-align", action="store_true", help="Force faster-whisper word alignment")
     p_sp.add_argument("--whisper-model", default="small", help="faster-whisper model size (tiny/base/small/medium)")
-    p_sp.add_argument("--ref-audio", help="Reference WAV clip (5-8s raw, un-denoised) for optional voice cloning (chatterbox)")
+    p_sp.add_argument("--ref-audio", help="Reference WAV clip (5-8s raw, un-denoised) for optional voice cloning (voxcpm, chatterbox)")
+    p_sp.add_argument("--ref-text", help="Exact words of --ref-audio; gives voxcpm the closest copy")
     p_sp.add_argument("--speed", type=float, default=None, help="Speaking speed (chatterbox only, default 1.0)")
 
     p_al = sub.add_parser("align", help="Align any WAV/MP3 voiceover to millisecond words.json via faster-whisper.")
@@ -945,7 +981,7 @@ def build_parser() -> argparse.ArgumentParser:
     psub = p_prof.add_subparsers(dest="profile_cmd", required=True)
     p_ps = psub.add_parser("save", help="Save a named voice profile outside Git under ~/.kinearc/voices/<name>/.")
     p_ps.add_argument("--name", required=True, help="Profile slug (e.g. host_id, narrator_en)")
-    p_ps.add_argument("--engine", choices=("auto", "edge", "gemini", "kokoro", "chatterbox"), default="auto", help="Engine (auto -> chatterbox with --ref-audio, otherwise edge)")
+    p_ps.add_argument("--engine", choices=("auto", "edge", "gemini", "kokoro", "voxcpm", "chatterbox"), default="auto", help="Engine (auto with --ref-audio -> voxcpm when local-ai-forge is installed, else chatterbox; otherwise edge)")
     p_ps.add_argument("--lang", choices=("id", "en"), default="id")
     p_ps.add_argument("--voice", help="Preset or voice ID fallback")
     p_ps.add_argument("--ref-audio", help="5-8s raw (un-denoised) reference WAV/MP3 clip for voice cloning")
@@ -1032,9 +1068,11 @@ def main(argv: list[str] | None = None) -> int:
             force_whisper_align=args.whisper_align,
             whisper_model=args.whisper_model,
             ref_audio=args.ref_audio,
+            ref_text=args.ref_text,
             speed=args.speed,
             style=args.style,
             gemini_model=args.gemini_model,
+            where=args.where,
         )
         print(json.dumps(res, indent=2))
         return 0

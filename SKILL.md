@@ -27,12 +27,12 @@ Videos made with HTML, SVG, Canvas, Three.js, Blender and real footage. `kinearc
 Rules:
 - Run `kinearc next` before every step, also when an older project has a recipe ready to copy.
 - `--pick` and `--why` hold the owner's own words. Never fill them in yourself. If the owner says "you choose", record exactly that.
-- `kinearc render` refuses a full render until the steps before the film are approved. `--draft` gives a half-size draft. `--no-workflow "reason"` is for tests and examples; tell the owner when you use it.
+- `kinearc render` refuses a full render until the steps before the film are approved. `--draft` gives a half-size draft. In the music-led workflow each full render also waits for the owner's answer to the last one: `--done film --pick`, `--reject "<their words>"` (back to the rough version) or `--fix "<their words>"` (small change). `--no-workflow "reason"` is for tests and examples; tell the owner when you use it.
 - A small fix to an approved video needs no new approval: render the change and compare with `kinearc check new.mp4 --previous approved.mp4 --expect <seconds>`.
 - An AI cannot hear. Sound is judged by the owner.
 
 ## One step only
-Captions, a mix, effects, a grade, a cover: skip the workflow and open the guide for that step in `references/index.md`.
+Captions, a mix, effects, a grade, a cover: skip the workflow and open the guide for that step in `references/index.md`, which also lists the commands by job.
 
 ## Looks
 A look is how the video appears; the workflow is how it is made. These are ready to use, and an own look is fine too (`references/soft-3d.md` and `references/flowing-transitions.md` have two more).

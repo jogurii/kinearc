@@ -24,6 +24,7 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
 from typing import Any, Callable, Mapping
 
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -76,6 +77,17 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "sprite-prep": ("sprite_prep.py", "sprite_prep", "Chroma-key despill, connected-component split, and head/foot anchor normalization for multi-frame sprites"),
     "catalog": ("catalog_forge.py", "catalog_forge", "Scan reusable brand/project audio, sprites, and 3D assets into CATALOG.md and interactive HTML browser"),
     "vfx-flipbook": ("vfx_flipbook.py", "vfx_flipbook", "Key black-background AI video clips into straight-alpha VFX flipbook overlays, grade by density, and audit cell borders"),
+}
+
+COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
+    "Every video": ("doctor", "next", "manifest", "preview", "stills", "render", "board", "check"),
+    "Plan and score an idea": ("trend", "shots", "animatic", "storyboard", "audit"),
+    "Voice and captions": ("voice", "captions", "speech-check"),
+    "Music": ("bgm", "song", "song-check", "ear", "beat-sync"),
+    "Sound effects and mixing": ("sfx", "sfx-hybrid", "sfx-balance", "sfx-pack", "extract-audio", "autocue", "audio"),
+    "Footage, finishing and publishing": ("face", "grade", "ui", "cover", "publish"),
+    "Pictures, 3D and local AI": ("media", "sprite-prep", "vfx-flipbook", "catalog", "asset3d", "forge3d", "blender", "ai", "comfy"),
+    "Copy a reference video": ("extract", "track", "measure", "verify", "micro-audit"),
 }
 
 
@@ -409,9 +421,9 @@ def classify_hardware_tier(vram_gb: float | None) -> dict[str, Any]:
             "tier": 3,
             "label": "Workstation GPU (24GB+ VRAM)",
             "recommendations": {
-                "visual_2d_vfx": "Flux.1-Dev / Qwen-Image BF16, Wan 2.1 14B / HunyuanVideo B-roll & VFX, Blender Cycles OPTIX",
-                "assets_3d": "Hunyuan3D-2 high-poly + baked PBR + auto-rig",
-                "voice_tts": "Cloud neural TTS (Gemini Flash TTS / Edge TTS), or optional local Chatterbox voice cloning",
+                "visual_2d_vfx": "Qwen-Image-2512 / Wan 2.2 14B (local-ai-forge on Colab, or ComfyUI), Blender Cycles OPTIX",
+                "assets_3d": "Pixal3D textured GLB (local-ai-forge) + auto-rig",
+                "voice_tts": "Cloud neural TTS (Gemini Flash TTS / Edge TTS), or optional local VoxCPM2 voice cloning",
                 "bgm_sfx": "Sonniss GDC real foley + AI music and foley through the optional local-ai-forge skill (PC or Colab) (physical-model synth optional)",
             },
         }
@@ -420,9 +432,9 @@ def classify_hardware_tier(vram_gb: float | None) -> dict[str, Any]:
             "tier": 2,
             "label": "High-End GPU (12-16GB VRAM)",
             "recommendations": {
-                "visual_2d_vfx": "Flux.1-Dev FP8 + IP-Adapter/ControlNet, Wan 2.1 / LTX-Video VFX loops, Three.js HD-2D",
-                "assets_3d": "Hunyuan3D-2mv multi-view + PBR mesh-paint",
-                "voice_tts": "Cloud neural TTS (Gemini Flash TTS / Edge TTS), or optional local Chatterbox voice cloning",
+                "visual_2d_vfx": "Z-Image-Turbo and Wan 2.2 5B (local-ai-forge), IP-Adapter/ControlNet in ComfyUI, Three.js HD-2D",
+                "assets_3d": "Pixal3D textured GLB (local-ai-forge), or Hunyuan3D-2mv multi-view + mesh-paint",
+                "voice_tts": "Cloud neural TTS (Gemini Flash TTS / Edge TTS), or optional local VoxCPM2 voice cloning",
                 "bgm_sfx": "Sonniss GDC real foley + AI music and foley through the optional local-ai-forge skill (PC or Colab) + physical-model synth",
             },
         }
@@ -431,9 +443,9 @@ def classify_hardware_tier(vram_gb: float | None) -> dict[str, Any]:
             "tier": 1,
             "label": "Mid-Range GPU (6-8GB VRAM)",
             "recommendations": {
-                "visual_2d_vfx": "ComfyUI sequential unload (SDXL-Lightning / Flux Schnell-Dev Q4/FP8), Three.js HD-2D full-res",
-                "assets_3d": "CC0 / procedural .glb, sprite-stacking, or optional TripoSR",
-                "voice_tts": "Cloud neural TTS (Gemini Flash TTS / Edge TTS), or optional local Kokoro-82M / Chatterbox",
+                "visual_2d_vfx": "Z-Image-Turbo and short Wan 2.2 5B clips (local-ai-forge, one at a time), Three.js HD-2D full-res",
+                "assets_3d": "CC0 / procedural .glb, sprite-stacking, or Pixal3D (local-ai-forge, 8 GB)",
+                "voice_tts": "Cloud neural TTS (Gemini Flash TTS / Edge TTS), or optional local Kokoro-82M / VoxCPM2 voice cloning (8 GB)",
                 "bgm_sfx": "Sonniss GDC real foley + AI music and foley through the optional local-ai-forge skill (PC or Colab) + physical-model synth (UI/retro)",
             },
         }
@@ -714,7 +726,12 @@ def cmd_render(args: argparse.Namespace) -> int:
     ]
     if args.json_progress:
         cmd.append("--json-progress")
-    return _run_streaming_node(cmd, _engine_env(), stream_stdout=bool(args.json_progress))
+    code = _run_streaming_node(cmd, _engine_env(), stream_stdout=bool(args.json_progress))
+    if code == 0 and not args.draft and not args.no_workflow:
+        from next_step import note_render
+
+        note_render(manifest["manifest_path"], os.path.abspath(args.out))
+    return code
 
 
 def _delegate_to_module(subcommand: str, rest_args: list[str]) -> int:
@@ -743,20 +760,42 @@ def _delegate_to_module(subcommand: str, rest_args: list[str]) -> int:
     return int(result) if isinstance(result, int) and not isinstance(result, bool) else 0
 
 
+def _grouped_help(summaries: Mapping[str, str]) -> str:
+    lines: list[str] = []
+    for title, names in COMMAND_GROUPS.items():
+        lines.append(f"{title}:")
+        for name in names:
+            lines += textwrap.wrap(
+                summaries[name], width=96, initial_indent=f"  {name:<14} ", subsequent_indent=" " * 17
+            )
+        lines.append("")
+    return "\n".join([*lines, "Options of one command: kinearc_cli.py <command> --help"])
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the unified kinearc CLI argument parser."""
     parser = argparse.ArgumentParser(
         prog="kinearc_cli.py",
-        description="Unified kinearc CLI for environment checks, native HTML/Canvas rendering, CV capture, audio mixing, and workbench UI.",
+        usage="kinearc_cli.py <command> [options]",
+        description="Make, edit and check videos from code. A whole video starts with `next`.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = parser.add_subparsers(
+        dest="command", required=True, prog="kinearc_cli.py", metavar="<command>", help=argparse.SUPPRESS
+    )
+    builtin_help = {
+        "doctor": "Check Python CV libs, FFmpeg/FFprobe, Node.js 24+, Browser, and engine readiness.",
+        "render": "Validate project/scene manifest and render MP4 via engine/render.mjs.",
+        "stills": "Capture deterministic still PNGs at specified timestamps via engine/render.mjs.",
+    }
+    parser.epilog = _grouped_help({**builtin_help, **{name: spec[2] for name, spec in PASSTHROUGH_SCRIPTS.items()}})
 
-    p_doc = sub.add_parser("doctor", help="Check Python CV libs, FFmpeg/FFprobe, Node.js 24+, Browser, and engine readiness.")
+    p_doc = sub.add_parser("doctor", help=builtin_help["doctor"])
     p_doc.add_argument("--json", action="store_true", help="Output machine-readable JSON diagnostics")
     p_doc.add_argument("--strict", action="store_true", help="Exit with code 1 if any core dependency is missing")
     p_doc.set_defaults(func=cmd_doctor)
 
-    p_ren = sub.add_parser("render", help="Validate project/scene manifest and render MP4 via engine/render.mjs.")
+    p_ren = sub.add_parser("render", help=builtin_help["render"])
     p_ren.add_argument("--project", required=True, help="Path to kinearc.project.json or standalone .html scene")
     p_ren.add_argument("--out", required=True, help="Output MP4 file path")
     p_ren.add_argument("--scale", type=float, default=1.0, help="Resolution scale factor (e.g. 2 for 4K)")
@@ -767,7 +806,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ren.add_argument("--no-workflow", metavar="REASON", help="Full render of a clip that is not a finished piece, such as a test or an example")
     p_ren.set_defaults(func=cmd_render)
 
-    p_stills = sub.add_parser("stills", help="Capture deterministic still PNGs at specified timestamps via engine/render.mjs.")
+    p_stills = sub.add_parser("stills", help=builtin_help["stills"])
     p_stills.add_argument("--scene", required=True, help="Path to standalone deterministic .html scene")
     p_stills.add_argument("--out_dir", default=".kinearc_analysis/stills", help="Directory to save still PNGs")
     p_stills.add_argument("--times", required=True, help="Comma-separated timestamps in seconds (e.g. 0,1.25,2.5)")

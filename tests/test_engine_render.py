@@ -747,3 +747,33 @@ console.log(fs.existsSync(dir));
 """
     res = subprocess.run([shutil.which("node"), "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30, check=False)
     assert res.stdout.strip() == "false", res.stdout + res.stderr
+
+
+def test_overlay_that_covers_the_plate_keeps_moving(tmp_path: Path) -> None:
+    """A graphic that fills the picture for a moment used to stall for several frames when it turned fully opaque."""
+    node_bin, ffmpeg_bin, _ = _require_runtime_tools()
+    plate, out = tmp_path / "plate.mp4", tmp_path / "out.mp4"
+    subprocess.run([ffmpeg_bin, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=320x240:r=60:d=1", "-pix_fmt", "yuv420p", str(plate)], check=True)
+    (tmp_path / "scene.html").write_text(
+        """<!doctype html><style>body{margin:0}canvas{display:block}</style><canvas id=c width=320 height=240></canvas><script>
+        const g = document.getElementById("c").getContext("2d");
+        window.kinearc = { totalDuration: 1, ready: Promise.resolve(), seek(t) {
+          const f = Math.round(t * 60);
+          g.clearRect(0, 0, 320, 240);
+          if (f >= 20 && f < 40) { g.fillStyle = "#000"; g.fillRect(0, 0, 320, 240); }
+          g.fillStyle = "#fff"; g.fillRect(f * 5, 0, 20, 240);
+        } };</script>""",
+        encoding="utf-8",
+    )
+    manifest = tmp_path / "kinearc.project.json"
+    manifest.write_text(json.dumps({"fps": 60, "width": 320, "height": 240, "scenes": [{"path": "scene.html", "duration": 1, "plate": "plate.mp4"}]}), encoding="utf-8")
+    done = subprocess.run([node_bin, str(RENDER_MJS), "render", "--project", str(manifest), "--out", str(out)], capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
+    video, late = cv2.VideoCapture(str(out)), []
+    for f in range(60):
+        ok, frame = video.read()
+        assert ok
+        bar = float(np.flatnonzero(frame[120, :, 2] > 128).mean())
+        if abs(bar - (f * 5 + 9.5)) > 2:
+            late.append(f)
+    assert late == []

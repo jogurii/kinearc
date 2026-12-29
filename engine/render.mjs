@@ -850,6 +850,22 @@ async function seekScene(cdp, timeSec) {
   );
 }
 
+/**
+ * Chrome writes a fully opaque screenshot as RGB and any other as RGBA. When that changes mid-stream, FFmpeg rebuilds its
+ * filters and holds several frames, exactly where a graphic covers the whole picture. One see-through corner pixel keeps RGBA.
+ */
+async function keepAlphaChannel(cdp) {
+  await evaluateOrThrow(
+    cdp,
+    `(() => {
+      const root = document.documentElement;
+      if (getComputedStyle(root).clipPath === "none") {
+        root.style.clipPath = "polygon(1px 0, 100% 0, 100% 100%, 0 100%, 0 1px)";
+      }
+    })()`
+  );
+}
+
 function writeToStream(stream, buffer) {
   return new Promise((resolve, reject) => {
     if (stream.destroyed || !stream.writable) {
@@ -1338,6 +1354,7 @@ async function renderSceneCdpPng({ cdp, segPath, fps, crf, sceneFrames, onFrameP
       await cdp.send("Emulation.setDefaultBackgroundColorOverride", {
         color: { r: 0, g: 0, b: 0, a: 0 },
       });
+      await keepAlphaChannel(cdp);
     }
     for (let f = 0; f < sceneFrames; f++) {
       const t = f / fps;

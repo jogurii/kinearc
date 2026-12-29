@@ -511,7 +511,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--words", help="Existing words.json (skips TTS synthesis)")
     p.add_argument("--voice-wav", help="Existing voice.wav path")
     p.add_argument("--voice", help="Override voice preset/ID")
-    p.add_argument("--engine", choices=("edge", "gemini", "kokoro", "chatterbox"), default="edge")
+    p.add_argument("--engine", choices=("edge", "gemini", "kokoro", "voxcpm", "chatterbox"), default="edge")
     p.add_argument("--no-synth", action="store_true", help="Error instead of synthesizing if words.json is missing")
 
     p_d = sub.add_parser("dub", help="1-click auto-dub a translated storyboard onto an existing 3D plate (0 Blender re-render).")
@@ -519,8 +519,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_d.add_argument("--plate", required=True, help="Existing rendered 3D background plate MP4")
     p_d.add_argument("--out-dir", required=True, help="Output directory for dubbed timeline & project")
     p_d.add_argument("--voice", help="Voice preset or ID (e.g. en-male, id-male)")
-    p_d.add_argument("--engine", choices=("edge", "gemini", "kokoro", "chatterbox"), default="edge")
-    p_d.add_argument("--ref-audio", help="Optional reference WAV for Chatterbox voice cloning")
+    p_d.add_argument("--engine", choices=("edge", "gemini", "kokoro", "voxcpm", "chatterbox"), default="edge")
+    p_d.add_argument("--ref-audio", help="Optional reference WAV for voxcpm or chatterbox voice cloning")
     p_d.add_argument("--render-out", help="Optional MP4 path to render the final dubbed Hybrid video immediately")
     p_d.add_argument("--crf", type=int, default=17)
     return parser

@@ -31,7 +31,7 @@ def give(folder: Path, name: str, text: str = "x") -> str:
 
 def up_to_film(piece: Path) -> None:
     data = ns.load(piece / ns.MANIFEST)
-    data["steps"] = {s: {"pick": "yes"} for s in ("concept", "look", "song-style", "song")}
+    data["steps"] = {s: {"pick": "yes"} for s in ("concept", "look", "song-style", "song", "rough")}
     (piece / ns.MANIFEST).write_text(json.dumps(data), encoding="utf-8")
 
 
@@ -50,14 +50,14 @@ def test_without_a_manifest_it_explains_how_to_start(tmp_path: Path, capsys) -> 
 
 def test_steps_come_in_order_with_the_owners_words(piece: Path, capsys) -> None:
     assert ns.main([str(piece)]) == 0
-    assert "step 1 of 7, concept" in capsys.readouterr().out
+    assert "step 1 of 8, concept" in capsys.readouterr().out
     assert ns.main([str(piece), "--done", "song", "--pick", "nice"]) == 1
     plan = give(piece, "shot_plan.json", json.dumps({"shots": GOOD_SHOTS}))
     assert ns.main([str(piece), "--done", "concept", "--file", plan]) == 1
     assert "--pick" in capsys.readouterr().err
     assert ns.main([str(piece), "--done", "concept", "--file", plan, "--pick", "number 1"]) == 0
     out = capsys.readouterr().out
-    assert "step 2 of 7, look" in out and "concept: number 1" in out
+    assert "step 2 of 8, look" in out and "concept: number 1" in out
     assert ns.load(piece / ns.MANIFEST)["gates"]["gate1_brief"] == {"approved": True, "pick": "number 1"}
 
 
@@ -81,7 +81,8 @@ def test_a_look_is_approved_from_a_picture(piece: Path) -> None:
 def test_only_optional_steps_can_be_skipped(piece: Path) -> None:
     assert ns.main([str(piece), "--skip", "concept", "--why", "hurry"]) == 1
     up_to_film(piece)
-    assert ns.main([str(piece), "--done", "film", "--file", give(piece, "film.mp4")]) == 0
+    assert ns.main([str(piece), "--done", "film", "--file", give(piece, "film.mp4")]) == 1
+    assert ns.main([str(piece), "--done", "film", "--file", "film.mp4", "--pick", "yes"]) == 0
     assert ns.main([str(piece), "--skip", "effects"]) == 1
     assert ns.main([str(piece), "--skip", "effects", "--why", "song only"]) == 0
     failed = give(piece, "check.json", json.dumps({"checks": {"beats": {"passed": False, "problems": ["weak"]}}}))
@@ -95,13 +96,13 @@ def test_redo_reopens_everything_after_it(piece: Path) -> None:
     up_to_film(piece)
     assert ns.main([str(piece), "--redo", "look"]) == 0
     data = ns.load(piece / ns.MANIFEST)
-    assert ns.missing_before_film(data) == ["look", "song-style", "song"] and "concept" in data["steps"]
+    assert ns.missing_before_film(data) == ["look", "song-style", "song", "rough"] and "concept" in data["steps"]
 
 
 def test_gates_approved_by_hand_still_count(piece: Path) -> None:
     for gate in ("gate1_brief", "gate2_styleframes", "gate3_audio"):
         assert mf.main(["lock", str(piece / ns.MANIFEST), "--path", f"gates.{gate}.approved", "--value", "true"]) == 0
-    assert ns.missing_before_film(ns.load(piece / ns.MANIFEST)) == []
+    assert ns.missing_before_film(ns.load(piece / ns.MANIFEST)) == ["rough"]
 
 
 def test_full_render_waits_and_a_draft_is_half_size(piece: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -116,7 +117,7 @@ def test_full_render_waits_and_a_draft_is_half_size(piece: Path, tmp_path: Path,
     def render(path: Path, *more: str) -> int:
         return kinearc_cli.main(["render", "--project", str(path), "--out", str(tmp_path / "o.mp4"), *more])
 
-    with pytest.raises(ValueError, match="Not approved yet: concept, look, song-style, song"):
+    with pytest.raises(ValueError, match="Not approved yet: concept, look, song-style, song, rough"):
         render(scene)
     with pytest.raises(ValueError, match="no workflow yet"):
         render(loose_scene)
@@ -125,3 +126,65 @@ def test_full_render_waits_and_a_draft_is_half_size(piece: Path, tmp_path: Path,
     assert render(loose_scene, "--no-workflow", "test") == 0
     up_to_film(piece)
     assert render(scene) == 0 and ran[-1][ran[-1].index("--scale") + 1] == "1.0"
+    with pytest.raises(ValueError, match="has not answered"):
+        render(scene)
+    assert render(scene, "--draft") == 0
+    assert ns.main([str(piece), "--fix", "move the name up"]) == 0 and render(scene) == 0
+    assert ns.main([str(piece), "--reject", "too still"]) == 0
+    with pytest.raises(ValueError, match="Not approved yet: rough"):
+        render(scene)
+
+
+def test_a_failed_render_needs_no_answer(piece: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    up_to_film(piece)
+    monkeypatch.setattr(kinearc_cli, "_require_engine_and_node", lambda: "node")
+    monkeypatch.setattr(kinearc_cli, "_run_streaming_node", lambda cmd, env, stream_stdout: 1)
+    scene = piece / give(piece, "scene.html", "<!doctype html><html></html>")
+    assert kinearc_cli.main(["render", "--project", str(scene), "--out", str(tmp_path / "o.mp4")]) == 1
+    assert ns.render_block(scene) is None
+
+
+def test_an_approved_film_renders_freely(piece: Path) -> None:
+    up_to_film(piece)
+    ns.note_render(piece / "scene.html", "o.mp4")
+    assert ns.render_block(piece / "scene.html")
+    assert ns.main([str(piece), "--done", "film", "--file", give(piece, "film.mp4"), "--pick", "yes"]) == 0
+    ns.note_render(piece / "scene.html", "o4k.mp4")
+    assert ns.render_block(piece / "scene.html") is None
+
+
+def test_a_refused_film_goes_back_and_its_reason_stays(piece: Path, capsys) -> None:
+    up_to_film(piece)
+    ns.note_render(piece / "scene.html", "v1.mp4")
+    assert ns.main([str(piece), "--reject", " "]) == 1
+    assert ns.main([str(piece), "--reject", "x", "--back-to", "effects"]) == 1
+    assert ns.main([str(piece), "--reject", "only pans left and right"]) == 0
+    out = capsys.readouterr().out
+    assert "step 5 of 8, rough" in out and "only pans left and right" in out and "Motion-Energy" in out
+    assert ns.main([str(piece), "--reject", "wrong idea", "--back-to", "concept"]) == 0
+    data = ns.load(piece / ns.MANIFEST)
+    assert ns.missing_before_film(data) == ["concept", "look", "rough"] and "song" in data["steps"]
+    assert ns.main([str(piece), "--reject", "the beat is off", "--back-to", "song"]) == 0
+    assert "song" in ns.missing_before_film(ns.load(piece / ns.MANIFEST))
+
+
+def test_small_changes_run_out(piece: Path) -> None:
+    up_to_film(piece)
+    assert ns.main([str(piece), "--fix", "bigger"]) == 1
+    for n in range(ns.FIX_LIMIT + 1):
+        ns.note_render(piece / "scene.html", f"v{n}.mp4")
+        assert ns.main([str(piece), "--fix", "bigger"]) == (0 if n < ns.FIX_LIMIT else 1)
+
+
+def test_a_rough_version_is_a_video(piece: Path) -> None:
+    up_to_film(piece)
+    assert ns.main([str(piece), "--redo", "rough"]) == 0
+    assert ns.main([str(piece), "--done", "rough", "--file", give(piece, "rough.png"), "--pick", "ok"]) == 1
+    assert ns.main([str(piece), "--done", "rough", "--file", give(piece, "rough.mp4"), "--pick", "ok"]) == 0
+
+
+def test_other_workflows_render_without_waiting(tmp_path: Path) -> None:
+    folder = tmp_path / "talk"
+    assert mf.main(["init", str(folder), "--workflow", "narrated", "--title", "T"]) == 0
+    ns.note_render(folder / "scene.html", "part1.mp4")
+    assert "unanswered_render" not in ns.load(folder / ns.MANIFEST)

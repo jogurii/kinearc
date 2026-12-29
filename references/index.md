@@ -27,6 +27,21 @@ Open only the guide for the current step. For a whole video, `kinearc next` prin
 | Interactive Scroll/Web Timelines & Ad Craft | `references/web-interactive.md`, `references/ad-craft.md` |
 | Optional External Engines | `references/remotion.md`, `references/motion-canvas.md`, `references/manim.md`, `references/ffmpeg.md` |
 
+## Commands by job
+
+Most videos need the first row and a few from the others. `kinearc --help` says what each command does.
+
+| Job | Commands |
+| :--- | :--- |
+| Every video | `doctor`, `next`, `manifest`, `preview`, `stills`, `render`, `board`, `check` |
+| Plan and score an idea | `trend`, `shots`, `animatic`, `storyboard`, `audit` |
+| Voice and captions | `voice`, `captions`, `speech-check` |
+| Music | `bgm`, `song`, `song-check`, `ear`, `beat-sync` |
+| Sound effects and mixing | `sfx`, `sfx-hybrid`, `sfx-balance`, `sfx-pack`, `extract-audio`, `autocue`, `audio` |
+| Footage, finishing and publishing | `face`, `grade`, `ui`, `cover`, `publish` |
+| Pictures, 3D and local AI | `media`, `sprite-prep`, `vfx-flipbook`, `catalog`, `asset3d`, `forge3d`, `blender`, `ai`, `comfy` |
+| Copy a reference video | `extract`, `track`, `measure`, `verify`, `micro-audit` |
+
 ## Shared steps
 
 - Assets, scenes, preview, grade, render and final checks: `references/build-and-check.md`.

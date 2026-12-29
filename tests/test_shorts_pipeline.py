@@ -314,6 +314,7 @@ def test_v42_profiles_envelope_asset3d_camera_audit_publish_and_craft_js(tmp_pat
     ref_wav = tmp_path / "ref.wav"
     voice_engine._write_wav_48k_stereo(ref_wav, sig)
 
+    monkeypatch.setattr(voice_engine.local_ai_forge, "find_tool", lambda: None)
     saved = voice_engine.save_voice_profile("host_id", engine="auto", lang="id", ref_audio=ref_wav, ref_text="Halo dunia")
     assert saved["ok"] is True
     loaded = voice_engine.load_voice_profile("host_id")
@@ -557,3 +558,39 @@ def test_v50_auto_bpm_loop_despill_cutout_audition_profiles_and_docs(tmp_path: P
     assert (REPO_ROOT / "references" / "design-system.md").is_file()
     for prof in ("editorial-ui-data.md", "illustrated-explainer.md", "clipper-talking-head.md", "hybrid-face-coded.md", "3d-breakdown-and-map.md"):
         assert (REPO_ROOT / "references" / "styles" / prof).is_file()
+
+
+def test_voxcpm_makes_all_beats_in_one_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import voice_engine
+
+    monkeypatch.setenv("KINEARC_VOICES_DIR", str(tmp_path / "voices"))
+    tone = (0.35 * np.sin(2.0 * np.pi * 220.0 * np.linspace(0.0, 0.5, 24000, endpoint=False))).astype(np.float32)
+    clip, calm = tmp_path / "clip.wav", tmp_path / "calm.wav"
+    voice_engine._write_wav_48k_stereo(clip, tone)
+    voice_engine._write_wav_48k_stereo(calm, tone)
+    monkeypatch.setattr(voice_engine.local_ai_forge, "find_tool", lambda: Path("local_ai.py"))
+    voice_engine.save_voice_profile("me", lang="id", ref_audio=clip, ref_text="Halo dunia")
+    voice_engine.save_voice_mood("me", "calm", ref_audio=calm, ref_text="Pelan saja")
+    assert voice_engine.load_voice_profile("me")["engine"] == "voxcpm"
+
+    runs = []
+
+    def fake_run(jobs, out_dir, where, gpu_lock):
+        runs.append((jobs, where))
+        Path(out_dir).mkdir(parents=True, exist_ok=True)
+        for job in jobs:
+            voice_engine._write_wav_48k_stereo(Path(out_dir) / f"{job['name']}_1.wav", tone)
+
+    monkeypatch.setattr(voice_engine.local_ai_forge, "run", fake_run)
+    beats = [
+        {"narration": "Satu *dua*"},
+        {"narration": ""},
+        {"narration": "Tiga", "voice_mood": "calm"},
+        {"narration": "Empat", "voice_style": "Excited"},
+    ]
+    res = voice_engine.synthesize_beats(beats, tmp_path / "o.wav", tmp_path / "o.json", voice="profile:me", whisper_model="none", where="colab")
+    assert res["beat_count"] == 3 and res["engine"] == "voxcpm" and res["voice"] == "profile:me" and len(runs) == 1 and runs[0][1] == "colab"
+    first, second, third = runs[0][0]
+    assert first["prompt"] == "Satu dua" and first["voice_text"] == "Halo dunia" and "style" not in first
+    assert second["voice_text"] == "Pelan saja" and second["voice"] != first["voice"]
+    assert third["style"] == "Excited" and "voice_text" not in third

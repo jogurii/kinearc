@@ -591,3 +591,19 @@ def test_streaming_node_utf8_on_cp1252_and_child_reap(tmp_path: Path, monkeypatc
     assert kinearc_cli._run_streaming_node(["node"], {}, stream_stdout=True) == 1
     assert fake_none.killed is True and fake_none.stdout.closed is True
 
+
+def test_every_command_is_in_one_group_and_in_the_guide():
+    import re
+
+    import kinearc_cli
+
+    grouped = [name for names in kinearc_cli.COMMAND_GROUPS.values() for name in names]
+    assert len(grouped) == len(set(grouped))
+    assert set(grouped) == set(kinearc_cli.PASSTHROUGH_SCRIPTS) | {"doctor", "render", "stills"}
+
+    help_text = kinearc_cli.build_parser().format_help()
+    guide = (REPO_ROOT / "references" / "index.md").read_text(encoding="utf-8")
+    for title, names in kinearc_cli.COMMAND_GROUPS.items():
+        section = help_text.split(f"{title}:\n", 1)[1].split("\n\n", 1)[0]
+        assert tuple(re.findall(r"^  (\S+)", section, re.M)) == names
+        assert f"| {title} | " + ", ".join(f"`{name}`" for name in names) + " |" in guide
