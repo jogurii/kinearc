@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import textwrap
+from pathlib import Path
 from typing import Any, Callable, Mapping
 
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -79,8 +80,10 @@ PASSTHROUGH_SCRIPTS: dict[str, tuple[str, str, str]] = {
     "vfx-flipbook": ("vfx_flipbook.py", "vfx_flipbook", "Key black-background AI video clips into straight-alpha VFX flipbook overlays, grade by density, and audit cell borders"),
 }
 
+ARTCRAFT_APPS = ("VectorCraft", "PhotoCraft", "FigCraft", "EffectCraft", "FilmCraft", "SoundCraft")
+
 COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
-    "Every video": ("doctor", "next", "manifest", "preview", "stills", "render", "board", "check"),
+    "Every video": ("doctor", "next", "manifest", "preview", "stills", "render", "layers", "board", "check"),
     "Plan and score an idea": ("trend", "shots", "animatic", "storyboard", "audit"),
     "Voice and captions": ("voice", "captions", "speech-check"),
     "Music": ("bgm", "song", "song-check", "ear", "beat-sync"),
@@ -545,6 +548,7 @@ def run_doctor() -> dict[str, Any]:
         "browser": browser_info,
         "engine_ready": engine_ready,
         "hardware": hardware_info,
+        "artcraft": find_artcraft(),
         "ok": all_ok,
     }
 
@@ -640,6 +644,21 @@ def _run_streaming_node(cmd: list[str], env: dict[str, str], *, stream_stdout: b
     return 1 if rc is None else rc
 
 
+def find_artcraft() -> dict[str, str]:
+    """Return the ArtCraft command-line programs on this computer, by app name."""
+    roots = [os.environ.get("KINEARC_ARTCRAFT"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "ArtCraft")]
+    if os.name == "nt":
+        roots += [f"{drive}:\\ArtCraft" for drive in "CDEFGH"]
+    found: dict[str, str] = {}
+    for app in ARTCRAFT_APPS:
+        program = f"{app.lower()}-cli"
+        hits = [str(p) for root in roots if root and os.path.isdir(root) for p in sorted(Path(root).glob(f"{app}*/**/{program}*")) if p.stem == program]
+        path = hits[0] if hits else shutil.which(program)
+        if path:
+            found[app] = path
+    return found
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     """Run environment diagnostics and print JSON or human-readable summary."""
     report = run_doctor()
@@ -658,6 +677,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         hw = report.get("hardware")
         if isinstance(hw, dict):
             print(f"  HW Tier: Tier {hw['tier']} ({hw['label']}) | GPU: {hw['gpu']} ({hw['vram_gb']} GB)")
+        found = ", ".join(report["artcraft"]) or "not installed"
+        print(f"  ArtCraft (optional, edit every layer by hand): {found} -> references/artcraft.md")
     if args.strict and not report["ok"]:
         return 1
     return 0
@@ -694,17 +715,41 @@ def cmd_stills(args: argparse.Namespace) -> int:
     return _run_streaming_node(cmd, _engine_env(), stream_stdout=False)
 
 
+def _require_approval(project: str, args: argparse.Namespace) -> None:
+    """Stop a full-size render until the owner approved the steps before the film."""
+    if args.draft or args.no_workflow:
+        return
+    if SCRIPTS_DIR not in sys.path:
+        sys.path.insert(0, SCRIPTS_DIR)
+    from next_step import render_block
+
+    reason = render_block(project)
+    if reason:
+        raise ValueError(reason)
+
+
+def cmd_layers(args: argparse.Namespace) -> int:
+    """Render every piece of a project as its own file for an editing program."""
+    manifest = validate_manifest(args.project, scale=min(args.scale, 0.5) if args.draft else args.scale)
+    _require_approval(manifest["manifest_path"], args)
+    cmd = [
+        _require_engine_and_node(),
+        ENGINE_RENDER,
+        "layers",
+        "--project",
+        manifest["manifest_path"],
+        "--out_dir",
+        os.path.abspath(args.out_dir),
+        "--scale",
+        str(manifest["scale"]),
+    ]
+    return _run_streaming_node(cmd, _engine_env(), stream_stdout=False)
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     """Validate manifest/assets first, verify engine/render.mjs, then invoke `node engine/render.mjs render`."""
     manifest = validate_manifest(args.project, scale=min(args.scale, 0.5) if args.draft else args.scale, fps_override=args.fps)
-    if not args.draft and not args.no_workflow:
-        if SCRIPTS_DIR not in sys.path:
-            sys.path.insert(0, SCRIPTS_DIR)
-        from next_step import render_block
-
-        reason = render_block(manifest["manifest_path"])
-        if reason:
-            raise ValueError(reason)
+    _require_approval(manifest["manifest_path"], args)
     if isinstance(args.crf, bool) or args.crf < 0 or args.crf > 51:
         raise ValueError(f"crf must be an integer in [0, 51], got {args.crf!r}")
 
@@ -786,6 +831,7 @@ def build_parser() -> argparse.ArgumentParser:
     builtin_help = {
         "doctor": "Check Python CV libs, FFmpeg/FFprobe, Node.js 24+, Browser, and engine readiness.",
         "render": "Validate project/scene manifest and render MP4 via engine/render.mjs.",
+        "layers": "Render each piece as its own transparent clip for ArtCraft or another editor.",
         "stills": "Capture deterministic still PNGs at specified timestamps via engine/render.mjs.",
     }
     parser.epilog = _grouped_help({**builtin_help, **{name: spec[2] for name, spec in PASSTHROUGH_SCRIPTS.items()}})
@@ -814,6 +860,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_stills.add_argument("--width", type=int, default=None, help="Logical width for a standalone .html scene (default 1920; 1080 for 9:16)")
     p_stills.add_argument("--height", type=int, default=None, help="Logical height for a standalone .html scene (default 1080; 1920 for 9:16)")
     p_stills.set_defaults(func=cmd_stills)
+
+    p_layers = sub.add_parser("layers", help=builtin_help["layers"])
+    p_layers.add_argument("--project", required=True, help="Path to kinearc.project.json")
+    p_layers.add_argument("--out_dir", required=True, help="Folder for the separate clips and pictures")
+    p_layers.add_argument("--scale", type=float, default=1.0, help="Resolution scale factor (e.g. 2 for 4K)")
+    p_layers.add_argument("--draft", action="store_true", help="Half-size pieces, allowed before the owner approved the earlier steps")
+    p_layers.add_argument("--no-workflow", metavar="REASON", help="Pieces of a clip that is not a finished piece, such as a test or an example")
+    p_layers.set_defaults(func=cmd_layers)
 
     for cmd_name, (_, _, help_text) in PASSTHROUGH_SCRIPTS.items():
         p_pass = sub.add_parser(cmd_name, add_help=False, help=help_text)

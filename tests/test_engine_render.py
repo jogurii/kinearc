@@ -777,3 +777,40 @@ def test_overlay_that_covers_the_plate_keeps_moving(tmp_path: Path) -> None:
         if abs(bar - (f * 5 + 9.5)) > 2:
             late.append(f)
     assert late == []
+
+
+LAYERED_SCENE = """<!doctype html><html><body style="margin:0;background:transparent"><canvas id="c"></canvas><script>
+const q=new URLSearchParams(location.search),S=+(q.get("scale")||1),only=q.get("only"),c=document.getElementById("c"),g=c.getContext("2d");
+c.width=320*S;c.height=180*S;let D;
+const seek=t=>{g.setTransform(S,0,0,S,0,0);g.clearRect(0,0,320,180);
+ if(!only||only==="box"){g.fillStyle=D.box;g.fillRect(20,20,100,60);}
+ if(!only||only==="glass"){g.fillStyle="rgba(0,0,255,0.5)";g.fillRect(180,20,100,60);}};
+window.kinearc={seek,totalDuration:0.5};window.TOTAL=0.5;window.renderAt=seek;
+window.ready=fetch("../data.json").then(r=>r.json()).then(d=>{D=d;window.kinearc.layers=[{id:"box",start:0,end:0.5,data:D.box},{id:"glass",start:0,end:0.5,data:1}];seek(0);});
+</script></body></html>"""
+
+
+def test_layers_are_transparent_files_and_only_changes_render_again(tmp_path: Path) -> None:
+    node_bin, ffmpeg_bin, ffprobe_bin = _require_runtime_tools()
+    (tmp_path / "scenes").mkdir()
+    (tmp_path / "scenes" / "s.html").write_text(LAYERED_SCENE, encoding="utf-8")
+    (tmp_path / "data.json").write_text('{"box": "#ff0000"}', encoding="utf-8")
+    subprocess.run([ffmpeg_bin, "-y", "-v", "error", "-f", "lavfi", "-i", "color=green:s=320x180:r=30:d=0.5", "-pix_fmt", "yuv420p", str(tmp_path / "plate.mp4")], check=True)
+    project = tmp_path / "kinearc.project.json"
+    project.write_text(json.dumps({"width": 320, "height": 180, "fps": 30, "scenes": [{"path": "scenes/s.html", "duration": 0.5, "plate": "plate.mp4"}]}), encoding="utf-8")
+
+    def layers() -> dict:
+        proc = subprocess.run([sys.executable, str(SCRIPTS_DIR / "kinearc_cli.py"), "layers", "--project", str(project), "--out_dir", str(tmp_path / "clips"), "--no-workflow", "test"], capture_output=True, text=True, check=True)
+        return {layer["id"]: layer for layer in json.loads(proc.stdout.strip().splitlines()[-1])["scenes"][0]["layers"]}
+
+    first = layers()
+    glass = Path(first["glass"]["file"])
+    video = _ffprobe_json(ffprobe_bin, glass)["streams"][0]
+    assert (video["codec_name"], int(video["nb_read_frames"])) == ("prores", 15)
+    raw = subprocess.run([ffmpeg_bin, "-v", "error", "-i", str(glass), "-frames:v", "1", "-pix_fmt", "rgba", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    frame = np.frombuffer(raw, np.uint8).reshape(180, 320, 4)
+    assert abs(int(frame[50, 230, 3]) - 128) <= 3 and int(frame[50, 230, 2]) > 245 and frame[150, 20, 3] == 0
+
+    (tmp_path / "data.json").write_text('{"box": "#00ff00"}', encoding="utf-8")
+    second = layers()
+    assert second["glass"]["cached"] and not second["box"]["cached"]

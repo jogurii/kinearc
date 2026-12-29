@@ -23,6 +23,7 @@ Open only the guide for the current step. For a whole video, `kinearc next` prin
 | Audio Mixing, Sidechain Ducking & Screen Footage | `references/audio-and-footage.md` |
 | Live Trend Research & Viral Reference Deconstruction | `references/trend-research.md` |
 | 3D Scenes (WebGL2 / Three.js / Headless Blender), cinematic Three.js shots | `references/3d.md` |
+| Optional: finish in ArtCraft, with every asset and layer as its own editable file (`kinearc layers`) | `references/artcraft.md` |
 | Color Grading, LUT Looks (`assets/craft/kinearc-grade.js`), Halation/Grain, Reference Color Match | `references/grading.md` |
 | Interactive Scroll/Web Timelines & Ad Craft | `references/web-interactive.md`, `references/ad-craft.md` |
 | Optional External Engines | `references/remotion.md`, `references/motion-canvas.md`, `references/manim.md`, `references/ffmpeg.md` |
@@ -33,7 +34,7 @@ Most videos need the first row and a few from the others. `kinearc --help` says 
 
 | Job | Commands |
 | :--- | :--- |
-| Every video | `doctor`, `next`, `manifest`, `preview`, `stills`, `render`, `board`, `check` |
+| Every video | `doctor`, `next`, `manifest`, `preview`, `stills`, `render`, `layers`, `board`, `check` |
 | Plan and score an idea | `trend`, `shots`, `animatic`, `storyboard`, `audit` |
 | Voice and captions | `voice`, `captions`, `speech-check` |
 | Music | `bgm`, `song`, `song-check`, `ear`, `beat-sync` |

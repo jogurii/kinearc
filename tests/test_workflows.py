@@ -59,7 +59,7 @@ def test_guides_name_only_real_files_and_commands(doc: Path) -> None:
     for ref in re.findall(r"`((?:references|assets|scripts|engine)/[\w./-]+\.\w+)`", text):
         if ref != "references/asset-list.md":
             assert (ROOT / ref).is_file(), ref
-    known = set(kinearc_cli.PASSTHROUGH_SCRIPTS) | {"render", "stills", "doctor", "init", "pack", "keyframes"}
+    known = set(kinearc_cli.PASSTHROUGH_SCRIPTS) | {"render", "stills", "layers", "doctor", "init", "pack", "keyframes"}
     for cmd in re.findall(r"(?:`kinearc|kinearc_cli\.py) ([a-z][\w-]*)", text):
         assert cmd in known, f"{doc.name}: {cmd}"
 

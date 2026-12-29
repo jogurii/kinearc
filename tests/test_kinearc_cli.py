@@ -599,7 +599,7 @@ def test_every_command_is_in_one_group_and_in_the_guide():
 
     grouped = [name for names in kinearc_cli.COMMAND_GROUPS.values() for name in names]
     assert len(grouped) == len(set(grouped))
-    assert set(grouped) == set(kinearc_cli.PASSTHROUGH_SCRIPTS) | {"doctor", "render", "stills"}
+    assert set(grouped) == set(kinearc_cli.PASSTHROUGH_SCRIPTS) | {"doctor", "render", "stills", "layers"}
 
     help_text = kinearc_cli.build_parser().format_help()
     guide = (REPO_ROOT / "references" / "index.md").read_text(encoding="utf-8")

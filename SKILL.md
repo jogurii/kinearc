@@ -47,6 +47,9 @@ A look is how the video appears; the workflow is how it is made. These are ready
 | `references/styles/clipper-talking-head.md` | Speaker with clean captions (`kinearc face`) | footage |
 | `references/styles/hybrid-face-coded.md` | Speaker with coded inserts (`kinearc face --mode hybrid`) | footage |
 
+## Code or ArtCraft
+Scenes in code are the default. When the owner wants to edit layers by hand or needs separate asset files, and the ArtCraft apps are installed (`kinearc doctor`), finish the piece there: `references/artcraft.md`. Offer it once per project, before Gate 2, and record a yes with `kinearc next <folder> --use artcraft`.
+
 ## Always
 - Every scene draws from `window.kinearc.seek(t)` alone, never from the clock.
 - Author at 1080x1920 or 1920x1080 and render 4K with `--scale 2`.

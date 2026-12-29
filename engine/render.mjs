@@ -69,6 +69,7 @@ function printUsage() {
       "Usage:",
       "  node engine/render.mjs stills --scene <scene.html|project.json> --out_dir <dir> --times <0.2,1.5> [--scale 1] [--width 1920] [--height 1080]",
       "  node engine/render.mjs render --project <kinearc.project.json|scene.html> --out <out.mp4> [--scale 1] [--fps 60] [--crf 16] [--json-progress]",
+      "  node engine/render.mjs layers --project <kinearc.project.json|scene.html> --out_dir <dir> [--scale 1] [--fps 60] [--crf 14]",
     ].join("\n")
   );
 }
@@ -114,8 +115,8 @@ function parseCliArgs(argv) {
     return { command: "help", flags: {} };
   }
   const command = argv[0];
-  if (command !== "stills" && command !== "render") {
-    throw new Error(`Unknown subcommand "${command}". Expected "stills" or "render".`);
+  if (command !== "stills" && command !== "render" && command !== "layers") {
+    throw new Error(`Unknown subcommand "${command}". Expected "stills", "render" or "layers".`);
   }
   const flags = {};
   const booleanFlags = new Set(["json-progress", "help"]);
@@ -1759,6 +1760,153 @@ async function cmdRender(flags) {
   }
 }
 
+const LAYER_CODE_EXT = new Set([".html", ".js", ".mjs", ".css"]);
+const LAYER_SKIP_DIRS = new Set(["node_modules", "out", "timeline"]);
+
+/** Changes when the scene's code changes and, unless `codeOnly`, when any other project file does. */
+function fingerprintFolder(dir, { codeOnly }) {
+  const hash = crypto.createHash("sha1");
+  const walk = (folder) => {
+    for (const entry of fs.readdirSync(folder, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) {
+        if (!codeOnly && !entry.name.startsWith(".") && !LAYER_SKIP_DIRS.has(entry.name)) walk(full);
+        continue;
+      }
+      const isCode = LAYER_CODE_EXT.has(path.extname(entry.name).toLowerCase());
+      if (codeOnly && !isCode) continue;
+      const stat = fs.statSync(full);
+      hash.update(path.relative(dir, full));
+      hash.update(stat.size < 4e6 ? fs.readFileSync(full) : `${stat.size}:${stat.mtimeMs}`);
+    }
+  };
+  walk(dir);
+  return hash.digest("hex");
+}
+
+/** ProRes 4444 keeps the transparency inside one file, which editing programs read directly. */
+function transparentMovArgs({ fps, out }) {
+  return [
+    "-y", "-v", "error", "-f", "image2pipe", "-vcodec", "png", "-framerate", String(fps), "-i", "pipe:0",
+    "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuva444p10le",
+    "-c:v", "prores_ks", "-profile:v", "4444", "-alpha_bits", "16", "-vendor", "apl0",
+    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+    "-movflags", "+faststart", "-f", "mov", out,
+  ];
+}
+
+/**
+ * Renders every scene as separate files for an editing program.
+ * A scene lists its pieces in `window.kinearc.layers` and draws just one when opened with `?only=<id>`:
+ *   { id, start, end, still?, data? }
+ * `still` pieces become one PNG, the others a transparent ProRes 4444 clip. `data` limits when a piece is
+ * rendered again. Scenes without a list become one piece: transparent over a plate, a full video otherwise.
+ */
+async function cmdLayers(flags) {
+  if (!flags.project) throw new Error("--project is required for 'layers'.");
+  if (!flags.out_dir) throw new Error("--out_dir is required for 'layers'.");
+  const scale = flags.scale !== undefined ? requireFiniteNumber(flags.scale, "scale", { allowZero: false }) : 1;
+  const crf = flags.crf !== undefined ? requireFiniteNumber(flags.crf, "crf", { allowZero: true }) : 14;
+  const timeoutMs = flags.timeout !== undefined
+    ? requireFiniteNumber(flags.timeout, "timeout", { allowZero: false })
+    : DEFAULT_READY_TIMEOUT_MS;
+  const manifest = loadAndValidateManifest(flags.project, { scale, fpsOverride: flags.fps });
+  const { width: outW, height: outH, fps } = manifest;
+  const outDir = path.resolve(flags.out_dir);
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const { mounts, sceneUrls } = buildMountConfig(manifest.projectDir, manifest.scenes.map((s) => s.path));
+  const runToken = crypto.randomBytes(16).toString("hex");
+  let chunkHandler = async () => {};
+  const server = await startLocalServer({ mounts, runToken, onChunk: (buf) => chunkHandler(buf) });
+  let browser = null;
+  try {
+    browser = await launchBrowserSession({ browserPath: requireBrowserExecutable(), timeoutMs });
+    const open = (idx, params) => {
+      const url = new URL(sceneUrls[idx], server.baseUrl);
+      for (const [k, v] of Object.entries({ scale: manifest.scale, t: 0, ...params })) url.searchParams.set(k, String(v));
+      return navigateAndAwaitReady({ cdp: browser, url: url.toString(), outW, outH, timeoutMs });
+    };
+    const transparent = (on) =>
+      browser.send("Emulation.setDefaultBackgroundColorOverride", on ? { color: { r: 0, g: 0, b: 0, a: 0 } } : {});
+
+    const scenes = [];
+    for (let i = 0; i < manifest.scenes.length; i++) {
+      const scene = manifest.scenes[i];
+      const info = await open(i, scene.plate ? { transparent: 1 } : {});
+      const total = Number(info.rawTotal) > 0 ? Number(info.rawTotal) : scene.duration;
+      if (!(total > 0)) throw new Error(`Scene ${scene.path} reports no duration.`);
+      const listed = await evaluateOrThrow(browser, "JSON.parse(JSON.stringify(window.kinearc?.layers ?? null))");
+      const pieces = Array.isArray(listed) && listed.length
+        ? listed
+        : [{ id: scene.plate ? "overlay" : "scene", start: 0, end: total, opaque: !scene.plate }];
+      const code = fingerprintFolder(path.dirname(scene.path), { codeOnly: true });
+      let everything = null;
+      const layers = [];
+      for (const piece of pieces) {
+        if (typeof piece.id !== "string" || !/^[\w-]+$/.test(piece.id)) {
+          throw new Error(`Layer id must use letters, digits, "_" and "-": ${JSON.stringify(piece.id)}`);
+        }
+        const first = Math.max(0, Math.round(Number(piece.start ?? 0) * fps));
+        const last = Math.min(Math.round(total * fps), Math.round(Number(piece.end ?? total) * fps));
+        const base = { id: piece.id, start: first / fps, duration: (last - first) / fps };
+        if (last <= first) continue;
+        if (piece.data === undefined) everything ??= fingerprintFolder(manifest.projectDir, { codeOnly: false });
+        const key = crypto.createHash("sha1")
+          .update(JSON.stringify([code, piece.data === undefined ? everything : piece.data, piece.id, first, last, outW, outH, fps, crf]))
+          .digest("hex").slice(0, 10);
+        const kind = piece.still ? "image" : "video";
+        const stem = path.join(outDir, `s${i}-${piece.id}-${key}`);
+        const file = `${stem}.${piece.still ? "png" : piece.opaque ? "mp4" : "mov"}`;
+        const cached = fs.existsSync(file);
+        if (!cached) {
+          const part = `${file}.part`;
+          if (piece.opaque) {
+            await open(i, {});
+            const plan = await detectWebCodecsPlan(browser, { outW, outH, fps, crf });
+            const shared = { cdp: browser, fps, sceneFrames: last - first, onFrameProgress: () => {}, outW, outH, segPath: `${part}.mp4` };
+            if (plan.mode === "webcodecs") {
+              await renderSceneWebCodecs({ ...shared, plan, runToken, setChunkHandler: (fn) => { chunkHandler = fn; } });
+            } else {
+              await renderSceneCdpPng({ ...shared, crf });
+            }
+            fs.renameSync(`${part}.mp4`, file);
+          } else {
+            await open(i, { transparent: 1, only: piece.id });
+            await transparent(true);
+            await keepAlphaChannel(browser);
+            const shoot = async (frame) => {
+              await seekScene(browser, frame / fps);
+              const shot = await browser.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: !piece.still });
+              return Buffer.from(shot.data, "base64");
+            };
+            if (piece.still) {
+              fs.writeFileSync(part, await shoot(first));
+            } else {
+              const ff = spawnFfmpegPipe(transparentMovArgs({ fps, out: part }));
+              try {
+                for (let f = first; f < last; f++) await ff.write(await shoot(f));
+                await ff.finish();
+              } catch (err) {
+                await ff.abort();
+                throw err;
+              }
+            }
+            await transparent(false);
+            fs.renameSync(part, file);
+          }
+        }
+        layers.push({ ...base, kind, file, cached });
+      }
+      scenes.push({ path: scene.path, plate: scene.plate ?? null, duration: Math.round(total * fps) / fps, layers });
+    }
+    console.log(JSON.stringify({ ok: true, width: outW, height: outH, fps, scale: manifest.scale, scenes }));
+  } finally {
+    if (browser) await browser.close();
+    await server.close();
+  }
+}
+
 async function main() {
   const { command, flags } = parseCliArgs(process.argv.slice(2));
   if (command === "help" || flags.help) {
@@ -1767,6 +1915,10 @@ async function main() {
   }
   if (command === "stills") {
     await cmdStills(flags);
+    return;
+  }
+  if (command === "layers") {
+    await cmdLayers(flags);
     return;
   }
   if (command === "render") {

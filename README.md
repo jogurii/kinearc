@@ -55,6 +55,19 @@ python scripts/kinearc_cli.py next my-piece
 
 Until you have approved the earlier steps, `render` only makes half-size drafts with `--draft`.
 
+## Edit the result by hand
+
+By default you get a finished video and the code behind it. If you also want to open the piece and move things yourself, tell your agent to finish it in [ArtCraft](https://github.com/storytold), a family of free desktop apps:
+
+| App | What you edit there |
+| :--- | :--- |
+| VectorCraft, PhotoCraft, FigCraft | drawings, photos, interface layouts |
+| EffectCraft | animated layers and effects |
+| FilmCraft | the cut, transitions and subtitles |
+| SoundCraft | music, voice and effects on separate tracks |
+
+Every asset stays in its own file, next to a list of where it came from. ArtCraft is optional, and `doctor` shows which apps it found. [references/artcraft.md](references/artcraft.md) has the details.
+
 ## Try an example
 
 ```bash
@@ -70,7 +83,7 @@ A scene draws itself for any given time through `window.kinearc.seek(t)`. [engin
 
 The checks cover measurable faults, such as motion that ignores the beat, hard cuts, effects hidden by the music and wrong loudness. They can't tell you whether a video is good. You still have to watch it and listen.
 
-Voice cloning, local AI models, Blender, Remotion, Motion Canvas and Manim are optional.
+Voice cloning, local AI models, ArtCraft, Blender, Remotion, Motion Canvas and Manim are optional.
 
 ## Documentation
 

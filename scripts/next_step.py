@@ -8,6 +8,7 @@
     kinearc next my-piece --reject "still feels flat"              the owner refused the film: back to the rough version
     kinearc next my-piece --reject "wrong idea" --back-to concept  the same, from an earlier step
     kinearc next my-piece --fix "move the name up"                 a small change to the film, allows one more render
+    kinearc next my-piece --use artcraft                           the owner wants to edit it in the ArtCraft apps (or: code)
     kinearc next my-piece --list
 
 The state lives under "steps" in design-manifest.json. `kinearc render` reads it: until the steps before the film are
@@ -34,6 +35,8 @@ GATES = {1: "gate1_brief", 2: "gate2_styleframes", 3: "gate3_audio", 4: "gate4_f
 MANIFEST = "design-manifest.json"
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 VIDEOS = (".mp4", ".mov", ".webm")
+ARTCRAFT = "references/artcraft.md"
+ARTCRAFT_SECTIONS = {"look": "## One owner per job", "effects": "## Sound", "sound": "## Sound", "rough": "## Order of work", "film": "## Order of work"}
 FIX_LIMIT = 2  # small changes in a row before the film counts as refused
 
 
@@ -148,14 +151,16 @@ def note_render(project: str | Path, out: str | Path) -> None:
         save(found, data)
 
 
-def answer(data: dict, kind: str, words: str) -> None:
+def answer(data: dict, kind: str, words: str, shown: str | None = None) -> None:
     words = words.strip()
     if not words:
         raise ValueError(f"--{kind} needs the owner's words.")
+    if shown:  # a film exported from another program, which kinearc did not render
+        data["unanswered_render"] = shown
     answers = data.setdefault("answers", [])
     if kind == "fix":
         if not waits_for_answers(data) or not data.get("unanswered_render"):
-            raise ValueError("--fix is for a film the owner has just seen. There is no full render waiting for an answer.")
+            raise ValueError("--fix is for a film the owner has just seen. There is no full render waiting for an answer. For a film exported from ArtCraft, add --file.")
         if len(answers) >= FIX_LIMIT and all(a["kind"] == "fix" for a in answers[-FIX_LIMIT:]):
             raise ValueError(f"{FIX_LIMIT} changes in a row did not settle it. Use --reject and go back to the rough version, or further with --back-to.")
     answers.append({"date": now(), "kind": kind, "words": words, "file": data.pop("unanswered_render", None)})
@@ -279,7 +284,11 @@ def show(data: dict, folder: Path) -> str:
     lines += ["When it is done:", f"  {command}"]
     if step.optional:
         lines.append(f'Without it: kinearc next "{folder}" --skip {step.name} --why "<the owner\'s reason>"')
-    for source, heading in ((guide, step.heading), *step.also):
+    sections = [(guide, step.heading), *step.also]
+    if data.get("finish_in") == "artcraft" and step.name in ARTCRAFT_SECTIONS:
+        lines += ["", "This piece is finished in ArtCraft. Where the two guides differ, the ArtCraft one counts."]
+        sections.insert(0, (ARTCRAFT, ARTCRAFT_SECTIONS[step.name]))
+    for source, heading in sections:
         lines += ["", f"From {source}:", "", section(source, heading)]
     return "\n".join(lines)
 
@@ -299,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
     act.add_argument("--redo", metavar="STEP")
     act.add_argument("--reject", metavar="WORDS", help="the owner refused the film: their words")
     act.add_argument("--fix", metavar="WORDS", help="the owner wants a small change to the film: their words")
+    act.add_argument("--use", choices=("code", "artcraft"), help="where the piece is finished, as the owner chose")
     act.add_argument("--list", action="store_true", help="all steps and what was decided")
     ap.add_argument("--file")
     ap.add_argument("--pick", help="the owner's words")
@@ -307,7 +317,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if a.back_to and a.reject is None:
         ap.error("--back-to goes with --reject")
-    changes = any(v is not None for v in (a.done, a.skip, a.redo, a.reject, a.fix))
+    changes = any(v is not None for v in (a.done, a.skip, a.redo, a.reject, a.fix, a.use))
     folder = Path(a.project)
     path = folder / MANIFEST
     if not path.is_file():
@@ -337,7 +347,11 @@ def main(argv: list[str] | None = None) -> int:
             keep = () if next(s.gate for s in steps_of(data) if s.name == back) == 3 else (3,)
             print(f"Refused. Reopened: {', '.join(reopen(data, back, keep))}\n")
         elif a.fix is not None:
-            answer(data, "fix", a.fix)
+            if a.file and not (folder / a.file).is_file() and not Path(a.file).is_file():
+                raise FileNotFoundError(f"File not found: {a.file}")
+            answer(data, "fix", a.fix, a.file)
+        elif a.use:
+            data["finish_in"] = a.use
         elif a.list:
             for s in steps_of(data):
                 e = data.get("steps", {}).get(s.name, {})

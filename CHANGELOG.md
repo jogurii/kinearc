@@ -29,6 +29,7 @@ All notable changes to `kinearc` are documented in this file.
 - `kinearc doctor` and `references/hardware-tiers.md` recommend current local models for each GPU size.
 - Graphics over footage no longer stall for several frames at the moment they cover the whole picture.
 - `kinearc --help` and `references/index.md` list the commands by job. No command was removed or renamed.
+- Added `kinearc layers` and `references/artcraft.md`: an optional way to finish a piece in the ArtCraft apps, with every asset, clip and sound track as its own editable file. `doctor` shows which apps are installed.
 - Added a `rough` step to the music-led workflow: the owner approves the whole piece as a moving draft before the first full render, and `kinearc next` prints the motion guides with it.
 - **Changed:** the music-led film needs the owner's words before it counts as done, and each full render waits for the owner's answer to the one before (`kinearc next --done film --pick`, `--reject`, `--fix`).
 - Added `kinearc next`: shows the one step a project needs now with its part of the guide, and records what the owner approved.

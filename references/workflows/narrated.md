@@ -16,6 +16,8 @@ Then follow `kinearc next <folder>`. It prints the sections below one at a time 
 3. Confirm script and storyboard with the owner.
 
 ## Gate 2: style frames
+If the owner wants to edit the layers by hand, choose ArtCraft now: `references/artcraft.md`.
+
 Two or three finished stills on a board. Steps are in `references/build-and-check.md`, section 1.
 
 ## Gate 3: voice, then music and effects

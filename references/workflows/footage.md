@@ -16,6 +16,8 @@ Then follow `kinearc next <folder>`. It prints the sections below one at a time 
 3. List the inserts with their times: what the viewer sees and which sentence it supports. Confirm the cut and the list with the owner.
 
 ## Gate 2: style frames
+If the owner wants to edit the layers by hand, choose ArtCraft now: `references/artcraft.md`.
+
 Three stills: hook headline over the face, a caption in the middle of a sentence, and one insert. Check that nothing covers the eyes or mouth. Inserts share the palette and font locked in the manifest.
 
 ## Gate 3: sound

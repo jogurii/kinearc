@@ -188,3 +188,29 @@ def test_other_workflows_render_without_waiting(tmp_path: Path) -> None:
     assert mf.main(["init", str(folder), "--workflow", "narrated", "--title", "T"]) == 0
     ns.note_render(folder / "scene.html", "part1.mp4")
     assert "unanswered_render" not in ns.load(folder / ns.MANIFEST)
+
+
+def test_artcraft_piece_gets_its_own_guide_and_takes_exports(piece: Path, capsys) -> None:
+    up_to_film(piece)
+    assert ns.main([str(piece), "--use", "artcraft"]) == 0
+    assert "From references/artcraft.md" in capsys.readouterr().out
+    assert ns.main([str(piece), "--fix", "move the name up"]) == 1
+    assert ns.main([str(piece), "--fix", "move the name up", "--file", "missing.mp4"]) == 1
+    assert ns.main([str(piece), "--fix", "move the name up", "--file", give(piece, "export.mp4")]) == 0
+    assert ns.load(piece / ns.MANIFEST)["answers"][-1]["file"] == "export.mp4"
+    capsys.readouterr()
+    assert ns.main([str(piece), "--use", "code"]) == 0
+    assert "From references/artcraft.md" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("heading", sorted(set(ns.ARTCRAFT_SECTIONS.values())))
+def test_artcraft_sections_exist(heading: str) -> None:
+    assert len(ns.section(ns.ARTCRAFT, heading)) > 80
+
+
+def test_layers_wait_for_the_same_approvals_as_a_render(piece: Path) -> None:
+    (piece / "s.html").write_text("<html></html>", encoding="utf-8")
+    project = piece / "kinearc.project.json"
+    project.write_text(json.dumps({"width": 320, "height": 180, "fps": 30, "scenes": [{"path": "s.html", "duration": 1}]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="Not approved yet"):
+        kinearc_cli.main(["layers", "--project", str(project), "--out_dir", str(piece / "clips")])

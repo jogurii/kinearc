@@ -33,6 +33,8 @@ Read the guide of a step before starting it, also when an older project has a re
 6. Working from someone else's piece? Run `references/workflows/clone-study.md` first, privately.
 
 ## Gate 2: three finished stills
+If the owner wants to edit the layers by hand, choose ArtCraft now: `references/artcraft.md`.
+
 They settle palette, scale and lettering. Do not animate before the owner has picked a look, even when the concept is already approved. Steps are in `references/build-and-check.md`, section 1.
 
 ## Gate 3: the song, before any animation

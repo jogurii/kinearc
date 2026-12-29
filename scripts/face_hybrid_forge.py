@@ -241,6 +241,10 @@ const S = parseFloat(q.get("scale") || "1") || 1;
 const W = 1080, H = 1920;
 const c = document.getElementById("hud"); c.width = W * S; c.height = H * S;
 const ctx = c.getContext("2d");
+const only = q.get("only");
+const shows = (id) => !only || only === id;
+const cardId = (card, i) => card.id || `card-${i + 1}`;
+const CAPTIONS = { fontSize: 56, activeColor: "#fde047", emphasisColor: "#fb7185" };
 let tl = { duration: 15, captions: [], cards: [], mode: "hybrid", hook_title: "" };
 
 const seek = (t) => {
@@ -248,14 +252,16 @@ const seek = (t) => {
   ctx.clearRect(0, 0, W, H);
 
   // Subtle bottom gradient only for clean caption legibility over real talking-head footage
-  const gBot = ctx.createLinearGradient(0, H - 560, 0, H);
-  gBot.addColorStop(0, "rgba(0,0,0,0)");
-  gBot.addColorStop(1, "rgba(0,0,0,0.58)");
-  ctx.fillStyle = gBot;
-  ctx.fillRect(0, H - 560, W, 560);
+  if (shows("shade")) {
+    const gBot = ctx.createLinearGradient(0, H - 560, 0, H);
+    gBot.addColorStop(0, "rgba(0,0,0,0)");
+    gBot.addColorStop(1, "rgba(0,0,0,0.58)");
+    ctx.fillStyle = gBot;
+    ctx.fillRect(0, H - 560, W, 560);
+  }
 
   // Opening 2.8s clean editorial hook headline (zero chunky yellow pill unless requested)
-  if (tl.hook_title && t <= 3.0) {
+  if (shows("hook") && tl.hook_title && t <= 3.0) {
     const p = smoothstep(0.0, 0.25, t) * (1 - smoothstep(2.45, 2.95, t));
     if (p > 0.01) {
       ctx.save();
@@ -270,7 +276,8 @@ const seek = (t) => {
   }
 
   // Hybrid floating coded UI windows / full-screen coded animation cutaways
-  for (const card of tl.cards || []) {
+  for (const [i, card] of (tl.cards || []).entries()) {
+    if (!shows(cardId(card, i))) continue;
     const s = Number(card.start ?? 0), e = Number(card.end ?? s + 3.0);
     if (t < s || t > e + 0.3) continue;
     const p = smoothstep(s, s + 0.35, t) * (1 - smoothstep(e - 0.15, e + 0.25, t));
@@ -292,14 +299,23 @@ const seek = (t) => {
   }
 
   // Clean anti-pill editorial captions (minimal polish)
-  drawKineticCaptions(ctx, tl.captions || [], t, {
-    y: tl.caption_y ?? 1440,
-    fontSize: tl.caption_size ?? 56,
-    style: "editorial-clean",
-    activeColor: "#fde047",
-    emphasisColor: "#fb7185",
-  });
+  if (shows("captions")) {
+    drawKineticCaptions(ctx, tl.captions || [], t, { ...CAPTIONS, y: tl.caption_y ?? 1440, fontSize: tl.caption_size ?? CAPTIONS.fontSize, style: "editorial-clean" });
+  }
 };
+
+// The separate pieces for `kinearc layers`, bottom first
+const listLayers = () => [
+  { id: "shade", start: 0, end: tl.duration, still: true, data: 1 },
+  ...(tl.hook_title ? [{ id: "hook", start: 0, end: Math.min(3, tl.duration), data: tl.hook_title }] : []),
+  ...(tl.cards || []).map((card, i) => {
+    const start = Number(card.start ?? 0);
+    return { id: cardId(card, i), start, end: Number(card.end ?? start + 3) + 0.3, data: card };
+  }),
+  ...((tl.captions || []).length ? [{
+    id: "captions", start: 0, end: tl.duration, data: [tl.captions, tl.caption_y, tl.caption_size],
+  }] : []),
+];
 
 const ready = Promise.all([
   document.fonts.ready,
@@ -307,6 +323,7 @@ const ready = Promise.all([
 ]).then(() => {
   window.TOTAL = tl.duration || 15;
   window.kinearc.totalDuration = window.TOTAL;
+  window.kinearc.layers = listLayers();
   seek(parseFloat(q.get("t") || "0") || 0);
 });
 window.TOTAL = 15; window.ready = ready; window.renderAt = seek;
